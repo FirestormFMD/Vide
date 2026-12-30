@@ -102,6 +102,12 @@ jobs:
           $key = 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers'
           if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
           New-ItemProperty -Path $key -Name (Join-Path $dir 'lvp_icd.x86_64.json') -PropertyType DWord -Value 0 -Force | Out-Null
+          # Restoring the SDK from cache does not restore its registry entries.
+          $layer = Get-ChildItem -Path $env:VULKAN_SDK -Recurse -Filter 'VkLayer_khronos_validation.json' | Select-Object -First 1
+          if (-not $layer) { throw 'validation layer manifest not found in the Vulkan SDK' }
+          $layers = 'HKLM:\SOFTWARE\Khronos\Vulkan\ExplicitLayers'
+          if (-not (Test-Path $layers)) { New-Item -Path $layers -Force | Out-Null }
+          New-ItemProperty -Path $layers -Name $layer.FullName -PropertyType DWord -Value 0 -Force | Out-Null
           "VIDE_SNAPSHOT_OUTPUT=$env:RUNNER_TEMP\snapshots" >> $env:GITHUB_ENV
       - run: cargo clippy --workspace --all-targets --locked
       - run: cargo run --locked -p vide-vulkan --example gpu_info
