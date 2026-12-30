@@ -166,7 +166,7 @@ fn fragment(children: Vec<AnyElement>) -> AnyElement {
 
 /// A widget under construction.
 ///
-/// Functions such as [`column`] return an `Element`. Chain builder methods
+/// Functions such as [`column()`] return an `Element`. Chain builder methods
 /// to configure it, then pass it to a parent with [`child`](Self::child).
 /// Every property accepts a plain value, a signal or a closure; see [`Prop`].
 ///

@@ -226,17 +226,9 @@ impl Runner {
             }
             WindowEvent::ScaleFactorChanged(_) => {
                 let open = &mut self.windows[index];
-                open.redraw_pending = false;
-                open.sync_ui();
-                if let Some(ui) = &mut open.ui {
-                    let before = ui.stats().frames;
-                    open.list = ui.frame().clone();
-                    if let Some(test) = &mut self.test {
-                        test.report.ui_frames += ui.stats().frames - before;
-                    }
-                }
                 open.requested = open.window.inner_size();
                 open.target.resize(open.requested);
+                open.sync_ui();
                 open.window.request_redraw();
             }
             WindowEvent::Occluded(false) => self.windows[index].window.request_redraw(),

@@ -1,6 +1,6 @@
 //! Vide is a retained-mode desktop UI framework for Rust, rendered with Vulkan.
 //!
-//! Build an interface once from widgets such as [`column`], [`text`] and
+//! Build an interface once from widgets such as [`column()`], [`text`] and
 //! [`button`]. Keep state in [`Signal`]s and bind properties to them; Vide
 //! updates and redraws only what changed.
 //!
@@ -31,7 +31,7 @@
 //! # Overview
 //!
 //! - [`App`] and [`WindowOptions`] open windows.
-//! - [`row`], [`column`], [`grid`] and [`stack`] arrange children. Every
+//! - [`row`], [`column()`], [`grid`] and [`stack`] arrange children. Every
 //!   [`Element`] shares the same layout, style and event methods.
 //! - [`Signal`], [`Memo`] and [`Prop`] connect state to properties.
 //!   [`show`] and [`for_each`] add and remove content.

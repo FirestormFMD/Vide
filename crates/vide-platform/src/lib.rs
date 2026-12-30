@@ -27,7 +27,6 @@ mod input;
 mod os;
 
 use std::collections::HashMap;
-
 use std::fmt;
 use std::sync::Arc;
 use std::time::Instant;
@@ -43,7 +42,6 @@ use winit::event_loop::{
 };
 
 pub use input::{CursorShape, KeyCode, ModifierKeys, MouseButtonKind, shortcuts_use_command};
-
 pub use os::{cache_dir, graphics_driver_hint, show_error_dialog, vulkan_loader_candidates};
 
 /// Errors raised by the windowing layer.

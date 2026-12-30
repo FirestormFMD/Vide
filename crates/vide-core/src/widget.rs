@@ -429,7 +429,7 @@ impl EventCx {
 }
 
 /// A plain container. Created by [`row`](crate::row),
-/// [`column`](crate::column), [`grid`](crate::grid) and [`stack`](crate::stack).
+/// [`column()`](crate::column), [`grid`](crate::grid) and [`stack`](crate::stack).
 #[derive(Debug, Default)]
 pub struct Container;
 
