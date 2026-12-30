@@ -2,7 +2,8 @@
 
 ## Logo
 
-`vide-logo.png` is the official Vide logo: a stylized "V" with a play-button-shaped cutout, filled with a diagonal gradient from green-teal to cyan-blue.
+`vide.png` is the official Vide logo: a stylized "V" with a play-button-shaped cutout, filled with a diagonal gradient from green-teal to cyan-blue.
+`vide.svg` is the official SVG version of the Vide logo, and should be used whenever it could be shown at very different scales, or up close where quality is important.
 
 | Property | Value |
 | --- | --- |
