@@ -8,3 +8,4 @@ Each record explains one design decision. Add a new numbered file when a decisio
 | [0002](0002-descriptor-indexing.md) | Required descriptor indexing features | Accepted |
 | [0003](0003-initial-toolchain-and-api.md) | Initial toolchain, crate choices and provisional API | Accepted |
 | [0004](0004-2d-renderer-and-text.md) | 2D renderer and text stack | Accepted |
+| [0005](0005-retained-core-api.md) | Retained core and public API | Accepted |

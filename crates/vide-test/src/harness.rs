@@ -44,16 +44,12 @@ pub struct TestUi {
 
 impl TestUi {
     /// Builds an 800 × 600 interface at scale 1 using only the bundled font.
-    pub fn new<E: IntoElement>(build: impl FnOnce(&mut Cx) -> E) -> Self {
+    pub fn new<E: IntoElement>(build: impl FnOnce(Cx) -> E) -> Self {
         Self::with_size(800.0, 600.0, build)
     }
 
     /// Builds an interface of the given size in logical pixels.
-    pub fn with_size<E: IntoElement>(
-        width: f32,
-        height: f32,
-        build: impl FnOnce(&mut Cx) -> E,
-    ) -> Self {
+    pub fn with_size<E: IntoElement>(width: f32, height: f32, build: impl FnOnce(Cx) -> E) -> Self {
         Self::with_config(
             UiConfig {
                 size: Size::new(width, height),
@@ -64,7 +60,7 @@ impl TestUi {
     }
 
     /// Builds an interface with custom settings.
-    pub fn with_config<E: IntoElement>(config: UiConfig, build: impl FnOnce(&mut Cx) -> E) -> Self {
+    pub fn with_config<E: IntoElement>(config: UiConfig, build: impl FnOnce(Cx) -> E) -> Self {
         let convention = config.shortcuts;
         let now = config.now;
         let mut ui = Ui::new(config, build);

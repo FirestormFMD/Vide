@@ -8,10 +8,11 @@ The framework owns a tree of long-lived widgets. Each widget keeps its identity,
 
 - **Storage.** Nodes live in an arena and are referenced by generational IDs. Using a handle to a removed widget is a safe no-op that logs in debug builds.
 - **Two ways to update.** Signals bind application state to properties. Typed handles such as `Handle<Button>` allow direct changes like `handle.set_enabled(false)`.
-- **Signals.** `Signal<T>` holds state, `Memo<T>` derives values, and effects apply changes. Updates are batched once per frame. Signals belong to a scope and are freed with their widget.
+- **Signals.** `Signal<T>` holds state, `Memo<T>` derives values, and effects apply changes. Updates are batched until the current handler finishes. Signals belong to a scope and are freed with their widget.
 - **Dynamic children.** `show(condition, ...)` and `for_each(list, key, ...)` add and remove subtrees while preserving the state of surviving items.
 - **Events.** Capture and bubble phases, pointer capture, hover tracking, keyboard focus with Tab navigation, and shortcuts.
 - **Custom widgets.** A `Widget` trait with hooks for measuring, painting, events and accessibility. Built-in widgets use the same trait.
+- **Current scope.** `text`, `rich_text` and `button` exist now. The remaining widgets, themes and overlays follow in milestone 3. See [decision 0005](../decisions/0005-retained-core-api.md).
 - **Overlays.** A per-window overlay layer hosts menus, popovers, tooltips and dialogs.
 
 ### Initial widget set

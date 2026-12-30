@@ -15,6 +15,19 @@ mod shapes;
 #[path = "text.rs"]
 mod text;
 
+#[allow(dead_code)]
+#[path = "counter.rs"]
+mod counter;
+#[allow(dead_code)]
+#[path = "custom_widget.rs"]
+mod custom_widget;
+#[allow(dead_code)]
+#[path = "layout.rs"]
+mod layout;
+#[allow(dead_code)]
+#[path = "task_list.rs"]
+mod task_list;
+
 use vide::prelude::*;
 use vide_scene::{DisplayList, PhysicalSize};
 use vide_test::{ScreenshotHarness, Tolerance, assert_matches_reference};
@@ -115,6 +128,97 @@ fn mock_interface_matches_at_every_scale() {
             env!("CARGO_MANIFEST_DIR")
         );
         assert_matches_reference(&capture(&harness, MOCK, scale), path, Tolerance::default());
+    }
+    harness.finish();
+}
+
+fn book_image(name: &str) -> String {
+    format!(
+        "{}/../docs/book/src/images/{name}.png",
+        env!("CARGO_MANIFEST_DIR")
+    )
+}
+
+// ANCHOR: test
+#[test]
+fn counter_example_works() {
+    let mut ui = vide::test::window(&counter::options(), counter::counter);
+    assert!(ui.get("Reset").state.disabled);
+    ui.click("+1");
+    ui.click("+1");
+    ui.key(Key::Down);
+    assert!(ui.exists("Count: 1"));
+    ui.click("Reset");
+    assert!(ui.exists("Count: 0"));
+}
+// ANCHOR_END: test
+
+#[test]
+fn task_list_example_works() {
+    let mut ui = vide::test::window(&task_list::options(), task_list::tasks);
+    assert!(ui.exists("2 remaining"));
+    let done = ui.by_id("toggle-1");
+    ui.click_on(&done);
+    assert!(ui.exists("1 remaining"));
+    ui.shortcut(Shortcut::primary('n'));
+    assert_eq!(ui.all(Role::ListItem).len(), 4);
+    ui.click("Clear done");
+    for id in ["remove-2", "remove-3"] {
+        let b = ui.by_id(id);
+        ui.click_on(&b);
+    }
+    assert!(ui.exists("All clear"));
+}
+
+#[test]
+fn custom_widget_example_works() {
+    let mut ui = vide::test::window(&custom_widget::options(), custom_widget::mixer);
+    let slider = ui.by_role(Role::Slider, "Volume");
+    let b = slider.bounds;
+    ui.drag(b.center(), (b.right() + 50.0, b.center().y));
+    assert!(ui.exists("100%"));
+    ui.key(Key::Left);
+    assert!(ui.exists("95%"));
+    ui.click("Lock mute");
+    assert!(ui.get("Mute").state.disabled);
+    ui.click("Analyze");
+    ui.wait_for_tasks();
+    assert!(
+        ui.by_id("status")
+            .accessibility
+            .label
+            .starts_with("Peak level")
+    );
+    ui.advance(std::time::Duration::from_secs(3));
+    assert!(ui.exists("Ready"));
+}
+
+#[test]
+fn widget_screenshots_match_examples() {
+    let Some(harness) = ScreenshotHarness::new_or_skip() else {
+        return;
+    };
+    let mut counter = vide::test::window(&counter::options(), counter::counter);
+    counter.click("+1");
+    counter.key(Key::Tab);
+    let shots = [
+        ("counter", counter),
+        (
+            "task_list",
+            vide::test::window(&task_list::options(), task_list::tasks),
+        ),
+        (
+            "layout",
+            vide::test::window(&layout::options(), layout::layout),
+        ),
+        (
+            "custom_widget",
+            vide::test::window(&custom_widget::options(), custom_widget::mixer),
+        ),
+    ];
+    for (name, mut ui) in shots {
+        let image = ui.screenshot(&harness).unwrap();
+        assert_matches_reference(&image, book_image(name), Tolerance::default());
     }
     harness.finish();
 }

@@ -44,7 +44,7 @@ Clone the repository and run the first example:
 ```sh
 git clone https://github.com/FirestormFMD/Vide.git
 cd Vide
-cargo run --example hello_window
+cargo run --example counter
 ```
 
 To check which GPUs Vide can see:

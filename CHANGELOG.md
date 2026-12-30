@@ -4,6 +4,15 @@
 
 ### Added
 
+- `vide-core`: retained widget tree, typed `Handle`s, `Signal`, `Memo`, effects, `show` and `for_each`.
+- Pointer and keyboard events with capture and bubble phases, pointer capture, focus, Tab navigation and shortcuts.
+- Flexbox and grid layout through `row`, `column`, `grid` and `stack`.
+- Redraw on demand, with incremental style, layout and paint.
+- `Widget` trait for custom widgets, and `vide-widgets` with `text`, `rich_text` and `button`.
+- Timers and background work through `Cx::after`, `Cx::every` and `Cx::spawn`.
+- Headless `TestUi` harness in `vide-test`, available as `vide::test` with the `test` feature.
+- `counter`, `task_list`, `layout` and `custom_widget` examples and matching guide chapters.
+
 - 2D renderer for rounded rectangles, borders, linear and radial gradients, soft shadows, images and nested clipping.
 - `App::canvas_window` and `Canvas` for drawing static content in a window.
 - `vide-text`: text shaping, wrapping, alignment, ellipsis truncation, rich text, color emoji and a glyph atlas, with the Inter font bundled.
@@ -22,4 +31,6 @@
 
 ### Changed
 
+- `App::window` now takes a second argument that builds the window content. Pass `|_| empty()` for a blank window.
+- `App` no longer implements `Clone`.
 - The minimum Rust version is now 1.96.

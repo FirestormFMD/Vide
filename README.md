@@ -8,27 +8,31 @@
 
 ## Status
 
-Vide is in early development. It can open resizable windows and draw shapes, images and text through Vulkan 1.3. Widgets and layout are not built yet. Read the [project plan](docs/plan/README.md) for the design and the [roadmap](docs/plan/roadmap.md) for what comes next.
+Vide is in early development. It has a retained widget tree with reactive state, flexbox and grid layout, input handling and a headless test harness. Rendering goes through Vulkan 1.3. The built-in widget set is still small. Read the [project plan](docs/plan/README.md) for the design and the [roadmap](docs/plan/roadmap.md) for what comes next.
 
 ## Quick start
 
 After [installing the prerequisites](docs/book/src/installation.md), run:
 
 ```sh
-cargo run --example mock_interface
+cargo run --example counter
 ```
 
-<img src="docs/book/src/images/mock_interface.png" alt="The mock_interface example" width="720">
+<img src="docs/book/src/images/task_list.png" alt="The task_list example" width="440">
 
 ```rust
 use vide::prelude::*;
 
 fn main() -> vide::Result<()> {
-    App::new("Hello")
-        .canvas_window(WindowOptions::new("Hello, Vide").size(640, 400), |canvas| {
-            let card = canvas.bounds().inset(80.0);
-            canvas.quad(Quad::new(card, Color::hex(0x00B8B0)).radius(16.0));
-            canvas.text_centered("Hello, Vide", card, &TextStyle::new().size(32.0).bold());
+    App::new("Counter")
+        .window(WindowOptions::new("Counter").size(480, 320), |cx| {
+            let count = cx.signal(0);
+            column()
+                .padding(24)
+                .gap(12)
+                .center()
+                .child(text(move || format!("Count: {}", count.get())).font_size(28))
+                .child(button("Add one").primary().on_click(move |_| count.update(|c| *c += 1)))
         })
         .run()
 }
@@ -39,16 +43,22 @@ fn main() -> vide::Result<()> {
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 
-## Planned features
+## Features
+
+Available now:
 
 - Retained-mode widget tree with reactive state
+- Flexbox and grid layout
+- Windows, macOS and Linux support
+- Guides, examples and API documentation
+
+Planned:
+
 - Animations, transitions and springs
 - Static 3D model viewing for OBJ files, with perspective and orthographic cameras
 - Images and video playback
 - Custom title bars and window borders
-- Clean, responsive layouts and theming
-- Windows, macOS and Linux support
-- Thorough guides, examples and API documentation
+- Theming and a full widget set
 
 ## License
 

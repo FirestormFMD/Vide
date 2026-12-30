@@ -43,7 +43,7 @@ impl Invalidate {
 
 pub(crate) type Binding = Box<dyn FnOnce(&Shared, WidgetId, ScopeKey)>;
 pub(crate) type Handler = Box<dyn FnMut(&mut EventCx, &Event)>;
-pub(crate) type Builder = Rc<dyn Fn(&mut Cx) -> AnyElement>;
+pub(crate) type Builder = Rc<dyn Fn(Cx) -> AnyElement>;
 pub(crate) type Mount = Box<dyn FnOnce(Shared, WidgetId, ScopeKey)>;
 
 /// Creates a binding that applies each new value of `prop` to the node.
@@ -641,7 +641,7 @@ pub fn empty() -> AnyElement {
 ///     })
 /// }
 /// ```
-pub fn component<E: IntoElement>(build: impl FnOnce(&mut Cx) -> E + 'static) -> AnyElement {
+pub fn component<E: IntoElement>(build: impl FnOnce(Cx) -> E + 'static) -> AnyElement {
     dynamic(move |tree, id, scope| {
         let child = Cx::build(scope, build);
         crate::tree::mount(&tree, id, child);
@@ -680,7 +680,7 @@ impl fmt::Debug for Show {
 /// ```
 pub fn show<M, E: IntoElement>(
     condition: impl IntoProp<bool, M>,
-    build: impl Fn(&mut Cx) -> E + 'static,
+    build: impl Fn(Cx) -> E + 'static,
 ) -> Show {
     Show {
         condition: condition.into_prop(),
@@ -691,7 +691,7 @@ pub fn show<M, E: IntoElement>(
 
 impl Show {
     /// Content to show while the condition is false.
-    pub fn otherwise<E: IntoElement>(mut self, build: impl Fn(&mut Cx) -> E + 'static) -> Self {
+    pub fn otherwise<E: IntoElement>(mut self, build: impl Fn(Cx) -> E + 'static) -> Self {
         self.otherwise = Some(Rc::new(move |cx| build(cx).into_element()));
         self
     }
@@ -747,7 +747,7 @@ impl IntoElement for Show {
 pub fn for_each<T, K, M, E>(
     items: impl IntoProp<Vec<T>, M>,
     key: impl Fn(&T) -> K + 'static,
-    build: impl Fn(&mut Cx, Signal<T>) -> E + 'static,
+    build: impl Fn(Cx, Signal<T>) -> E + 'static,
 ) -> AnyElement
 where
     T: Clone + PartialEq + 'static,

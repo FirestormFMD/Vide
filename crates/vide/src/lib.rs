@@ -128,7 +128,7 @@ pub mod test {
     /// ```
     pub fn window<E: crate::IntoElement>(
         options: &crate::WindowOptions,
-        build: impl FnOnce(&mut crate::Cx) -> E,
+        build: impl FnOnce(crate::Cx) -> E,
     ) -> TestUi {
         TestUi::with_config(
             UiConfig {

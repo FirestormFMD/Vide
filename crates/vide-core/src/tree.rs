@@ -637,7 +637,7 @@ pub(crate) fn mount(tree: &Shared, parent: WidgetId, element: AnyElement) -> Opt
 pub(crate) fn mount_scoped(
     tree: &Shared,
     parent: Key,
-    build: impl FnOnce(&mut Cx) -> AnyElement,
+    build: impl FnOnce(Cx) -> AnyElement,
 ) -> Option<Key> {
     let parent_scope = tree.borrow().nodes.get(parent)?.scope.0;
     let scope = OwnedScope::child(parent_scope);

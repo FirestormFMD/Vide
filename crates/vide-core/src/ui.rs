@@ -121,7 +121,7 @@ fn valid_size(size: Size) -> Size {
 
 impl Ui {
     /// Builds a widget tree. `build` runs once.
-    pub fn new<E: IntoElement>(config: UiConfig, build: impl FnOnce(&mut Cx) -> E) -> Self {
+    pub fn new<E: IntoElement>(config: UiConfig, build: impl FnOnce(Cx) -> E) -> Self {
         let text = config
             .text
             .unwrap_or_else(|| Rc::new(RefCell::new(TextSystem::without_system_fonts())));

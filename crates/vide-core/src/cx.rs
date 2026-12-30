@@ -18,7 +18,7 @@ const MIN_INTERVAL: Duration = Duration::from_millis(1);
 /// interface.
 ///
 /// Everything created through a `Cx` is freed when the widget it belongs to
-/// is removed. Inside event handlers, [`Cx::current`] gives the context of
+/// is removed. A `Cx` is cheap to clone and can be moved into handlers. Inside event handlers, [`Cx::current`] gives the context of
 /// the widget handling the event.
 ///
 /// ```
@@ -74,9 +74,9 @@ impl Cx {
 
     pub(crate) fn build<E: IntoElement>(
         scope: ScopeKey,
-        build: impl FnOnce(&mut Cx) -> E,
+        build: impl FnOnce(Cx) -> E,
     ) -> AnyElement {
-        reactive::in_scope(scope, || build(&mut Cx::current()).into_element())
+        reactive::in_scope(scope, || build(Cx::current()).into_element())
     }
 
     /// Creates a [`Signal`] holding `value`.

@@ -76,7 +76,7 @@ impl App {
     pub fn window<E: IntoElement>(
         mut self,
         options: WindowOptions,
-        build: impl FnOnce(&mut Cx) -> E + 'static,
+        build: impl FnOnce(Cx) -> E + 'static,
     ) -> Self {
         self.windows.push(options);
         self.contents
@@ -180,7 +180,7 @@ impl App {
     }
 }
 
-type BuildFn = dyn FnOnce(&mut Cx) -> AnyElement;
+type BuildFn = dyn FnOnce(Cx) -> AnyElement;
 
 pub(crate) struct Builder(pub Box<BuildFn>);
 
