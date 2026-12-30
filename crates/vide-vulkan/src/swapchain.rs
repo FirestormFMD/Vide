@@ -8,6 +8,7 @@ use vide_scene::{DisplayList, PhysicalSize};
 
 use crate::device::Gpu;
 use crate::instance::Instance;
+use crate::quads::{FrameResources, Shared};
 use crate::render::{self, ATTACHMENT, State};
 use crate::resources::create_view;
 use crate::{FRAMES_IN_FLIGHT, VkContext, VulkanError};
@@ -77,6 +78,7 @@ struct Frame {
     commands: vk::CommandBuffer,
     acquired: vk::Semaphore,
     submitted: u64,
+    resources: Option<FrameResources>,
 }
 
 struct SwapImage {
@@ -90,6 +92,7 @@ struct Swapchain {
     handle: vk::SwapchainKHR,
     size: PhysicalSize,
     srgb: bool,
+    format: vk::Format,
     images: Vec<SwapImage>,
 }
 
@@ -104,6 +107,7 @@ pub struct WindowTarget {
     stale: bool,
     loader: khr::swapchain::Device,
     surface: Surface,
+    shared: Rc<Shared>,
     gpu: Rc<Gpu>,
 }
 
@@ -125,7 +129,8 @@ fn create_semaphore(gpu: &Gpu) -> Result<vk::Semaphore, VulkanError> {
 }
 
 impl WindowTarget {
-    pub(crate) fn new(gpu: Rc<Gpu>, window: Window) -> Result<Self, VulkanError> {
+    pub(crate) fn new(shared: Rc<Shared>, window: Window) -> Result<Self, VulkanError> {
+        let gpu = shared.gpu.clone();
         let loader = gpu
             .swapchain
             .clone()
@@ -155,6 +160,7 @@ impl WindowTarget {
                     commands,
                     acquired: vk::Semaphore::null(),
                     submitted: 0,
+                    resources: None,
                 })
                 .collect(),
             next_frame: 0,
@@ -162,10 +168,12 @@ impl WindowTarget {
             stale: true,
             loader,
             surface,
+            shared,
             gpu,
         };
         for frame in &mut target.frames {
             frame.acquired = create_semaphore(&target.gpu)?;
+            frame.resources = Some(FrameResources::new(&target.shared)?);
         }
         target.rebuild()?;
         Ok(target)
@@ -202,6 +210,11 @@ impl WindowTarget {
 
         let frame = &mut self.frames[self.next_frame];
         self.gpu.wait(frame.submitted)?;
+        let Some(resources) = frame.resources.as_mut() else {
+            return Ok(FrameStatus::Hidden);
+        };
+        // Prepare before acquiring, so a failure leaves no image acquired.
+        resources.prepare(list, swapchain.size, swapchain.format)?;
 
         // SAFETY: The swapchain is alive and `acquired` is unsignaled because
         // this frame slot's previous submission has completed.
@@ -235,6 +248,7 @@ impl WindowTarget {
             access: vk::AccessFlags2::NONE,
         };
         render::begin(&self.gpu, cmd)?;
+        resources.record_uploads(cmd);
         render::transition(&self.gpu, cmd, image.image, discard, ATTACHMENT);
         render::draw(
             &self.gpu,
@@ -243,12 +257,15 @@ impl WindowTarget {
             swapchain.size,
             list,
             swapchain.srgb,
+            resources,
         );
         render::transition(&self.gpu, cmd, image.image, ATTACHMENT, present);
-        render::end(&self.gpu, cmd)?;
-        frame.submitted = self
-            .gpu
-            .submit(cmd, Some(frame.acquired), Some(image.rendered))?;
+        frame.submitted = render::end(&self.gpu, cmd)
+            .and_then(|()| {
+                self.gpu
+                    .submit(cmd, Some(frame.acquired), Some(image.rendered))
+            })
+            .inspect_err(|_| resources.abandon())?;
         self.next_frame = (self.next_frame + 1) % self.frames.len();
 
         let waits = [image.rendered];
@@ -337,6 +354,7 @@ impl WindowTarget {
         .find(|mode| caps.supported_composite_alpha.contains(*mode))
         .unwrap_or(vk::CompositeAlphaFlagsKHR::OPAQUE);
 
+        self.shared.pipeline(format.format)?;
         self.gpu.wait_idle()?;
         let old = self.swapchain.take();
         let info = vk::SwapchainCreateInfoKHR::default()
@@ -369,6 +387,7 @@ impl WindowTarget {
             handle,
             size,
             srgb,
+            format: format.format,
             images: Vec::new(),
         });
         // SAFETY: `handle` was just created.

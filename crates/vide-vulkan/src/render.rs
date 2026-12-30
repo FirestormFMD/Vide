@@ -4,6 +4,7 @@ use ash::vk;
 use vide_scene::{DisplayList, PhysicalSize};
 
 use crate::device::Gpu;
+use crate::quads::FrameResources;
 use crate::{VkContext, VulkanError};
 
 pub(crate) const COLOR_RANGE: vk::ImageSubresourceRange = vk::ImageSubresourceRange {
@@ -25,7 +26,11 @@ pub(crate) struct State {
 pub(crate) const ATTACHMENT: State = State {
     layout: vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL,
     stage: vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT,
-    access: vk::AccessFlags2::COLOR_ATTACHMENT_WRITE,
+    // Blending reads the attachment as well.
+    access: vk::AccessFlags2::from_raw(
+        vk::AccessFlags2::COLOR_ATTACHMENT_WRITE.as_raw()
+            | vk::AccessFlags2::COLOR_ATTACHMENT_READ.as_raw(),
+    ),
 };
 
 pub(crate) fn begin(gpu: &Gpu, commands: vk::CommandBuffer) -> Result<(), VulkanError> {
@@ -75,6 +80,7 @@ pub(crate) fn draw(
     size: PhysicalSize,
     list: &DisplayList,
     srgb_target: bool,
+    frame: &FrameResources,
 ) {
     let mut color = list.background().to_premultiplied_f32();
     if srgb_target {
@@ -104,6 +110,7 @@ pub(crate) fn draw(
     // `view` covers at least `size`.
     unsafe {
         gpu.raw.cmd_begin_rendering(commands, &info);
+        frame.draw(commands, size, srgb_target);
         gpu.raw.cmd_end_rendering(commands);
     }
 }

@@ -156,31 +156,49 @@ impl Drop for Image {
     }
 }
 
-/// An owned, persistently mapped buffer for reading GPU results.
-pub(crate) struct ReadbackBuffer {
+/// An owned, persistently mapped buffer shared between CPU and GPU.
+pub(crate) struct Buffer {
     gpu: Rc<Gpu>,
     pub handle: vk::Buffer,
-    len: usize,
+    pub len: usize,
     allocation: Allocation,
 }
 
-impl ReadbackBuffer {
-    pub fn new(gpu: &Rc<Gpu>, len: usize) -> Result<Self, VulkanError> {
+impl Buffer {
+    /// Creates a buffer for reading GPU results.
+    pub fn readback(gpu: &Rc<Gpu>, len: usize) -> Result<Self, VulkanError> {
+        Self::new(
+            gpu,
+            len,
+            vk::BufferUsageFlags::TRANSFER_DST,
+            MemoryLocation::GpuToCpu,
+        )
+    }
+
+    /// Creates a buffer the CPU fills and the GPU reads.
+    pub fn upload(
+        gpu: &Rc<Gpu>,
+        len: usize,
+        usage: vk::BufferUsageFlags,
+    ) -> Result<Self, VulkanError> {
+        Self::new(gpu, len, usage, MemoryLocation::CpuToGpu)
+    }
+
+    fn new(
+        gpu: &Rc<Gpu>,
+        len: usize,
+        usage: vk::BufferUsageFlags,
+        location: MemoryLocation,
+    ) -> Result<Self, VulkanError> {
         let info = vk::BufferCreateInfo::default()
             .size(len as u64)
-            .usage(vk::BufferUsageFlags::TRANSFER_DST)
+            .usage(usage)
             .sharing_mode(vk::SharingMode::EXCLUSIVE);
         // SAFETY: `len` is nonzero and the device is alive.
         let handle = unsafe { gpu.raw.create_buffer(&info, None) }.ctx("vkCreateBuffer")?;
         // SAFETY: `handle` was just created on this device.
         let requirements = unsafe { gpu.raw.get_buffer_memory_requirements(handle) };
-        let allocation = match allocate(
-            gpu,
-            "readback",
-            requirements,
-            MemoryLocation::GpuToCpu,
-            true,
-        ) {
+        let allocation = match allocate(gpu, "buffer", requirements, location, true) {
             Ok(allocation) => allocation,
             Err(e) => {
                 // SAFETY: The buffer was never used.
@@ -215,9 +233,20 @@ impl ReadbackBuffer {
             .map(<[u8]>::to_vec)
             .ok_or_else(|| VulkanError::Allocation("readback memory is not mapped".into()))
     }
+
+    /// Copies `bytes` in at `offset`. The GPU must not be using the buffer.
+    pub fn write(&mut self, offset: usize, bytes: &[u8]) -> Result<(), VulkanError> {
+        let len = self.len;
+        self.allocation
+            .mapped_slice_mut()
+            .and_then(|dst| dst.get_mut(..len)?.get_mut(offset..offset + bytes.len()))
+            .ok_or_else(|| VulkanError::Allocation("buffer write out of range".into()))?
+            .copy_from_slice(bytes);
+        Ok(())
+    }
 }
 
-impl Drop for ReadbackBuffer {
+impl Drop for Buffer {
     fn drop(&mut self) {
         self.gpu.retire(Retired::Buffer {
             buffer: self.handle,

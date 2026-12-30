@@ -21,14 +21,18 @@
 //! A renderer and its targets stay on the thread that created them.
 
 mod adapter;
+mod batch;
+mod cache;
 mod device;
 mod instance;
 mod offscreen;
+mod quads;
 mod render;
 mod resources;
 mod swapchain;
 
 use std::fmt;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use ash::vk;
@@ -71,6 +75,9 @@ pub enum VulkanError {
         /// The largest supported width or height.
         max: u32,
     },
+    /// One frame uses more textures than the device can bind at once.
+    #[error("a single frame uses more than {0} textures")]
+    TooManyTextures(u32),
     /// GPU memory could not be allocated.
     #[error("GPU memory allocation failed: {0}")]
     Allocation(String),
@@ -123,6 +130,11 @@ pub struct RendererConfig {
     pub power_preference: PowerPreference,
     /// Whether to enable the validation layer.
     pub validation: Validation,
+    /// Directory in which compiled pipelines are cached between runs.
+    ///
+    /// `None`, the default, keeps the cache in memory only. Missing,
+    /// damaged or outdated cache files are ignored and rewritten.
+    pub pipeline_cache_dir: Option<PathBuf>,
 }
 
 /// Lists every Vulkan device on the system and whether Vide can use it.
@@ -147,6 +159,7 @@ pub fn enumerate_adapters() -> Result<Vec<AdapterInfo>, VulkanError> {
 /// All windows of an application share one renderer.
 #[derive(Clone)]
 pub struct Renderer {
+    shared: Rc<quads::Shared>,
     gpu: Rc<device::Gpu>,
 }
 
@@ -168,7 +181,16 @@ impl Renderer {
     pub fn new_headless(config: &RendererConfig) -> Result<Self, VulkanError> {
         let instance = Rc::new(instance::Instance::new(config, None)?);
         let gpu = device::Gpu::new(instance, config, None)?;
-        Ok(Self { gpu: Rc::new(gpu) })
+        Self::from_gpu(gpu, config)
+    }
+
+    fn from_gpu(gpu: device::Gpu, config: &RendererConfig) -> Result<Self, VulkanError> {
+        let gpu = Rc::new(gpu);
+        let shared = quads::Shared::new(gpu.clone(), config.pipeline_cache_dir.as_deref())?;
+        Ok(Self {
+            shared: Rc::new(shared),
+            gpu,
+        })
     }
 
     /// Creates a renderer that can present to `window` and to later windows
@@ -182,7 +204,7 @@ impl Renderer {
         let instance = Rc::new(instance::Instance::new(config, Some(window))?);
         let probe = swapchain::Surface::new(instance.clone(), window.clone())?;
         let gpu = device::Gpu::new(instance, config, Some(probe.handle))?;
-        Ok(Self { gpu: Rc::new(gpu) })
+        Self::from_gpu(gpu, config)
     }
 
     /// Describes the device in use.
@@ -205,7 +227,7 @@ impl Renderer {
     /// Fails when the renderer is headless, the device cannot present to the
     /// window, or swapchain creation fails.
     pub fn create_window_target(&self, window: &Window) -> Result<WindowTarget, VulkanError> {
-        WindowTarget::new(self.gpu.clone(), window.clone())
+        WindowTarget::new(self.shared.clone(), window.clone())
     }
 
     /// Creates an offscreen render target of `size` pixels.
@@ -218,7 +240,20 @@ impl Renderer {
         &self,
         size: PhysicalSize,
     ) -> Result<OffscreenTarget, VulkanError> {
-        OffscreenTarget::new(self.gpu.clone(), size)
+        OffscreenTarget::new(self.shared.clone(), size)
+    }
+
+    /// Returns how many distinct textures one frame can draw.
+    pub fn max_textures(&self) -> u32 {
+        self.shared.capacity()
+    }
+
+    /// Returns the number of textures currently held in GPU memory.
+    ///
+    /// Textures are uploaded when first drawn and released on the first
+    /// frame after their last handle is dropped.
+    pub fn resident_textures(&self) -> usize {
+        self.shared.resident()
     }
 
     /// Blocks until all submitted GPU work has finished.

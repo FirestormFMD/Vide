@@ -1,7 +1,7 @@
 //! Exercises swapchain presentation, resizing and teardown in a real window.
 
 use vide_platform::{EventContext, EventHandler, WindowConfig, WindowEvent, WindowId};
-use vide_scene::{Color, DisplayList, PhysicalSize};
+use vide_scene::{Color, DisplayList, ImageDraw, PhysicalSize, Quad, Rect, Texture};
 use vide_vulkan::{FrameStatus, Renderer, RendererConfig, Validation, ValidationLog, WindowTarget};
 
 fn flag(name: &str) -> bool {
@@ -9,8 +9,22 @@ fn flag(name: &str) -> bool {
 }
 
 fn present(target: &mut WindowTarget, color: Color) {
+    // A fresh texture each frame exercises uploads and slot reuse while
+    // earlier frames are still in flight.
+    let texture =
+        Texture::from_rgba8(PhysicalSize::new(2, 2), &color.to_rgba8().repeat(4)).unwrap();
+    let mut list = DisplayList::new(color);
+    for i in 0..300 {
+        let x = (i % 30) as f32 * 8.0;
+        list.quad(
+            Quad::new(Rect::new(x, (i / 30) as f32 * 8.0, 6.0, 6.0), Color::WHITE).radius(2.0),
+        );
+    }
+    list.push_clip(Rect::new(10.0, 10.0, 50.0, 50.0), 8.0);
+    list.image(ImageDraw::new(&texture, Rect::new(0.0, 0.0, 100.0, 100.0)));
+    list.pop_clip();
     for _ in 0..10 {
-        match target.render(&DisplayList::new(color)).unwrap() {
+        match target.render(&list).unwrap() {
             FrameStatus::Presented => return,
             FrameStatus::Retry => {}
             FrameStatus::Hidden => panic!("window unexpectedly hidden"),

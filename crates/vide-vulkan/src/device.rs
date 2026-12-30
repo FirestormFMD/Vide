@@ -19,6 +19,9 @@ pub(crate) struct Gpu {
     pub queue_family: u32,
     pub swapchain: Option<swapchain::Device>,
     pub info: AdapterInfo,
+    pub properties: vk::PhysicalDeviceProperties,
+    /// Number of combined image samplers one update-after-bind set can hold.
+    pub texture_slots: u32,
     pub allocator: RefCell<ManuallyDrop<Allocator>>,
     command_pool: vk::CommandPool,
     /// One timeline semaphore counts every submission on the queue.
@@ -94,7 +97,34 @@ impl Gpu {
             VulkanError::Allocation(e.to_string())
         })?;
 
+        let mut props12 = vk::PhysicalDeviceVulkan12Properties::default();
+        // SAFETY: The chosen device supports Vulkan 1.3.
+        let properties = unsafe {
+            let mut props2 = vk::PhysicalDeviceProperties2::default().push_next(&mut props12);
+            instance
+                .raw
+                .get_physical_device_properties2(chosen.device, &mut props2);
+            props2.properties
+        };
+        let texture_slots = [
+            props12.max_per_stage_descriptor_update_after_bind_sampled_images,
+            props12.max_per_stage_descriptor_update_after_bind_samplers,
+            props12.max_descriptor_set_update_after_bind_sampled_images,
+            props12.max_descriptor_set_update_after_bind_samplers,
+            props12.max_update_after_bind_descriptors_in_all_pools,
+            // Leave room for the storage buffers and the color attachment.
+            props12
+                .max_per_stage_update_after_bind_resources
+                .saturating_sub(8),
+        ]
+        .into_iter()
+        .min()
+        .unwrap_or(0)
+        .max(1);
+
         let mut gpu = Self {
+            properties,
+            texture_slots,
             swapchain: surface.map(|_| swapchain::Device::new(&instance.raw, &raw)),
             raw,
             physical: chosen.device,
@@ -191,6 +221,11 @@ impl Gpu {
         self.submitted.set(value);
         self.collect_retired();
         Ok(value)
+    }
+
+    /// Returns the timeline value of the latest submission.
+    pub fn submitted(&self) -> u64 {
+        self.submitted.get()
     }
 
     /// Blocks until the submission identified by `value` has finished.

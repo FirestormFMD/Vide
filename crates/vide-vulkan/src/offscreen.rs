@@ -6,8 +6,11 @@ use vide_scene::{DisplayList, PhysicalSize};
 
 use crate::VulkanError;
 use crate::device::Gpu;
+use crate::quads::{FrameResources, Shared};
 use crate::render::{self, ATTACHMENT, State};
-use crate::resources::{Image, ReadbackBuffer};
+use crate::resources::{Buffer, Image};
+
+const FORMAT: vk::Format = vk::Format::R8G8B8A8_UNORM;
 
 /// A render target in GPU memory whose pixels can be read back.
 ///
@@ -15,7 +18,8 @@ use crate::resources::{Image, ReadbackBuffer};
 pub struct OffscreenTarget {
     size: PhysicalSize,
     image: Image,
-    readback: ReadbackBuffer,
+    readback: Buffer,
+    frame: FrameResources,
     commands: vk::CommandBuffer,
     submitted: u64,
     gpu: Rc<Gpu>,
@@ -30,7 +34,8 @@ impl fmt::Debug for OffscreenTarget {
 }
 
 impl OffscreenTarget {
-    pub(crate) fn new(gpu: Rc<Gpu>, size: PhysicalSize) -> Result<Self, VulkanError> {
+    pub(crate) fn new(shared: Rc<Shared>, size: PhysicalSize) -> Result<Self, VulkanError> {
+        let gpu = shared.gpu.clone();
         let max = gpu.info.max_texture_size;
         let invalid = VulkanError::InvalidSize { size, max };
         if size.is_empty() || size.width > max || size.height > max {
@@ -40,15 +45,17 @@ impl OffscreenTarget {
         let image = Image::new(
             &gpu,
             size,
-            vk::Format::R8G8B8A8_UNORM,
+            FORMAT,
             vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::TRANSFER_SRC,
         )?;
-        let readback = ReadbackBuffer::new(&gpu, len)?;
+        let readback = Buffer::readback(&gpu, len)?;
+        let frame = FrameResources::new(&shared)?;
         let commands = gpu.allocate_commands(1)?[0];
         Ok(Self {
             size,
             image,
             readback,
+            frame,
             commands,
             submitted: 0,
             gpu,
@@ -72,7 +79,9 @@ impl OffscreenTarget {
         let gpu = &*self.gpu;
         let cmd = self.commands;
         gpu.wait(self.submitted)?;
+        self.frame.prepare(list, self.size, FORMAT)?;
         render::begin(gpu, cmd)?;
+        self.frame.record_uploads(cmd);
 
         // The previous contents are discarded, but the previous copy must
         // finish before the image is overwritten.
@@ -87,7 +96,15 @@ impl OffscreenTarget {
             access: vk::AccessFlags2::TRANSFER_READ,
         };
         render::transition(gpu, cmd, self.image.handle, discard, ATTACHMENT);
-        render::draw(gpu, cmd, self.image.view, self.size, list, false);
+        render::draw(
+            gpu,
+            cmd,
+            self.image.view,
+            self.size,
+            list,
+            false,
+            &self.frame,
+        );
         render::transition(gpu, cmd, self.image.handle, ATTACHMENT, copy_src);
 
         let region = vk::BufferImageCopy::default()
@@ -130,8 +147,9 @@ impl OffscreenTarget {
             gpu.raw.cmd_pipeline_barrier2(cmd, &dependency);
         }
 
-        render::end(gpu, cmd)?;
-        self.submitted = gpu.submit(cmd, None, None)?;
+        self.submitted = render::end(gpu, cmd)
+            .and_then(|()| gpu.submit(cmd, None, None))
+            .inspect_err(|_| self.frame.abandon())?;
         gpu.wait(self.submitted)?;
         self.readback.read()
     }
