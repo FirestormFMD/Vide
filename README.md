@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/branding/vide-logo.png" alt="Vide logo" width="160">
+  <img src="assets/branding/vide.png" alt="Vide logo" width="160">
 </p>
 
 <h1 align="center">Vide</h1>
