@@ -1,0 +1,34 @@
+# Platform differences
+
+The same Vide code runs on every supported platform. This page lists where behavior or setup differs.
+
+| | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| Supported systems | Windows 10 and 11 (x86_64) | macOS 26+ on Apple Silicon | x86_64 with Wayland or X11 |
+| Vulkan driver | GPU vendor driver | KosmicKrisp | Mesa or vendor driver |
+| Error dialog | Native message box | Native alert | `zenity` or `kdialog`, if installed |
+
+Intel Macs and versions of macOS before 26 are not supported.
+
+## Bundling KosmicKrisp on macOS
+
+Your users will not have the Vulkan SDK, so ship the Vulkan loader and KosmicKrisp inside your app bundle:
+
+```text
+MyApp.app/Contents/
+  MacOS/myapp
+  Frameworks/libvulkan.1.dylib
+  Frameworks/libvulkan_kosmickrisp.dylib
+  Resources/vulkan/icd.d/libkosmickrisp_icd.json
+```
+
+In the manifest, set `library_path` to `../../../Frameworks/libvulkan_kosmickrisp.dylib`. Vide looks for the loader in `Contents/Frameworks` first.
+
+The repository includes a script that builds this layout:
+
+```sh
+cargo build --release --example hello_window
+scripts/bundle-macos.sh target/release/examples/hello_window
+```
+
+The script applies an ad-hoc signature for local testing. Sign and notarize with your own Developer ID before distributing.

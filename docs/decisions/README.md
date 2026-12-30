@@ -1,0 +1,9 @@
+# Decision records
+
+Each record explains one design decision. Add a new numbered file when a decision in the plan is settled or changed. Supersede old records instead of rewriting them.
+
+| # | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-macos-kosmickrisp.md) | macOS support through KosmicKrisp only | Accepted |
+| [0002](0002-descriptor-indexing.md) | Required descriptor indexing features | Accepted |
+| [0003](0003-initial-toolchain-and-api.md) | Initial toolchain, crate choices and provisional API | Accepted |

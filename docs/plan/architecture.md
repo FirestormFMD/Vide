@@ -133,13 +133,13 @@ The widget tree lives on the main thread, as windowing APIs require. Image decod
 
 ### Baseline
 
-Require **Vulkan 1.3** and use dynamic rendering, synchronization2 and timeline semaphores. This covers current Windows and Linux drivers and KosmicKrisp on macOS. Do not use `VK_KHR_portability_subset`, which Khronos scheduled for removal in late 2026.
+Require **Vulkan 1.3** and use dynamic rendering, synchronization2 and timeline semaphores. This covers current Windows and Linux drivers and KosmicKrisp on macOS. Do not use `VK_KHR_portability_subset`, which was removed in Vulkan SDK 1.4.370.0. See [decision 0001](../decisions/0001-macos-kosmickrisp.md).
 
 ### Device and frames
 
 - One `VkInstance` and one device shared by all windows; one swapchain per window.
 - Prefer the integrated GPU on laptops to save power, with an override for high performance.
-- Two frames in flight, FIFO presentation, and a persisted pipeline cache.
+- Two frames in flight, FIFO presentation, and a persisted pipeline cache (added with the first pipeline in milestone 1).
 - Handle resize, minimize, DPI changes and out-of-date swapchains. On device loss, rebuild GPU resources from retained CPU-side state.
 - Defer destruction of GPU resources until the frame that used them has finished.
 - Enable validation layers in debug builds and treat validation errors as test failures.
@@ -154,7 +154,7 @@ Most UI is drawn as instanced quads in one shader. Each instance describes one o
 - Glyph from an atlas
 - Textured image, video frame or 3D viewport
 
-Instances are read from a storage buffer and drawn in painter's order. Textures are bound through a descriptor-indexed array so that switching textures does not break batches. Confirm in milestone 0 that the required descriptor indexing features exist on all three platforms.
+Instances are read from a storage buffer and drawn in painter's order. Textures are bound through a descriptor-indexed array so that switching textures does not break batches. [Decision 0002](../decisions/0002-descriptor-indexing.md) lists the required descriptor indexing features.
 
 Clipping uses scissor rectangles for axis-aligned clips and shader-side rounded clips otherwise. Group opacity and effects such as blur render into pooled offscreen layers.
 

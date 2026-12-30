@@ -11,6 +11,11 @@ Vide is a retained-mode desktop UI framework for Rust, rendered directly with Vu
 | Feature designs | [`docs/plan/features.md`](docs/plan/features.md) |
 | Documentation standards | [`docs/plan/documentation.md`](docs/plan/documentation.md) |
 | Milestones and progress | [`docs/plan/roadmap.md`](docs/plan/roadmap.md) |
+| Crates | `crates/` |
+| Examples | [`examples/`](examples/README.md) |
+| User guide | [`docs/book/`](docs/book/src/SUMMARY.md) |
+| Decision records | [`docs/decisions/`](docs/decisions/README.md) |
+| Build and test commands | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | Official logo (PNG) | [`assets/branding/vide.png`](assets/branding/vide.png) |
 | Official logo (SVG, for varying scales or close-up display) | [`assets/branding/vide.svg`](assets/branding/vide.svg) |
 | Logo usage notes | [`assets/branding/README.md`](assets/branding/README.md) |

@@ -1,0 +1,42 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/vide",
+    "crates/vide-scene",
+    "crates/vide-platform",
+    "crates/vide-vulkan",
+    "crates/vide-test",
+    "examples",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+repository = "https://github.com/FirestormFMD/Vide"
+publish = false
+
+[workspace.dependencies]
+vide = { path = "crates/vide", version = "0.1.0" }
+vide-scene = { path = "crates/vide-scene", version = "0.1.0" }
+vide-platform = { path = "crates/vide-platform", version = "0.1.0" }
+vide-vulkan = { path = "crates/vide-vulkan", version = "0.1.0" }
+vide-test = { path = "crates/vide-test", version = "0.1.0" }
+
+ash = "0.38"
+ash-window = "0.13"
+gpu-allocator = { version = "0.28", default-features = false, features = ["std", "vulkan"] }
+winit = "0.30"
+raw-window-handle = "0.6"
+color = "0.3"
+tracing = "0.1"
+thiserror = "2"
+png = "0.18"
+
+[workspace.lints.rust]
+missing_docs = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"

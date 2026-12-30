@@ -6,7 +6,7 @@ Each milestone ends with something that runs on Windows, macOS and Linux, plus i
 
 | # | Milestone | Status |
 | --- | --- | --- |
-| 0 | Foundations | Not started |
+| 0 | Foundations | Implemented; awaiting verification on real macOS and Windows hardware |
 | 1 | 2D renderer and text | Not started |
 | 2 | Retained core | Not started |
 | 3 | Widgets, styling and responsive layout | Not started |
@@ -30,6 +30,7 @@ Milestones 4 through 7 are largely independent once milestone 3 is complete.
 
 ## 1. 2D renderer and text
 
+- Persisted pipeline cache.
 - Instanced quad pipeline: rounded rectangles, borders, gradients, shadows, clipping.
 - Texture management and uploads.
 - Text shaping, layout and glyph atlas.

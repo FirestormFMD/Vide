@@ -1,0 +1,198 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+  RUSTDOCFLAGS: -D warnings
+  VULKAN_SDK_VERSION: 1.4.370.0
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VIDE_REQUIRE_GPU: "1"
+      VK_DRIVER_FILES: /usr/share/vulkan/icd.d/lvp_icd.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Vulkan, lavapipe and display servers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libvulkan1 mesa-vulkan-drivers vulkan-validationlayers \
+            xvfb xauth weston libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6 libwayland-client0
+          icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n1)
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+          echo "VIDE_SNAPSHOT_OUTPUT=$RUNNER_TEMP/snapshots" >> "$GITHUB_ENV"
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked
+      - run: cargo run --locked -p vide-vulkan --example gpu_info
+      - run: cargo test --workspace --locked
+      - name: Window tests on X11
+        env:
+          VIDE_WINDOW_TESTS: "1"
+        run: xvfb-run -a cargo test --locked -p vide --test lifecycle -p vide-vulkan --test window
+      - name: Window tests on Wayland
+        env:
+          VIDE_WINDOW_TESTS: "1"
+          WAYLAND_DISPLAY: vide-wayland
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          weston --backend=headless --socket="$WAYLAND_DISPLAY" --width=1280 --height=800 &
+          for _ in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && break; sleep 0.1; done
+          env -u DISPLAY cargo test --locked -p vide --test lifecycle -p vide-vulkan --test window
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: snapshots-linux
+          path: ${{ runner.temp }}/snapshots
+          if-no-files-found: ignore
+
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      VIDE_REQUIRE_GPU: "1"
+      VIDE_WINDOW_TESTS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install the Vulkan loader and validation layer
+        uses: jakoch/install-vulkan-sdk-action@v1.8.4
+        with:
+          vulkan_version: ${{ env.VULKAN_SDK_VERSION }}
+          install_runtime: true
+          cache: true
+          stripdown: true
+      - name: Install lavapipe
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'lavapipe'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $archive = Join-Path $dir 'lvp.7z'
+          Invoke-WebRequest -OutFile $archive `
+            https://github.com/mmozeiko/build-mesa/releases/download/26.3.3/mesa-lavapipe-x64-26.3.3.7z
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne '84cc781ee8dffac2caa06d8df2df259db88c4bd23e71d93b8b5af55ecff3954a') { throw "bad checksum $hash" }
+          7z x -y "-o$dir" $archive | Out-Null
+          # Elevated processes ignore VK_DRIVER_FILES, so register the driver.
+          $key = 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers'
+          if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+          New-ItemProperty -Path $key -Name (Join-Path $dir 'lvp_icd.x86_64.json') -PropertyType DWord -Value 0 -Force | Out-Null
+          # Restoring the SDK from cache does not restore its registry entries.
+          $layer = Get-ChildItem -Path $env:VULKAN_SDK -Recurse -Filter 'VkLayer_khronos_validation.json' | Select-Object -First 1
+          if (-not $layer) { throw 'validation layer manifest not found in the Vulkan SDK' }
+          $layers = 'HKLM:\SOFTWARE\Khronos\Vulkan\ExplicitLayers'
+          if (-not (Test-Path $layers)) { New-Item -Path $layers -Force | Out-Null }
+          New-ItemProperty -Path $layers -Name $layer.FullName -PropertyType DWord -Value 0 -Force | Out-Null
+          "VIDE_SNAPSHOT_OUTPUT=$env:RUNNER_TEMP\snapshots" >> $env:GITHUB_ENV
+      - run: cargo clippy --workspace --all-targets --locked
+      - run: cargo run --locked -p vide-vulkan --example gpu_info
+      - run: cargo test --workspace --locked
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: snapshots-windows
+          path: ${{ runner.temp }}/snapshots
+          if-no-files-found: ignore
+
+  macos:
+    name: macOS
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --locked
+      - run: cargo build --workspace --examples --locked
+      - name: Cache the Vulkan SDK
+        id: sdk
+        uses: actions/cache@v6
+        with:
+          path: ~/VulkanSDK
+          key: vulkan-sdk-macos-${{ env.VULKAN_SDK_VERSION }}
+      - name: Install the Vulkan SDK with KosmicKrisp
+        if: steps.sdk.outputs.cache-hit != 'true'
+        run: |
+          v=$VULKAN_SDK_VERSION
+          curl -sSfL -o "$RUNNER_TEMP/sdk.zip" "https://sdk.lunarg.com/sdk/download/$v/mac/vulkansdk-macos-$v.zip"
+          echo "9129b49478ec1712354b67b48bc862875cde6616eb8477a994c41b3d8aac8348  $RUNNER_TEMP/sdk.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP/installer"
+          "$RUNNER_TEMP/installer/vulkansdk-macOS-$v.app/Contents/MacOS/vulkansdk-macOS-$v" \
+            --root "$HOME/VulkanSDK" --accept-licenses --default-answer --confirm-command install com.lunarg.vulkan.core
+          find "$HOME/VulkanSDK" -mindepth 1 -maxdepth 1 ! -name macOS -exec rm -rf {} +
+      - name: Bundle KosmicKrisp into an app
+        id: gpu
+        run: |
+          export VULKAN_SDK="$HOME/VulkanSDK/macOS"
+          app=$(scripts/bundle-macos.sh target/debug/examples/gpu_info "$RUNNER_TEMP")
+          bundled="$app/Contents/MacOS/gpu_info"
+          # Run with no SDK in the environment, so only the bundle can supply Vulkan.
+          if env -u VULKAN_SDK VK_LOADER_DEBUG=driver "$bundled" > gpu.log 2>&1; then
+            cat gpu.log
+            {
+              echo "VULKAN_SDK=$VULKAN_SDK"
+              echo "VK_DRIVER_FILES=$VULKAN_SDK/share/vulkan/icd.d/libkosmickrisp_icd.json"
+              echo "VK_ADD_LAYER_PATH=$VULKAN_SDK/share/vulkan/explicit_layer.d"
+              echo "VIDE_REQUIRE_GPU=1"
+              echo "VIDE_WINDOW_TESTS=1"
+            } >> "$GITHUB_ENV"
+          else
+            cat gpu.log
+            # Only a missing device is acceptable here.
+            if ! grep -q "the Vulkan driver found no GPU it can use" gpu.log; then
+              echo "::error::the bundled app failed unexpectedly"
+              exit 1
+            fi
+            # Let the tests exercise the same missing-device path.
+            {
+              echo "VULKAN_SDK=$VULKAN_SDK"
+              echo "VK_DRIVER_FILES=$VULKAN_SDK/share/vulkan/icd.d/libkosmickrisp_icd.json"
+            } >> "$GITHUB_ENV"
+            echo "::warning title=GPU tests skipped::KosmicKrisp exposes no device on this runner. See CONTRIBUTING.md."
+          fi
+      - run: cargo test --workspace --locked
+
+  docs:
+    name: Docs and licenses
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny,mdbook,lychee
+      - run: cargo deny --locked check
+      - run: cargo doc --workspace --no-deps --locked
+      - run: mdbook build docs/book
+      # Rust snippets are included from examples/, which the other jobs compile.
+      - run: mdbook test docs/book
+      - run: lychee --offline --include-fragments --no-progress --exclude-path target --exclude-path docs/book/book './**/*.md'

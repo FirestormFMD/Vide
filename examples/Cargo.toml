@@ -1,0 +1,31 @@
+[package]
+name = "vide-examples"
+description = "Runnable examples for Vide"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+vide.workspace = true
+
+[[example]]
+name = "hello_window"
+path = "hello_window.rs"
+
+[[example]]
+name = "two_windows"
+path = "two_windows.rs"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+vide-scene.workspace = true
+vide-test.workspace = true
+
+[[test]]
+name = "book_screenshots"
+path = "book_screenshots.rs"
