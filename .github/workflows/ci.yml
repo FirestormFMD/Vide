@@ -159,10 +159,16 @@ jobs:
             } >> "$GITHUB_ENV"
           else
             cat gpu.log
-            if grep -q "loader could not be loaded" gpu.log; then
-              echo "::error::the bundled Vulkan loader was not found"
+            # Only a missing device is acceptable here.
+            if ! grep -q "the Vulkan driver found no GPU it can use" gpu.log; then
+              echo "::error::the bundled app failed unexpectedly"
               exit 1
             fi
+            # Let the tests exercise the same missing-device path.
+            {
+              echo "VULKAN_SDK=$VULKAN_SDK"
+              echo "VK_DRIVER_FILES=$VULKAN_SDK/share/vulkan/icd.d/libkosmickrisp_icd.json"
+            } >> "$GITHUB_ENV"
             echo "::warning title=GPU tests skipped::KosmicKrisp exposes no device on this runner. See CONTRIBUTING.md."
           fi
       - run: cargo test --workspace --locked

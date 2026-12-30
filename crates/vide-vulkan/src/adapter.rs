@@ -147,8 +147,16 @@ pub(crate) fn enumerate(
     surface: Option<vk::SurfaceKHR>,
 ) -> Result<Vec<Candidate>, VulkanError> {
     // SAFETY: `instance` is alive.
-    let devices =
-        unsafe { instance.raw.enumerate_physical_devices() }.ctx("vkEnumeratePhysicalDevices")?;
+    let devices = match unsafe { instance.raw.enumerate_physical_devices() } {
+        // Some drivers, KosmicKrisp among them, report this when the machine
+        // has no GPU they support.
+        Err(vk::Result::ERROR_INITIALIZATION_FAILED) => {
+            return Err(VulkanError::NoSuitableDevice(
+                "the Vulkan driver found no GPU it can use".into(),
+            ));
+        }
+        other => other.ctx("vkEnumeratePhysicalDevices")?,
+    };
     devices
         .into_iter()
         .map(|device| inspect(instance, device, surface))
