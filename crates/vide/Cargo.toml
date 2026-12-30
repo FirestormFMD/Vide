@@ -11,7 +11,14 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+## Exposes the headless test harness as `vide::test`.
+test = ["dep:vide-test"]
+
 [dependencies]
+vide-core.workspace = true
+vide-widgets.workspace = true
+vide-test = { workspace = true, optional = true }
 vide-scene.workspace = true
 vide-text.workspace = true
 vide-platform.workspace = true
@@ -20,6 +27,7 @@ tracing.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+vide = { workspace = true, features = ["test"] }
 vide-test.workspace = true
 
 [[test]]

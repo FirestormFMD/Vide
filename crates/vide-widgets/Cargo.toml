@@ -1,0 +1,20 @@
+[package]
+name = "vide-widgets"
+description = "Built-in widgets for Vide"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+vide-core.workspace = true
+vide-scene.workspace = true
+vide-text.workspace = true
+
+[dev-dependencies]
+vide-test.workspace = true

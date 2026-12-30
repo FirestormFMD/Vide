@@ -41,6 +41,7 @@ workspace = true
 [dev-dependencies]
 vide-scene.workspace = true
 vide-test.workspace = true
+vide = { workspace = true, features = ["test"] }
 
 [[test]]
 name = "book_screenshots"

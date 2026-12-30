@@ -14,12 +14,14 @@ fn main() -> vide::Result<()> {
             WindowOptions::new("Studio")
                 .size(960, 600)
                 .min_size(480, 320),
+            |_| empty(),
         )
         .window(
             WindowOptions::new("Palette")
                 .size(280, 360)
                 .resizable(false)
                 .background(accent),
+            |_| empty(),
         )
         .run()
 }

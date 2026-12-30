@@ -14,8 +14,9 @@ use vide_text::{RichText, TextLayout, TextOptions, TextStyle, TextSystem};
 /// drawing function. Shapes are drawn in call order, later ones on top, and
 /// edges are snapped to physical pixels so they stay sharp at any scale.
 ///
-/// This is a low-level interface for static content. Widgets and automatic
-/// layout will be built on top of it.
+/// This is a low-level interface for static content. For interactive
+/// interfaces use [`App::window`](crate::App::window), and implement
+/// [`Widget`](crate::Widget) to draw inside one.
 ///
 /// ```
 /// use vide::prelude::*;

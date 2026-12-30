@@ -1,4 +1,8 @@
-//! Test support for Vide: offscreen rendering and image comparison.
+//! Test support for Vide: headless interaction, offscreen rendering and
+//! image comparison.
+//!
+//! [`TestUi`] runs an interface without a window or GPU and drives it the
+//! way a user would.
 //!
 //! [`ScreenshotHarness`] renders a [`DisplayList`] without a window, with
 //! Vulkan validation on, and [`assert_matches_reference`] compares the result
@@ -27,6 +31,7 @@
 #![forbid(unsafe_code)]
 
 mod compare;
+mod harness;
 mod image;
 
 use std::path::{Path, PathBuf};
@@ -35,7 +40,9 @@ use vide_scene::{DisplayList, PhysicalSize};
 use vide_vulkan::{AdapterInfo, Renderer, RendererConfig, Validation, ValidationLog, VulkanError};
 
 pub use compare::{Comparison, Tolerance, compare};
+pub use harness::TestUi;
 pub use image::Image;
+pub use vide_core::{UiConfig, WidgetInfo};
 
 /// Errors from the test harness.
 #[derive(Debug, thiserror::Error)]

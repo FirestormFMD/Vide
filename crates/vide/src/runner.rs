@@ -1,19 +1,23 @@
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use vide_core::{Cursor, InputEvent, Key, Ui, UiConfig};
 use vide_platform::{EventContext, EventHandler, Window, WindowEvent, WindowId};
-use vide_scene::{DisplayList, PhysicalSize};
+use vide_scene::{DisplayList, PhysicalSize, Size};
 use vide_text::TextSystem;
 use vide_vulkan::{FrameStatus, Renderer, RendererConfig, Validation, ValidationLog, WindowTarget};
 
+use crate::app::Content;
 use crate::canvas::Painter;
+use crate::input;
 use crate::testing::LifecycleReport;
 use crate::{App, Canvas, Color, Error, Result};
 
 pub(crate) fn run(app: App, self_test: bool) -> Result<LifecycleReport> {
     app.validate()?;
-    let text = if app.fonts.is_empty() && app.painters.iter().all(Option::is_none) {
+    let text = if app.fonts.is_empty() && app.contents.is_empty() {
         None
     } else {
         let mut text = TextSystem::new();
@@ -31,6 +35,7 @@ pub(crate) fn run(app: App, self_test: bool) -> Result<LifecycleReport> {
         error: None,
         log: None,
         test: self_test.then(SelfTest::new),
+        epoch: Instant::now(),
     };
     vide_platform::run(&mut runner)?;
     runner.shutdown();
@@ -51,6 +56,9 @@ struct OpenWindow {
     window: Window,
     list: DisplayList,
     painter: Option<Painter>,
+    ui: Option<Ui>,
+    cursor: Cursor,
+    redraw_pending: bool,
     background: Color,
     requested: PhysicalSize,
     /// Size and scale `list` was painted for.
@@ -65,11 +73,38 @@ struct Runner {
     error: Option<Error>,
     log: Option<ValidationLog>,
     test: Option<SelfTest>,
+    epoch: Instant,
+}
+
+impl OpenWindow {
+    fn sync_ui(&mut self) {
+        if let Some(ui) = &mut self.ui
+            && !self.requested.is_empty()
+        {
+            let scale = self.window.scale_factor() as f32;
+            ui.resize(Size::from_physical(self.requested, scale), scale);
+        }
+    }
+
+    /// Asks for a frame only if the widget tree changed.
+    fn schedule(&mut self) {
+        let Some(ui) = &self.ui else { return };
+        let cursor = ui.cursor();
+        if cursor != self.cursor {
+            self.cursor = cursor;
+            self.window.set_cursor(input::cursor(cursor));
+        }
+        if !self.redraw_pending && !self.requested.is_empty() && ui.needs_frame() {
+            self.redraw_pending = true;
+            self.window.request_redraw();
+        }
+    }
 }
 
 impl Runner {
     fn open_windows(&mut self, cx: &EventContext<'_>) -> Result<()> {
-        for (options, painter) in self.app.windows.iter().zip(&self.app.painters) {
+        let contents = std::mem::take(&mut self.app.contents);
+        for (options, content) in self.app.windows.iter().zip(contents) {
             let window = cx.create_window(&options.config)?;
             let renderer = match &self.renderer {
                 Some(renderer) => renderer,
@@ -99,13 +134,38 @@ impl Runner {
                 }
             };
             let target = renderer.create_window_target(&window)?;
+            let (painter, ui) = match content {
+                Content::Canvas(p) => (Some(p), None),
+                Content::Widgets(build) => {
+                    let scale = window.scale_factor() as f32;
+                    let pixels = window.inner_size();
+                    let waker = cx.waker();
+                    let config = UiConfig {
+                        size: if pixels.is_empty() {
+                            options.inner_size()
+                        } else {
+                            Size::from_physical(pixels, scale)
+                        },
+                        scale,
+                        background: options.background,
+                        text: self.text.clone(),
+                        shortcuts: input::convention(),
+                        waker: Some(Arc::new(move || waker.wake())),
+                        now: self.epoch.elapsed(),
+                    };
+                    (None, Some(Ui::new(config, build.0)))
+                }
+            };
             window.request_redraw();
             self.windows.push(OpenWindow {
                 target,
                 requested: window.inner_size(),
                 window,
                 list: DisplayList::new(options.background),
-                painter: painter.clone(),
+                painter,
+                ui,
+                cursor: Cursor::Default,
+                redraw_pending: true,
                 background: options.background,
                 painted: None,
             });
@@ -115,6 +175,15 @@ impl Runner {
 
     fn draw(&mut self, index: usize) -> Result<()> {
         let open = &mut self.windows[index];
+        open.redraw_pending = false;
+        open.sync_ui();
+        if let Some(ui) = &mut open.ui {
+            let before = ui.stats().frames;
+            open.list = ui.frame().clone();
+            if let Some(test) = &mut self.test {
+                test.report.ui_frames += ui.stats().frames - before;
+            }
+        }
         if let (Some(painter), Some(text)) = (&open.painter, &self.text) {
             let scale = open.window.scale_factor() as f32;
             let key = (open.requested, scale);
@@ -157,15 +226,48 @@ impl Runner {
             }
             WindowEvent::ScaleFactorChanged(_) => {
                 let open = &mut self.windows[index];
+                open.redraw_pending = false;
+                open.sync_ui();
+                if let Some(ui) = &mut open.ui {
+                    let before = ui.stats().frames;
+                    open.list = ui.frame().clone();
+                    if let Some(test) = &mut self.test {
+                        test.report.ui_frames += ui.stats().frames - before;
+                    }
+                }
                 open.requested = open.window.inner_size();
                 open.target.resize(open.requested);
                 open.window.request_redraw();
             }
             WindowEvent::Occluded(false) => self.windows[index].window.request_redraw(),
             WindowEvent::RedrawRequested => self.draw(index)?,
-            _ => {}
+            other => {
+                if let (Some(event), Some(ui)) =
+                    (input::translate(other), &mut self.windows[index].ui)
+                {
+                    ui.advance(self.epoch.elapsed());
+                    ui.dispatch(event);
+                }
+            }
         }
         Ok(())
+    }
+
+    /// Runs timers and finished tasks, schedules redraws and returns the
+    /// next deadline.
+    fn pump(&mut self) -> Option<Instant> {
+        let now = self.epoch.elapsed();
+        let mut next: Option<Duration> = None;
+        for open in &mut self.windows {
+            if let Some(ui) = &mut open.ui {
+                ui.advance(now);
+                if let Some(due) = ui.next_timer() {
+                    next = Some(next.map_or(due, |n| n.min(due)));
+                }
+            }
+            open.schedule();
+        }
+        next.and_then(|d| self.epoch.checked_add(d))
     }
 
     fn fail(&mut self, cx: &EventContext<'_>, error: Error) {
@@ -218,13 +320,51 @@ impl Runner {
                 first.window.request_redraw();
             }
             Stage::Resizing if test.report.resized => {
-                test.stage = Stage::Closing;
-                let ids: Vec<_> = self.windows.iter().map(|w| w.window.id()).collect();
-                for id in ids {
-                    self.handle(cx, id, WindowEvent::CloseRequested)?;
+                if first.ui.is_some() {
+                    test.stage = Stage::Interacting;
+                    test.mark = test.report.ui_frames;
+                    if let Some(ui) = &mut first.ui {
+                        for key in [Key::Tab, Key::Enter] {
+                            ui.dispatch(InputEvent::KeyDown { key, repeat: false });
+                            ui.dispatch(InputEvent::KeyUp(key));
+                        }
+                    }
+                    first.schedule();
+                } else {
+                    test.stage = Stage::Closing;
+                    self.close_all(cx)?;
                 }
             }
+            Stage::Interacting if test.report.ui_frames > test.mark => {
+                test.stage = Stage::Settling;
+                test.until = Instant::now() + Duration::from_millis(300);
+                cx.wake_at(Some(test.until));
+            }
+            Stage::Settling | Stage::Idle if Instant::now() < test.until => {
+                cx.wake_at(Some(test.until));
+            }
+            Stage::Settling => {
+                test.stage = Stage::Idle;
+                test.mark = test.report.ui_frames;
+                test.until = Instant::now() + Duration::from_millis(400);
+                cx.wake_at(Some(test.until));
+            }
+            Stage::Idle => {
+                test.report.idle_frames = (test.report.ui_frames - test.mark) as u32;
+                test.stage = Stage::Closing;
+                self.close_all(cx)?;
+            }
             _ => {}
+        }
+        Ok(())
+    }
+
+    fn close_all(&mut self, cx: &EventContext<'_>) -> Result<()> {
+        {
+            let ids: Vec<_> = self.windows.iter().map(|w| w.window.id()).collect();
+            for id in ids {
+                self.handle(cx, id, WindowEvent::CloseRequested)?;
+            }
         }
         Ok(())
     }
@@ -247,6 +387,10 @@ impl EventHandler for Runner {
     }
 
     fn about_to_wait(&mut self, cx: &EventContext<'_>) {
+        let next = self.pump();
+        if self.test.is_none() {
+            cx.wake_at(next);
+        }
         if let Err(e) = self.step_test(cx) {
             self.fail(cx, e);
         }
@@ -261,6 +405,9 @@ impl EventHandler for Runner {
 enum Stage {
     Opening,
     Resizing,
+    Interacting,
+    Settling,
+    Idle,
     Closing,
 }
 
@@ -269,6 +416,8 @@ struct SelfTest {
     seen: Vec<bool>,
     initial: PhysicalSize,
     deadline: Instant,
+    until: Instant,
+    mark: u64,
     report: LifecycleReport,
 }
 
@@ -279,6 +428,8 @@ impl SelfTest {
             seen: Vec::new(),
             initial: PhysicalSize::default(),
             deadline: Instant::now() + Duration::from_secs(30),
+            until: Instant::now(),
+            mark: 0,
             report: LifecycleReport::default(),
         }
     }

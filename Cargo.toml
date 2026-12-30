@@ -4,6 +4,8 @@ members = [
     "crates/vide",
     "crates/vide-scene",
     "crates/vide-text",
+    "crates/vide-core",
+    "crates/vide-widgets",
     "crates/vide-platform",
     "crates/vide-vulkan",
     "crates/vide-test",
@@ -22,6 +24,8 @@ publish = false
 vide = { path = "crates/vide", version = "0.1.0" }
 vide-scene = { path = "crates/vide-scene", version = "0.1.0" }
 vide-text = { path = "crates/vide-text", version = "0.1.0" }
+vide-core = { path = "crates/vide-core", version = "0.1.0" }
+vide-widgets = { path = "crates/vide-widgets", version = "0.1.0" }
 vide-platform = { path = "crates/vide-platform", version = "0.1.0" }
 vide-vulkan = { path = "crates/vide-vulkan", version = "0.1.0" }
 vide-test = { path = "crates/vide-test", version = "0.1.0" }
@@ -37,6 +41,8 @@ fontique = { version = "0.14", features = ["fontconfig-dlopen"] }
 skrifa = "0.50"
 glifo = { version = "0.6", default-features = false }
 vello_cpu = { version = "0.5", default-features = false, features = ["std", "png", "text", "u8_pipeline"] }
+taffy = { version = "0.17", default-features = false, features = ["std", "flexbox", "grid"] }
+slotmap = "1.1"
 tracing = "0.1"
 thiserror = "2"
 png = "0.18"

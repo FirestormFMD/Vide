@@ -263,6 +263,57 @@ pub enum DrawCommand {
     PopClip,
 }
 
+impl DrawCommand {
+    /// Returns this command moved by `offset` logical pixels and faded by
+    /// `opacity`.
+    ///
+    /// Glyphs move by whole physical pixels at `scale`. Fading applies to
+    /// each command on its own, so overlapping shapes show through each other.
+    pub fn transformed(&self, offset: Point, opacity: f32, scale: f32) -> Self {
+        let fade = |c: Color| {
+            if opacity < 1.0 {
+                c.with_alpha(c.to_f32()[3] * opacity)
+            } else {
+                c
+            }
+        };
+        let mut out = self.clone();
+        match &mut out {
+            Self::Quad(q) => {
+                q.rect = q.rect.offset(offset.x, offset.y);
+                if opacity < 1.0 {
+                    q.fill = q.fill.faded(opacity);
+                }
+                if let Some(b) = &mut q.border {
+                    b.color = fade(b.color);
+                }
+            }
+            Self::Shadow(s) => {
+                s.rect = s.rect.offset(offset.x, offset.y);
+                s.color = fade(s.color);
+            }
+            Self::Image(i) => {
+                i.rect = i.rect.offset(offset.x, offset.y);
+                i.opacity *= opacity;
+            }
+            Self::Glyphs(run) => {
+                run.color = fade(run.color);
+                let (dx, dy) = (
+                    (offset.x * scale).round() as i32,
+                    (offset.y * scale).round() as i32,
+                );
+                for g in &mut run.glyphs {
+                    g.x = g.x.saturating_add(dx);
+                    g.y = g.y.saturating_add(dy);
+                }
+            }
+            Self::PushClip(c) => c.rect = c.rect.offset(offset.x, offset.y),
+            Self::PopClip => {}
+        }
+        out
+    }
+}
+
 /// An owned description of one frame's contents.
 ///
 /// Commands are drawn in the order they were added, later ones on top.

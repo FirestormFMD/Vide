@@ -20,6 +20,34 @@ pub enum Brush {
     Gradient(Gradient),
 }
 
+impl Brush {
+    /// Returns this brush with every color's alpha multiplied by `opacity`.
+    ///
+    /// ```
+    /// use vide_scene::{Brush, Color};
+    ///
+    /// let faded = Brush::from(Color::WHITE).faded(0.5);
+    /// assert_eq!(faded, Brush::Solid(Color::WHITE.with_alpha(0.5)));
+    /// ```
+    pub fn faded(&self, opacity: f32) -> Self {
+        let fade = |c: Color| c.with_alpha(c.to_f32()[3] * opacity);
+        match self {
+            Self::Solid(c) => Self::Solid(fade(*c)),
+            Self::Gradient(g) => Self::Gradient(Gradient {
+                kind: g.kind,
+                stops: g
+                    .stops
+                    .iter()
+                    .map(|s| GradientStop {
+                        offset: s.offset,
+                        color: fade(s.color),
+                    })
+                    .collect(),
+            }),
+        }
+    }
+}
+
 impl From<Color> for Brush {
     fn from(color: Color) -> Self {
         Self::Solid(color)
