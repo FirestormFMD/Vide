@@ -11,13 +11,14 @@ Vide is a retained-mode desktop UI framework for Rust, rendered directly with Vu
 | Feature designs | [`docs/plan/features.md`](docs/plan/features.md) |
 | Documentation standards | [`docs/plan/documentation.md`](docs/plan/documentation.md) |
 | Milestones and progress | [`docs/plan/roadmap.md`](docs/plan/roadmap.md) |
-| Official logo | [`assets/branding/vide-logo.png`](assets/branding/vide-logo.png) |
+| Official logo (PNG) | [`assets/branding/vide.png`](assets/branding/vide.png) |
+| Official logo (SVG, for varying scales or close-up display) | [`assets/branding/vide.svg`](assets/branding/vide.svg) |
 | Logo usage notes | [`assets/branding/README.md`](assets/branding/README.md) |
 
 ## Working rules
 
 - Read the relevant plan section before starting work, and follow the milestone order in the roadmap.
-- Keep the logo file unchanged. Put resized or padded derivatives next to it and list them in `assets/branding/README.md`.
+- Keep both logo files unchanged. Put resized or padded derivatives next to them and list them in `assets/branding/README.md`.
 - Render with Vulkan directly. Keep all Vulkan calls inside `vide-vulkan` and all OS-specific calls inside `vide-platform` or the video backends.
 - Confine `unsafe` to those low-level crates. Every `unsafe` block needs a `// SAFETY:` comment.
 - Keep the public API safe, idiomatic Rust. Applications are written in plain Rust.

@@ -7,7 +7,7 @@
 
 | Property | Value |
 | --- | --- |
-| File | `vide-logo.png` |
+| File | `vide.png` |
 | Format | PNG, 8-bit RGBA |
 | Size | 701 × 619 pixels |
 | Background | Transparent |
@@ -23,7 +23,7 @@ Approximate gradient colors sampled from the image:
 
 ## Usage
 
-- Keep `vide-logo.png` as the untouched source file.
+- Keep `vide.png` and `vide.svg` as the untouched source files.
 - Preserve the aspect ratio when scaling.
 - For app icons and favicons, center the mark on a square canvas and add padding (about 10% on each side is a good start).
 - The mark reads best on dark backgrounds. On light backgrounds, check contrast or place it on a dark tile.
