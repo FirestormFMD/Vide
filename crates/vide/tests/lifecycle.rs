@@ -9,8 +9,20 @@ fn main() {
         println!("lifecycle: skipped (set VIDE_WINDOW_TESTS=1 to run)");
         return;
     }
+    let paints = std::rc::Rc::new(std::cell::Cell::new(0));
+    let counter = paints.clone();
     let app = App::new("lifecycle")
-        .window(WindowOptions::new("Lifecycle A").size(400, 300))
+        .pipeline_cache(false)
+        .canvas_window(
+            WindowOptions::new("Lifecycle A").size(400, 300),
+            move |canvas| {
+                counter.set(counter.get() + 1);
+                canvas.quad(
+                    Quad::new(canvas.bounds().inset(20.0), Color::hex(0x1E272D)).radius(12.0),
+                );
+                canvas.text_centered("Lifecycle", canvas.bounds(), &TextStyle::new().size(24.0));
+            },
+        )
         .window(
             WindowOptions::new("Lifecycle B")
                 .size(320, 240)
@@ -20,6 +32,10 @@ fn main() {
     println!("lifecycle: {report:?}");
     assert!(report.resized, "the window was not resized");
     assert!(report.frames_presented >= 3);
+    assert!(
+        paints.get() >= 2,
+        "the canvas was not repainted after resizing"
+    );
     assert!(report.validation_enabled || !flag("VIDE_REQUIRE_GPU"));
     assert!(report.validation_errors.is_empty());
 }

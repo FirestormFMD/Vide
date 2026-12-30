@@ -25,10 +25,11 @@ Every Vide program starts with an `App` and at least one window. `App` owns the 
 
 Sizes are in **logical pixels**. On a high-DPI display with 200% scaling, a 640 × 400 window covers 1280 × 800 physical pixels.
 
-`App` has two options of its own:
+`App` has a few options of its own:
 
 - `power_preference` picks a GPU on machines that have more than one. The default, `PowerPreference::LowPower`, prefers the integrated GPU. `PowerPreference::HighPerformance` prefers the discrete one.
 - `error_dialog(false)` turns off the dialog Vide shows when Vulkan is unavailable.
+- `pipeline_cache(false)` stops Vide from caching compiled GPU programs on disk.
 
 Create colors with `Color::rgb`, `Color::hex(0xRRGGBB)`, or by parsing any CSS color string.
 
@@ -44,7 +45,7 @@ Call `.window` once for each window. All windows share one GPU device, and the a
 
 ## Platform differences and limitations
 
-- Windows can only show a background color for now. Widgets arrive in a later milestone, and `.window` will then take a second argument that builds the content.
+- `.window` shows only a background color. Use `.canvas_window` to [draw content](drawing.md). Widgets arrive in a later milestone, and `.window` will then take a second argument that builds the content.
 - Windows are opaque. The alpha channel of the background color is ignored.
 - On Linux, the error dialog needs `zenity` or `kdialog`.
 
@@ -58,5 +59,6 @@ Call `.window` once for each window. All windows share one GPU device, and the a
 ## See also
 
 - API reference: run `cargo doc -p vide --open` and look at `App`, `WindowOptions` and `Color`.
+- [Drawing shapes](drawing.md)
 - [Platform differences](platforms.md)
 - [Troubleshooting](troubleshooting.md)

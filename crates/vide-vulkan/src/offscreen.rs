@@ -119,14 +119,6 @@ impl OffscreenTarget {
                 height: self.size.height,
                 depth: 1,
             });
-        // The readback memory may have been written by an earlier copy, even
-        // one from a since-freed buffer that occupied the same range.
-        let before_copy = [vk::MemoryBarrier2::default()
-            .src_stage_mask(vk::PipelineStageFlags2::COPY)
-            .src_access_mask(vk::AccessFlags2::TRANSFER_WRITE)
-            .dst_stage_mask(vk::PipelineStageFlags2::COPY)
-            .dst_access_mask(vk::AccessFlags2::TRANSFER_WRITE)];
-        let reuse = vk::DependencyInfo::default().memory_barriers(&before_copy);
         let to_host = [vk::MemoryBarrier2::default()
             .src_stage_mask(vk::PipelineStageFlags2::COPY)
             .src_access_mask(vk::AccessFlags2::TRANSFER_WRITE)
@@ -136,7 +128,6 @@ impl OffscreenTarget {
         // SAFETY: `cmd` is recording, the image is in the transfer layout,
         // and the buffer holds exactly `width * height * 4` bytes.
         unsafe {
-            gpu.raw.cmd_pipeline_barrier2(cmd, &reuse);
             gpu.raw.cmd_copy_image_to_buffer(
                 cmd,
                 self.image.handle,

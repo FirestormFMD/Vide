@@ -1,6 +1,6 @@
 # Installation
 
-You need Rust 1.88 or newer and a Vulkan 1.3 driver. Vulkan is the graphics API Vide draws with. Install Rust from [rustup.rs](https://rustup.rs).
+You need Rust 1.96 or newer and a Vulkan 1.3 driver. Vulkan is the graphics API Vide draws with. Install Rust from [rustup.rs](https://rustup.rs).
 
 ## Windows
 

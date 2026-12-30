@@ -70,6 +70,7 @@ impl Image {
         let mut encoder = png::Encoder::new(&mut out, self.size.width, self.size.height);
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
+        encoder.set_compression(png::Compression::High);
         let mut writer = encoder.write_header().map_err(err)?;
         writer.write_image_data(&self.pixels).map_err(err)?;
         writer.finish().map_err(err)?;

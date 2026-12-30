@@ -22,6 +22,14 @@ Vide does not use MoltenVK. Install a current Vulkan SDK, which includes KosmicK
 
 Many virtual machines expose no Vulkan 1.3 GPU. On Linux and Windows you can use lavapipe, Mesa's software renderer. KosmicKrisp does not run in most macOS virtual machines.
 
+## "a single frame uses more than N textures"
+
+One drawing uses too many separate `Texture`s. Combine small images into one larger texture and draw parts of it with `ImageDraw::source`.
+
+## Some characters show as boxes
+
+Neither the built-in font nor any system font covers them. Add a font that does with `App::font`. On Linux, check that fontconfig and fonts for that script are installed.
+
 ## Logging
 
 Vide emits logs through the [`tracing`](https://docs.rs/tracing) crate. Install a subscriber such as `tracing-subscriber` at the start of `main` to see which GPU was chosen and any validation messages.

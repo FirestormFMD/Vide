@@ -41,6 +41,43 @@ fn macos_loader_candidates(
     candidates
 }
 
+/// Returns the per-user directory for an application's disposable caches.
+///
+/// This is `%LOCALAPPDATA%\<app>\cache` on Windows,
+/// `~/Library/Caches/<app>` on macOS and `$XDG_CACHE_HOME/<app>` (or
+/// `~/.cache/<app>`) on Linux. Characters in `app` other than letters,
+/// digits, `-` and `_` are replaced. Returns `None` if the home directory is
+/// unknown. The directory is not created.
+pub fn cache_dir(app: &str) -> Option<PathBuf> {
+    let mut name: String = app
+        .chars()
+        .take(64)
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if name.trim_matches('_').is_empty() {
+        name = "vide".into();
+    }
+    let var = |key: &str| {
+        std::env::var_os(key)
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+    };
+    if cfg!(windows) {
+        Some(var("LOCALAPPDATA")?.join(name).join("cache"))
+    } else if cfg!(target_os = "macos") {
+        Some(var("HOME")?.join("Library/Caches").join(name))
+    } else {
+        let base = var("XDG_CACHE_HOME").or_else(|| Some(var("HOME")?.join(".cache")))?;
+        Some(base.join(name))
+    }
+}
+
 /// Returns advice for fixing a missing Vulkan driver on this platform.
 pub fn graphics_driver_hint() -> &'static str {
     if cfg!(windows) {
@@ -127,6 +164,14 @@ fn native_dialog(title: &str, message: &str) -> bool {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn cache_dir_sanitizes_names() {
+        if let Some(dir) = cache_dir("../My App") {
+            assert!(dir.to_string_lossy().contains("___My_App"));
+            assert!(!dir.to_string_lossy().contains(".."));
+        }
+    }
 
     #[test]
     fn bundled_macos_loader_comes_first() {

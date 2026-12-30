@@ -13,6 +13,7 @@ workspace = true
 
 [dependencies]
 vide-scene.workspace = true
+vide-text.workspace = true
 vide-platform.workspace = true
 vide-vulkan.workspace = true
 tracing.workspace = true

@@ -10,9 +10,11 @@ Vide is at the very beginning of development. Right now you can:
 
 - Open one or more windows.
 - Fill each window with a color.
+- Draw rounded rectangles, gradients, shadows and images.
+- Draw styled, wrapped text.
 - Resize, minimize and close windows.
 
-Widgets, text, layout and animation come next. The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists what is planned. Expect the API to change often before 1.0.
+Widgets, layout and animation come next. The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists what is planned. Expect the API to change often before 1.0.
 
 ## Where to go next
 

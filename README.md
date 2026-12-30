@@ -8,31 +8,31 @@
 
 ## Status
 
-Vide is in early development. It can open resizable windows and fill them with a color through Vulkan 1.3. Widgets, text and layout are not built yet. Read the [project plan](docs/plan/README.md) for the design and the [roadmap](docs/plan/roadmap.md) for what comes next.
+Vide is in early development. It can open resizable windows and draw shapes, images and text through Vulkan 1.3. Widgets and layout are not built yet. Read the [project plan](docs/plan/README.md) for the design and the [roadmap](docs/plan/roadmap.md) for what comes next.
 
 ## Quick start
 
 After [installing the prerequisites](docs/book/src/installation.md), run:
 
 ```sh
-cargo run --example hello_window
+cargo run --example mock_interface
 ```
+
+<img src="docs/book/src/images/mock_interface.png" alt="The mock_interface example" width="720">
 
 ```rust
 use vide::prelude::*;
 
 fn main() -> vide::Result<()> {
     App::new("Hello")
-        .window(
-            WindowOptions::new("Hello, Vide")
-                .size(640, 400)
-                .background(Color::hex(0x00B8B0)),
-        )
+        .canvas_window(WindowOptions::new("Hello, Vide").size(640, 400), |canvas| {
+            let card = canvas.bounds().inset(80.0);
+            canvas.quad(Quad::new(card, Color::hex(0x00B8B0)).radius(16.0));
+            canvas.text_centered("Hello, Vide", card, &TextStyle::new().size(32.0).bold());
+        })
         .run()
 }
 ```
-
-<img src="docs/book/src/images/hello_window.png" alt="The hello_window example" width="320">
 
 - [The Vide Book](docs/book/src/SUMMARY.md)
 - [Examples](examples/README.md)
@@ -52,4 +52,4 @@ fn main() -> vide::Result<()> {
 
 ## License
 
-[Apache-2.0](LICENSE)
+[Apache-2.0](LICENSE). The bundled Inter font is under the [SIL Open Font License 1.1](crates/vide-text/fonts/OFL.txt).

@@ -38,7 +38,22 @@ pub(crate) fn begin(gpu: &Gpu, commands: vk::CommandBuffer) -> Result<(), Vulkan
         vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
     // SAFETY: Callers have waited for any earlier submission of `commands`.
     // Beginning implicitly resets buffers from a resettable pool.
-    unsafe { gpu.raw.begin_command_buffer(commands, &info) }.ctx("vkBeginCommandBuffer")
+    unsafe { gpu.raw.begin_command_buffer(commands, &info) }.ctx("vkBeginCommandBuffer")?;
+    // Freed buffers and images return their memory to the allocator, so a
+    // new resource may occupy memory that earlier submissions touched.
+    let stages = vk::PipelineStageFlags2::COPY
+        | vk::PipelineStageFlags2::VERTEX_SHADER
+        | vk::PipelineStageFlags2::FRAGMENT_SHADER
+        | vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT;
+    let barriers = [vk::MemoryBarrier2::default()
+        .src_stage_mask(stages)
+        .src_access_mask(vk::AccessFlags2::MEMORY_WRITE)
+        .dst_stage_mask(stages)
+        .dst_access_mask(vk::AccessFlags2::MEMORY_READ | vk::AccessFlags2::MEMORY_WRITE)];
+    let dependency = vk::DependencyInfo::default().memory_barriers(&barriers);
+    // SAFETY: `commands` was just begun and is outside a render pass.
+    unsafe { gpu.raw.cmd_pipeline_barrier2(commands, &dependency) };
+    Ok(())
 }
 
 pub(crate) fn end(gpu: &Gpu, commands: vk::CommandBuffer) -> Result<(), VulkanError> {

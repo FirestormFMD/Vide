@@ -60,8 +60,8 @@ Create each crate when its milestone starts. Video and 3D sit behind Cargo featu
 | Native OS calls | `windows`, `objc2` | Custom chrome and platform queries |
 | Layout | `taffy` | Flexbox and grid through its low-level traits |
 | Text | `parley` | Brings `fontique`, `harfrust`, `skrifa` and ICU4X |
-| Glyph rasterization | `skrifa` + `vello_cpu` | Supports color emoji; recheck `parley_draw` first |
-| 2D geometry and color | `kurbo`, `color` | |
+| Glyph rasterization | `skrifa` + `vello_cpu` | Supports color emoji through `glifo` |
+| 2D geometry and color | Own types, `kurbo`, `color` | `kurbo` only inside `vide-text` |
 | Tree storage | `slotmap` | Generational keys |
 | Accessibility | `accesskit` | |
 | Clipboard | `arboard` | |
@@ -139,7 +139,7 @@ Require **Vulkan 1.3** and use dynamic rendering, synchronization2 and timeline 
 
 - One `VkInstance` and one device shared by all windows; one swapchain per window.
 - Prefer the integrated GPU on laptops to save power, with an override for high performance.
-- Two frames in flight, FIFO presentation, and a persisted pipeline cache (added with the first pipeline in milestone 1).
+- Two frames in flight, FIFO presentation, and a persisted pipeline cache.
 - Handle resize, minimize, DPI changes and out-of-date swapchains. On device loss, rebuild GPU resources from retained CPU-side state.
 - Defer destruction of GPU resources until the frame that used them has finished.
 - Enable validation layers in debug builds and treat validation errors as test failures.
@@ -160,9 +160,11 @@ Clipping uses scissor rectangles for axis-aligned clips and shader-side rounded 
 
 Arbitrary vector paths and icons are rasterized on the CPU into an atlas at first. A GPU path renderer can follow if profiling calls for it.
 
+Offscreen layers and vector paths are deferred until a milestone needs them. [Decision 0004](../decisions/0004-2d-renderer-and-text.md) records the details of the 2D renderer and text stack.
+
 ### Text
 
-Glyphs are rasterized at the target pixel size into a dynamically growing atlas, with subpixel horizontal positioning. Large or continuously scaled text uses a separate path, such as distance-field glyphs, added after the basic path works.
+Glyphs are rasterized at the target pixel size into a dynamically growing atlas, with subpixel horizontal positioning. The Inter font is bundled. Large or continuously scaled text uses a separate path, such as distance-field glyphs, added after the basic path works.
 
 ### Color
 

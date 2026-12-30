@@ -7,6 +7,8 @@ The same Vide code runs on every supported platform. This page lists where behav
 | Supported systems | Windows 10 and 11 (x86_64) | macOS 26+ on Apple Silicon | x86_64 with Wayland or X11 |
 | Vulkan driver | GPU vendor driver | KosmicKrisp | Mesa or vendor driver |
 | Error dialog | Native message box | Native alert | `zenity` or `kdialog`, if installed |
+| System fonts | DirectWrite | Core Text | fontconfig, if installed |
+| Pipeline cache | `%LOCALAPPDATA%\<app>\cache` | `~/Library/Caches/<app>` | `~/.cache/<app>` or `$XDG_CACHE_HOME/<app>` |
 
 Intel Macs and versions of macOS before 26 are not supported.
 
