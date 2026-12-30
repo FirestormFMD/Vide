@@ -1,0 +1,26 @@
+[package]
+name = "vide"
+description = "A retained-mode desktop UI framework for Rust, rendered with Vulkan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+vide-scene.workspace = true
+vide-platform.workspace = true
+vide-vulkan.workspace = true
+tracing.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+vide-test.workspace = true
+
+[[test]]
+name = "lifecycle"
+harness = false

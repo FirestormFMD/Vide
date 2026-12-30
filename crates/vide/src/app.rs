@@ -1,0 +1,200 @@
+use vide_platform::WindowConfig;
+
+use crate::{Color, Error, PowerPreference, Result};
+
+/// Largest accepted window side in logical pixels.
+const MAX_SIDE: u32 = 16384;
+
+/// A Vide application: its windows and startup settings.
+///
+/// ```no_run
+/// use vide::prelude::*;
+///
+/// # fn main() -> vide::Result<()> {
+/// App::new("My app")
+///     .power_preference(PowerPreference::HighPerformance)
+///     .window(WindowOptions::new("My app"))
+///     .run()
+/// # }
+/// ```
+#[derive(Clone, Debug)]
+pub struct App {
+    pub(crate) name: String,
+    pub(crate) windows: Vec<WindowOptions>,
+    pub(crate) power_preference: PowerPreference,
+    pub(crate) error_dialog: bool,
+}
+
+impl App {
+    /// Creates an application with the given name and no windows.
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            windows: Vec::new(),
+            power_preference: PowerPreference::default(),
+            error_dialog: true,
+        }
+    }
+
+    /// Adds a window to open at startup.
+    ///
+    /// The application exits when its last window closes.
+    pub fn window(mut self, options: WindowOptions) -> Self {
+        self.windows.push(options);
+        self
+    }
+
+    /// Chooses between integrated and discrete GPUs.
+    ///
+    /// Defaults to [`PowerPreference::LowPower`], which prefers the
+    /// integrated GPU.
+    pub fn power_preference(mut self, preference: PowerPreference) -> Self {
+        self.power_preference = preference;
+        self
+    }
+
+    /// Sets whether a native dialog explains missing Vulkan support.
+    ///
+    /// Enabled by default. [`run`](Self::run) returns the error either way.
+    /// On Linux the dialog needs `zenity` or `kdialog`.
+    pub fn error_dialog(mut self, enabled: bool) -> Self {
+        self.error_dialog = enabled;
+        self
+    }
+
+    /// Opens the windows and runs until the last one closes.
+    ///
+    /// Call this once, from the main thread. The application sleeps while
+    /// nothing changes and redraws only when a window needs it.
+    ///
+    /// # Errors
+    ///
+    /// - [`Error::NoWindows`] if no window was added.
+    /// - [`Error::InvalidWindow`] if a window size is zero or too large.
+    /// - [`Error::Platform`] if the window system is unavailable, or `run`
+    ///   is called off the main thread or more than once.
+    /// - [`Error::GraphicsUnsupported`] if Vulkan 1.3 is unavailable.
+    /// - [`Error::DeviceLost`] or [`Error::Render`] if rendering fails.
+    pub fn run(self) -> Result<()> {
+        crate::runner::run(self, false).map(drop)
+    }
+
+    pub(crate) fn validate(&self) -> Result<()> {
+        if self.windows.is_empty() {
+            return Err(Error::NoWindows);
+        }
+        self.windows.iter().try_for_each(WindowOptions::validate)
+    }
+}
+
+/// Settings for one window.
+///
+/// ```
+/// use vide::prelude::*;
+///
+/// let options = WindowOptions::new("Settings")
+///     .size(720, 480)
+///     .min_size(400, 300)
+///     .background(Color::hex(0x1B1F24));
+/// assert_eq!(options.title(), "Settings");
+/// ```
+#[derive(Clone, Debug, PartialEq)]
+pub struct WindowOptions {
+    pub(crate) config: WindowConfig,
+    pub(crate) background: Color,
+}
+
+impl WindowOptions {
+    /// The background used when none is set: a dark slate, `#12181C`.
+    pub const DEFAULT_BACKGROUND: Color = Color::hex(0x12181C);
+
+    /// Creates options for a resizable 800 × 600 window.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            config: WindowConfig::new(title),
+            background: Self::DEFAULT_BACKGROUND,
+        }
+    }
+
+    /// Sets the initial inner size in logical pixels.
+    ///
+    /// Logical pixels are scaled by the display's DPI factor. Each side must
+    /// be between 1 and 16384.
+    pub fn size(mut self, width: u32, height: u32) -> Self {
+        self.config.width = width;
+        self.config.height = height;
+        self
+    }
+
+    /// Sets the smallest inner size the user can resize to, in logical pixels.
+    pub fn min_size(mut self, width: u32, height: u32) -> Self {
+        self.config.min_size = Some((width, height));
+        self
+    }
+
+    /// Sets whether the user can resize the window. Defaults to `true`.
+    pub fn resizable(mut self, resizable: bool) -> Self {
+        self.config.resizable = resizable;
+        self
+    }
+
+    /// Sets the color that fills the window.
+    ///
+    /// Defaults to [`DEFAULT_BACKGROUND`](Self::DEFAULT_BACKGROUND). Windows
+    /// are opaque, so the alpha channel is ignored.
+    pub fn background(mut self, color: Color) -> Self {
+        self.background = color.with_alpha(1.0);
+        self
+    }
+
+    /// Returns the window title.
+    pub fn title(&self) -> &str {
+        &self.config.title
+    }
+
+    fn validate(&self) -> Result<()> {
+        let check = |what: &str, (w, h): (u32, u32)| {
+            if (1..=MAX_SIDE).contains(&w) && (1..=MAX_SIDE).contains(&h) {
+                Ok(())
+            } else {
+                Err(Error::InvalidWindow(format!(
+                    "{what} {w}x{h} for \"{}\" must have sides between 1 and {MAX_SIDE}",
+                    self.config.title
+                )))
+            }
+        };
+        check("size", (self.config.width, self.config.height))?;
+        if let Some(min) = self.config.min_size {
+            check("minimum size", min)?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn run_requires_a_window() {
+        assert_eq!(App::new("empty").run(), Err(Error::NoWindows));
+    }
+
+    #[test]
+    fn rejects_bad_sizes() {
+        for options in [
+            WindowOptions::new("a").size(0, 100),
+            WindowOptions::new("b").size(100, MAX_SIDE + 1),
+            WindowOptions::new("c").min_size(10, 0),
+        ] {
+            let result = App::new("bad").window(options).run();
+            assert!(matches!(result, Err(Error::InvalidWindow(_))));
+        }
+    }
+
+    #[test]
+    fn background_is_opaque() {
+        let options = WindowOptions::new("a").background(Color::rgba(255, 0, 0, 10));
+        assert_eq!(options.background, Color::rgb(255, 0, 0));
+    }
+}

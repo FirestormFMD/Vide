@@ -59,7 +59,8 @@ Each has a proposed default so work can proceed.
 
 | Question | Proposed default | Decide by |
 | --- | --- | --- |
-| Support Intel Macs or macOS older than 26? | No. KosmicKrisp needs Apple Silicon and macOS 26 or later, and MoltenVK is deprecated. | Milestone 0 |
 | Should users be able to orbit the camera around a static model? | Yes, as an opt-in control. The model itself stays fixed. | Milestone 6 |
 | Which video backend ships by default? | Each OS's media framework, confirmed by a prototype. | Milestone 7 |
 | Reserve the `vide` crate name on crates.io? | The name was free in December 2026. Reserving it is the owner's call. | Before first release |
+
+Settled questions are recorded in [`docs/decisions/`](../decisions/README.md). Intel Macs and macOS before 26 are [not supported](../decisions/0001-macos-kosmickrisp.md).

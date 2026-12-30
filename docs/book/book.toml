@@ -1,0 +1,11 @@
+[book]
+title = "The Vide Book"
+language = "en"
+src = "src"
+
+[rust]
+edition = "2024"
+
+[output.html]
+git-repository-url = "https://github.com/FirestormFMD/Vide"
+edit-url-template = "https://github.com/FirestormFMD/Vide/edit/main/docs/book/{path}"
