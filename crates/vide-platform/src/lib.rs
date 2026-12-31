@@ -46,7 +46,9 @@ use winit::event_loop::{
 pub use access::{AccessItem, AccessRole, AccessUpdate};
 pub use clipboard::SystemClipboard;
 pub use input::{CursorShape, KeyCode, ModifierKeys, MouseButtonKind, shortcuts_use_command};
-pub use os::{cache_dir, graphics_driver_hint, show_error_dialog, vulkan_loader_candidates};
+pub use os::{
+    cache_dir, graphics_driver_hint, reduced_motion, show_error_dialog, vulkan_loader_candidates,
+};
 
 /// Errors raised by the windowing layer.
 #[derive(Debug, thiserror::Error)]

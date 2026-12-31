@@ -16,6 +16,9 @@ mod shapes;
 mod text;
 
 #[allow(dead_code)]
+#[path = "animation.rs"]
+mod animation;
+#[allow(dead_code)]
 #[path = "counter.rs"]
 mod counter;
 #[allow(dead_code)]
@@ -197,6 +200,22 @@ fn custom_widget_example_works() {
 }
 
 #[test]
+fn animation_example_works() {
+    let mut ui = vide::test::window(&animation::options(), animation::animation);
+    assert!(ui.exists("Toggle width"));
+    ui.click("Toggle width");
+    ui.advance(std::time::Duration::from_millis(250));
+    let card = ui.by_id("card").bounds.width;
+    assert!(card > 300.0, "card width after the tween was {card}");
+    ui.click("Hide panel");
+    ui.advance(std::time::Duration::from_millis(200));
+    assert!(!ui.exists("This panel fades in and out."));
+    ui.click("Pulse");
+    ui.advance(std::time::Duration::from_millis(800));
+    assert!(ui.exists("Pulse finished"));
+}
+
+#[test]
 fn settings_example_adapts_to_width() {
     let mut ui = vide::test::window(&settings::options(), settings::settings);
     assert!(ui.exists("General"));
@@ -236,6 +255,10 @@ fn widget_screenshots_match_examples() {
         (
             "settings",
             vide::test::window(&settings::options(), settings::settings),
+        ),
+        (
+            "animation",
+            vide::test::window(&animation::options(), animation::animation),
         ),
     ];
     let mut compact = vide::test::window(&settings::options(), settings::settings);

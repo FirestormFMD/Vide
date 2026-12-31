@@ -594,6 +594,12 @@ impl<T> Signal<T> {
         }
     }
 
+    /// Identity used to retarget a running animation on this signal.
+    pub(crate) fn raw_key(self) -> u64 {
+        use slotmap::Key as _;
+        self.id.key.data().as_ffi() ^ self.id.runtime
+    }
+
     /// Returns a copy of the value and subscribes the running binding.
     ///
     /// # Panics

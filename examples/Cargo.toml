@@ -55,6 +55,10 @@ path = "custom_widget.rs"
 name = "settings"
 path = "settings.rs"
 
+[[example]]
+name = "animation"
+path = "animation.rs"
+
 [lints]
 workspace = true
 

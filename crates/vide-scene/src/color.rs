@@ -1,7 +1,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-use color::{AlphaColor, Srgb};
+use color::{AlphaColor, Oklab, Srgb};
 
 /// An sRGB color with straight (non-premultiplied) alpha.
 ///
@@ -72,6 +72,45 @@ impl Color {
     /// Returns the `[r, g, b, a]` components rounded to 8 bits.
     pub fn to_rgba8(self) -> [u8; 4] {
         self.0.to_rgba8().to_u8_array()
+    }
+
+    /// Returns this color in Oklab as `[L, a, b, alpha]`.
+    pub fn to_oklab(self) -> [f32; 4] {
+        self.0.convert::<Oklab>().components
+    }
+
+    /// Builds a color from Oklab components `[L, a, b, alpha]`.
+    ///
+    /// Out-of-gamut results are clipped into sRGB. Alpha is clamped.
+    pub fn from_oklab(l: f32, a: f32, b: f32, alpha: f32) -> Self {
+        let oklab = AlphaColor::<Oklab>::new([l, a, b, sanitize(alpha)]);
+        let srgb = oklab.convert::<Srgb>();
+        Self::from_f32(
+            srgb.components[0],
+            srgb.components[1],
+            srgb.components[2],
+            srgb.components[3],
+        )
+    }
+
+    /// Mixes two colors in Oklab. `t` of `0.0` returns `self`, `1.0` returns `other`.
+    ///
+    /// ```
+    /// use vide_scene::Color;
+    ///
+    /// let mid = Color::BLACK.mix_oklab(Color::WHITE, 0.5);
+    /// assert!(mid.to_f32()[0] > 0.3 && mid.to_f32()[0] < 0.8);
+    /// ```
+    pub fn mix_oklab(self, other: Self, t: f32) -> Self {
+        let t = if t.is_nan() { 0.0 } else { t.clamp(0.0, 1.0) };
+        let a = self.to_oklab();
+        let b = other.to_oklab();
+        Self::from_oklab(
+            a[0] + (b[0] - a[0]) * t,
+            a[1] + (b[1] - a[1]) * t,
+            a[2] + (b[2] - a[2]) * t,
+            a[3] + (b[3] - a[3]) * t,
+        )
     }
 }
 

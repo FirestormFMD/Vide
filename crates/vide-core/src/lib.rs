@@ -1,4 +1,4 @@
-//! The retained core of Vide: widget tree, signals, events, focus and layout.
+//! The retained core of Vide: widget tree, signals, events, focus, layout and animation.
 //!
 //! Applications use these types through the `vide` crate. This crate knows
 //! nothing about windows or GPUs: a [`Ui`] takes [`InputEvent`]s and produces
@@ -27,6 +27,7 @@
 
 #![forbid(unsafe_code)]
 
+mod animation;
 mod clipboard;
 mod cx;
 mod dispatch;
@@ -44,6 +45,7 @@ mod tree;
 mod ui;
 mod widget;
 
+pub use animation::{AnimationHandle, Timeline, Transition};
 pub use clipboard::{Clipboard, MemoryClipboard};
 pub use cx::Cx;
 pub use element::{
@@ -62,9 +64,10 @@ pub use style::{
     Align, Cursor, Insets, Justify, Length, Style, Track, WidgetState, palette, percent,
 };
 pub use tasks::TaskHandle;
-pub use theme::{Breakpoint, ColorScheme, Theme, ThemePreference};
+pub use theme::{Breakpoint, ColorScheme, Motion, Theme, ThemePreference};
 pub use tree::{FrameStats, WidgetId};
 pub use ui::{AccessAction, AccessNode, AccessTree, Ui, UiConfig, WidgetInfo};
+pub use vide_anim::{Animatable, Easing, Repeat, Spring, Transform};
 pub use widget::{
     Accessibility, Available, Container, EventCx, LayoutCx, MeasureCx, PaintCx, Role, Widget,
     custom,
@@ -74,8 +77,8 @@ pub use widget::{
 pub mod prelude {
     pub use crate::{
         Align, AnyElement, Container, Cursor, Cx, Element, Handle, Insets, IntoElement, Justify,
-        Key, Length, Memo, Role, Shortcut, Signal, Track, column, component, empty, for_each, grid,
-        palette, percent, row, show, spacer, stack,
+        Key, Length, Memo, Role, Shortcut, Signal, Timeline, Track, Transition, column, component,
+        empty, for_each, grid, palette, percent, row, show, spacer, stack,
     };
     pub use vide_scene::{Color, Corners, Gradient, Point, Quad, Rect, Shadow, Size};
 }

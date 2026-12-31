@@ -23,7 +23,7 @@ Text, rich text, button, icon button, checkbox, radio group, switch, slider, pro
 
 Animation is part of the core, so any animatable property can move without custom frame code.
 
-- **Transitions** animate a property automatically when its value changes, including hover, press and focus states.
+- **Transitions** animate a property when its value changes, after the widget opts in with `.transition(...)`. Hover, press and focus restyles follow that transition.
 - **Tweens** use a duration and an easing curve (standard curves and cubic Béziers).
 - **Springs** are interruptible and keep their velocity when retargeted.
 - **Timelines** combine keyframes in sequence or parallel, with delays, repeats and staggering.

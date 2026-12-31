@@ -10,6 +10,7 @@ use std::time::Duration;
 use slotmap::{SlotMap, new_key_type};
 use vide_scene::{Brush, Color, DrawCommand, Point, Quad, Rect, Size};
 
+use crate::animation::{self, Animations, PendingShow, Transition};
 use crate::clipboard::{MemoryClipboard, SharedClipboard};
 use crate::cx::Cx;
 use crate::element::{AnyElement, Content, Desc, Handler, downcast};
@@ -90,6 +91,30 @@ pub(crate) struct Node {
     pub passthrough: bool,
     /// This overlay traps focus while it is mounted.
     pub modal: bool,
+    /// Default transition for opacity, offset and style changes.
+    pub transition: Option<Transition>,
+    /// Fade and stay mounted until this finishes after insertion.
+    pub enter: Option<Transition>,
+    /// Fade out before removal.
+    pub exit: Option<Transition>,
+    /// Animate to a new layout position after a relayout.
+    pub layout_animation: Option<Transition>,
+    /// Target opacity written by bindings.
+    pub opacity_target: f32,
+    /// Target offset written by bindings.
+    pub offset_target: Point,
+    /// Visual shift while a layout animation runs.
+    pub layout_shift: Point,
+    /// Last layout position in the parent, used by layout animation.
+    pub layout_pos: Option<Point>,
+    /// Style the widget is moving toward.
+    pub style_target: Option<Style>,
+    /// Whether the first style resolve has happened.
+    pub style_ready: bool,
+    /// Whether the enter animation has started.
+    pub entered: bool,
+    /// Whether this widget is fading out before removal.
+    pub exiting: bool,
 }
 
 impl Node {
@@ -126,6 +151,18 @@ impl Node {
             content_size: Size::default(),
             passthrough: false,
             modal: false,
+            transition: None,
+            enter: None,
+            exit: None,
+            layout_animation: None,
+            opacity_target: 1.0,
+            offset_target: Point::ZERO,
+            layout_shift: Point::ZERO,
+            layout_pos: None,
+            style_target: None,
+            style_ready: false,
+            entered: true,
+            exiting: false,
         }
     }
 }
@@ -177,6 +214,9 @@ pub(crate) struct Tree {
     pub overlay: Option<Key>,
     pub modal: Option<Key>,
     pub clipboard: SharedClipboard,
+    pub animations: Animations,
+    pub reduced_motion: bool,
+    pub pending_shows: Vec<PendingShow>,
 }
 
 impl Tree {
@@ -220,6 +260,9 @@ impl Tree {
             overlay: None,
             modal: None,
             clipboard: Rc::new(MemoryClipboard::new()),
+            animations: Animations::default(),
+            reduced_motion: false,
+            pending_shows: Vec::new(),
         }));
         TREES.with(|t| t.borrow_mut().insert(id, Rc::downgrade(&tree)));
         tree
@@ -307,7 +350,9 @@ impl Tree {
     }
 
     pub fn can_focus(&self, key: Key) -> bool {
-        self.nodes.get(key).is_some_and(|n| n.focusable)
+        self.nodes
+            .get(key)
+            .is_some_and(|n| n.focusable && !n.exiting)
             && self.is_visible(key)
             && self.is_enabled(key)
             && self.modal.is_none_or(|m| self.path(key).contains(&m))
@@ -388,7 +433,7 @@ impl Tree {
 
     fn hit_in(&self, key: Key, point: Point) -> Option<Key> {
         let node = &self.nodes[key];
-        if node.layout.hidden {
+        if node.layout.hidden || node.exiting {
             return None;
         }
         let inside = node.rect.contains(point);
@@ -441,6 +486,7 @@ impl Tree {
             self.needs_layout = false;
         }
         self.finish_layout(root);
+        animation::layout_moved(self, root, false);
         self.compose(root, Point::ZERO, 1.0);
     }
 
@@ -539,8 +585,9 @@ impl Tree {
                     node.dirty |= PAINT;
                 }
             }
-            node.resolved = style;
-            passed = Some(node.resolved.clone());
+            let _ = node;
+            animation::apply_resolved_style(self, key, style);
+            passed = Some(self.nodes[key].resolved.clone());
             if relayout {
                 self.invalidate_layout(key);
             }
@@ -564,7 +611,8 @@ impl Tree {
         if !node.fragment {
             let l = &node.computed;
             let o = node.style.offset;
-            origin = origin.offset(l.location.x + o.x, l.location.y + o.y);
+            let shift = node.layout_shift;
+            origin = origin.offset(l.location.x + o.x + shift.x, l.location.y + o.y + shift.y);
             opacity *= node.style.opacity;
             let rect = Rect::new(origin.x, origin.y, l.size.width, l.size.height);
             if rect.size() != node.rect.size() {
@@ -808,6 +856,10 @@ fn mount_with(
         autofocus,
         role,
         test_id,
+        transition,
+        enter,
+        exit,
+        layout_animation,
     } = *element.0;
 
     let mut mount_fn = None;
@@ -827,6 +879,10 @@ fn mount_with(
         node.shortcuts = shortcuts;
         node.role = role;
         node.test_id = test_id;
+        node.transition = transition;
+        node.enter = enter;
+        node.exit = exit;
+        node.layout_animation = layout_animation;
         match content {
             Content::Widget(w) => {
                 node.layout.fit = !w.stretches();
@@ -851,6 +907,7 @@ fn mount_with(
     if let Some(slot) = handle {
         slot.set(Some(id));
     }
+    animation::prepare_enter(tree, id.key);
     for b in bindings {
         b(tree, id, scope_key);
     }

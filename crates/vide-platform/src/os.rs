@@ -78,6 +78,16 @@ pub fn cache_dir(app: &str) -> Option<PathBuf> {
     }
 }
 
+/// Returns `true` when the operating system asked apps to reduce motion.
+///
+/// Windows reads the client-area animation setting. macOS reads the
+/// accessibility Reduce motion switch. Linux looks at the GNOME animation
+/// setting and GTK's `gtk-enable-animations` flag. Unknown desktops keep
+/// animations enabled.
+pub fn reduced_motion() -> bool {
+    reduced_motion_os()
+}
+
 /// Returns advice for fixing a missing Vulkan driver on this platform.
 pub fn graphics_driver_hint() -> &'static str {
     if cfg!(windows) {
@@ -96,6 +106,66 @@ pub fn graphics_driver_hint() -> &'static str {
 /// single system dialog, so this tries `zenity` and then `kdialog`.
 pub fn show_error_dialog(title: &str, message: &str) -> bool {
     native_dialog(title, message)
+}
+
+#[cfg(windows)]
+fn reduced_motion_os() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
+    };
+
+    let mut enabled: i32 = 1;
+    // SAFETY: `enabled` is a live BOOL written by the API, and a zeroed
+    // update flags value is valid for this query.
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            (&mut enabled as *mut i32).cast(),
+            0,
+        )
+    };
+    ok != 0 && enabled == 0
+}
+
+#[cfg(target_os = "macos")]
+fn reduced_motion_os() -> bool {
+    use objc2_app_kit::NSWorkspace;
+    // SAFETY: `sharedWorkspace` is the process-wide workspace object.
+    unsafe { NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion() }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn reduced_motion_os() -> bool {
+    if let Ok(output) = std::process::Command::new("gsettings")
+        .args(["get", "org.gnome.desktop.interface", "enable-animations"])
+        .output()
+        && output.status.success()
+    {
+        let text = String::from_utf8_lossy(&output.stdout);
+        if text.trim() == "false" {
+            return true;
+        }
+    }
+    for path in [
+        std::env::var_os("HOME")
+            .map(|home| std::path::PathBuf::from(home).join(".config/gtk-4.0/settings.ini")),
+        std::env::var_os("HOME")
+            .map(|home| std::path::PathBuf::from(home).join(".config/gtk-3.0/settings.ini")),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        if let Ok(text) = std::fs::read_to_string(path)
+            && text.lines().any(|line| {
+                let line = line.trim();
+                line == "gtk-enable-animations=0" || line == "gtk-enable-animations=false"
+            })
+        {
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(windows)]

@@ -4,6 +4,7 @@ members = [
     "crates/vide",
     "crates/vide-scene",
     "crates/vide-text",
+    "crates/vide-anim",
     "crates/vide-core",
     "crates/vide-widgets",
     "crates/vide-platform",
@@ -24,6 +25,7 @@ publish = false
 vide = { path = "crates/vide", version = "0.1.0" }
 vide-scene = { path = "crates/vide-scene", version = "0.1.0" }
 vide-text = { path = "crates/vide-text", version = "0.1.0" }
+vide-anim = { path = "crates/vide-anim", version = "0.1.0" }
 vide-core = { path = "crates/vide-core", version = "0.1.0" }
 vide-widgets = { path = "crates/vide-widgets", version = "0.1.0" }
 vide-platform = { path = "crates/vide-platform", version = "0.1.0" }

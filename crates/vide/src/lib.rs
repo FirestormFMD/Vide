@@ -56,13 +56,14 @@ pub use app::{App, WindowOptions};
 pub use canvas::Canvas;
 pub use error::{Error, Result};
 pub use vide_core::{
-    Accessibility, Align, AnyElement, Available, Breakpoint, ClickEvent, ColorScheme, Container,
-    Cursor, Cx, Element, Event, EventCx, Handle, ImeEvent, Insets, IntoElement, IntoProp,
-    IntoValue, Invalidate, Justify, Key, KeyEvent, Length, MeasureCx, Memo, Modifiers, OverlayId,
-    PaintCx, ParseShortcutError, Phase, PointerButton, PointerEvent, Prop, Role, Shortcut,
-    ShortcutConvention, Show, Signal, Style, TaskHandle, TextInputEvent, Theme, ThemePreference,
-    Track, WheelEvent, Widget, WidgetId, WidgetState, column, component, empty, for_each, grid,
-    palette, percent, row, show, spacer, stack, untracked,
+    Accessibility, Align, Animatable, AnimationHandle, AnyElement, Available, Breakpoint,
+    ClickEvent, ColorScheme, Container, Cursor, Cx, Easing, Element, Event, EventCx, Handle,
+    ImeEvent, Insets, IntoElement, IntoProp, IntoValue, Invalidate, Justify, Key, KeyEvent, Length,
+    MeasureCx, Memo, Modifiers, Motion, OverlayId, PaintCx, ParseShortcutError, Phase,
+    PointerButton, PointerEvent, Prop, Repeat, Role, Shortcut, ShortcutConvention, Show, Signal,
+    Spring, Style, TaskHandle, TextInputEvent, Theme, ThemePreference, Timeline, Track, Transform,
+    Transition, WheelEvent, Widget, WidgetId, WidgetState, column, component, empty, for_each,
+    grid, palette, percent, row, show, spacer, stack, untracked,
 };
 pub use vide_scene::{
     Border, Brush, Color, Corners, Gradient, GradientKind, GradientStop, ImageDraw,
@@ -151,15 +152,15 @@ pub mod test {
 /// The types most applications need, for `use vide::prelude::*;`.
 pub mod prelude {
     pub use crate::{
-        Align, AnyElement, App, Breakpoint, ButtonExt, Canvas, Color, ColorScheme, Corners, Cx,
-        Element, FontFamily, Gradient, Handle, ImageDraw, Insets, IntoElement, Justify, Key,
-        Length, Memo, MenuItem, Point, PowerPreference, Quad, Rect, RichText, Role, Shadow,
-        Shortcut, Signal, Size, SliderExt, Tab, TextAlign, TextExt, TextFieldExt, TextOptions,
-        TextStyle, Texture, Theme, ThemePreference, Track, WindowOptions, button, checkbox, column,
-        component, context_menu, dialog, dropdown, empty, for_each, grid, icon_button, menu,
-        palette, percent, progress, radio, radio_group, rich_text, row, scroll_view, show, slider,
-        spacer, split_pane, stack, switch, tab, tabs, text, text_area, text_field, tooltip,
-        virtual_list,
+        Align, Animatable, AnimationHandle, AnyElement, App, Breakpoint, ButtonExt, Canvas, Color,
+        ColorScheme, Corners, Cx, Easing, Element, FontFamily, Gradient, Handle, ImageDraw, Insets,
+        IntoElement, Justify, Key, Length, Memo, MenuItem, Motion, Point, PowerPreference, Quad,
+        Rect, Repeat, RichText, Role, Shadow, Shortcut, Signal, Size, SliderExt, Spring, Tab,
+        TextAlign, TextExt, TextFieldExt, TextOptions, TextStyle, Texture, Theme, ThemePreference,
+        Timeline, Track, Transform, Transition, WindowOptions, button, checkbox, column, component,
+        context_menu, dialog, dropdown, empty, for_each, grid, icon_button, menu, palette, percent,
+        progress, radio, radio_group, rich_text, row, scroll_view, show, slider, spacer,
+        split_pane, stack, switch, tab, tabs, text, text_area, text_field, tooltip, virtual_list,
     };
 }
 

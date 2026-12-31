@@ -9,6 +9,7 @@ use std::rc::Rc;
 use vide_scene::{Brush, Color, Corners, Point, Shadow};
 use vide_text::FontFamily;
 
+use crate::animation::Transition;
 use crate::cx::Cx;
 use crate::event::{ClickEvent, Event, KeyEvent, Phase, PointerEvent, Shortcut, WheelEvent};
 use crate::handle::Handle;
@@ -44,6 +45,7 @@ impl Invalidate {
 pub(crate) type Binding = Box<dyn FnOnce(&Shared, WidgetId, ScopeKey)>;
 pub(crate) type Handler = Box<dyn FnMut(&mut EventCx, &Event)>;
 pub(crate) type Builder = Rc<dyn Fn(Cx) -> AnyElement>;
+// Re-exported through crate::animation for pending `show` remounts.
 pub(crate) type Mount = Box<dyn FnOnce(Shared, WidgetId, ScopeKey)>;
 
 /// Creates a binding that applies each new value of `prop` to the node.
@@ -89,6 +91,10 @@ pub(crate) struct Desc {
     pub autofocus: bool,
     pub role: Option<Role>,
     pub test_id: Option<String>,
+    pub transition: Option<Transition>,
+    pub enter: Option<Transition>,
+    pub exit: Option<Transition>,
+    pub layout_animation: Option<Transition>,
 }
 
 impl Desc {
@@ -106,6 +112,10 @@ impl Desc {
             autofocus: false,
             role: None,
             test_id: None,
+            transition: None,
+            enter: None,
+            exit: None,
+            layout_animation: None,
         }
     }
 }
@@ -413,10 +423,47 @@ impl<W: Widget> Element<W> {
         font_weight: u16 => STYLE, |s, v| s.font_weight = Some(v);
         /// Sets the font family for this widget and its descendants.
         font_family: FontFamily => STYLE, |s, v| s.font_family = Some(v);
-        /// Fades this widget and its descendants, from 0 (invisible) to 1.
-        opacity: f32 => COMPOSE, |s, v| s.opacity = if v.is_nan() { 1.0 } else { v.clamp(0.0, 1.0) };
-        /// Shifts this widget visually without affecting layout.
-        offset: Point => COMPOSE, |s, v| s.offset = Point::new(sane(v.x), sane(v.y));
+    }
+
+    /// Fades this widget and its descendants, from 0 (invisible) to 1.
+    pub fn opacity<M>(self, opacity: impl IntoProp<f32, M>) -> Self {
+        self.push(binding(opacity.into_prop(), |tree, id, v| {
+            crate::animation::set_opacity(tree, id, v);
+        }))
+    }
+
+    /// Shifts this widget visually without affecting layout.
+    pub fn offset<M>(self, offset: impl IntoProp<Point, M>) -> Self {
+        self.push(binding(offset.into_prop(), |tree, id, v| {
+            crate::animation::set_offset(tree, id, v);
+        }))
+    }
+
+    /// Animates opacity, offset and style changes on this widget.
+    ///
+    /// Hover, press and focus restyles also follow this transition.
+    pub fn transition(mut self, transition: Transition) -> Self {
+        self.desc.transition = Some(transition);
+        self
+    }
+
+    /// Fades the widget in when it is mounted.
+    pub fn enter(mut self, transition: Transition) -> Self {
+        self.desc.enter = Some(transition);
+        self
+    }
+
+    /// Fades the widget out before it is removed.
+    pub fn exit(mut self, transition: Transition) -> Self {
+        self.desc.exit = Some(transition);
+        self
+    }
+
+    /// Moves this widget, and descendants that do not set their own, to new
+    /// layout positions after a relayout.
+    pub fn layout_animation(mut self, transition: Transition) -> Self {
+        self.desc.layout_animation = Some(transition);
+        self
     }
 
     /// Draws a border inside the edges.
@@ -751,10 +798,35 @@ impl IntoElement for Show {
                 }
                 last = Some(now);
                 let Some(tree) = weak.upgrade() else { return };
-                crate::tree::clear_children(&tree, id.key);
-                let branch = if now { Some(&then) } else { otherwise.as_ref() };
-                if let Some(branch) = branch {
-                    crate::tree::mount_scoped(&tree, id.key, |cx| branch(cx));
+                let children = tree
+                    .borrow()
+                    .nodes
+                    .get(id.key)
+                    .map(|n| n.children.clone())
+                    .unwrap_or_default();
+                let mut waiting = false;
+                for child in children {
+                    if crate::animation::begin_exit(&tree, child) {
+                        waiting = true;
+                    } else {
+                        crate::tree::remove(&tree, child);
+                    }
+                }
+                if waiting {
+                    crate::animation::queue_show(
+                        &tree,
+                        crate::animation::PendingShow {
+                            parent: id.key,
+                            show: now,
+                            then: then.clone(),
+                            otherwise: otherwise.clone(),
+                        },
+                    );
+                } else {
+                    let branch = if now { Some(&then) } else { otherwise.as_ref() };
+                    if let Some(branch) = branch {
+                        crate::tree::mount_scoped(&tree, id.key, |cx| branch(cx));
+                    }
                 }
             });
         })
@@ -829,7 +901,7 @@ where
                     next.insert(k, entry);
                 }
                 for (_, (node, _)) in live.drain() {
-                    crate::tree::remove(&tree, node);
+                    crate::animation::remove_or_exit(&tree, node);
                 }
                 live = next;
                 tree.borrow_mut().reorder(id.key, order);

@@ -16,8 +16,9 @@ Vide is in early development. Right now you can:
 - Follow the light or dark system theme.
 - Test interfaces without opening a window.
 - Draw shapes, gradients, shadows, images and text.
+- Animate properties with tweens, springs and timelines.
 
-Animation, custom window chrome, images and video come next. The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists what is planned. Expect the API to change often before 1.0.
+Custom window chrome, images and video come next. The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists what is planned. Expect the API to change often before 1.0.
 
 ## Where to go next
 
