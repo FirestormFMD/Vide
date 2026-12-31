@@ -44,6 +44,7 @@ fn deliver(
     let (mut cx, mut handlers, mut widget, scope) = {
         let mut t = tree.borrow_mut();
         let (tid, cid) = (t.wid(target), t.wid(key));
+        let text = t.text.clone();
         let Some(n) = t.nodes.get_mut(key) else {
             return;
         };
@@ -61,6 +62,7 @@ fn deliver(
             capture: None,
             focus: false,
             dirty: 0,
+            text,
         };
         let widget = if phase == Phase::Bubble {
             n.widget.take()
@@ -131,7 +133,7 @@ fn direct(tree: &Shared, key: Key, event: Event) {
         key,
         key,
         Phase::Bubble,
-        &|_| event,
+        &|_| event.clone(),
         &mut Outcome::default(),
     );
 }
@@ -406,14 +408,25 @@ pub(crate) fn dispatch(tree: &Shared, input: InputEvent) {
         }
         InputEvent::Wheel(delta) => {
             if let Some((target, p, m)) = pointer_target(tree) {
-                propagate(tree, target, |r| {
+                let out = propagate(tree, target, |r| {
                     Event::Wheel(WheelEvent {
                         delta,
                         position: local(r, p),
                         modifiers: m,
                     })
                 });
+                if !out.prevented && !out.stopped {
+                    scroll_from(tree, target, delta);
+                }
             }
+        }
+        InputEvent::Text(text) => {
+            let target = tree.borrow().focused.unwrap_or(tree.borrow().root);
+            propagate(tree, target, |_| Event::TextInput(text.clone()));
+        }
+        InputEvent::Ime(ime) => {
+            let target = tree.borrow().focused.unwrap_or(tree.borrow().root);
+            propagate(tree, target, |_| Event::Ime(ime.clone()));
         }
         InputEvent::ModifiersChanged(m) => tree.borrow_mut().modifiers = m,
         InputEvent::KeyDown { key, repeat } => {
@@ -479,6 +492,36 @@ pub(crate) fn dispatch(tree: &Shared, input: InputEvent) {
                 t.captured = None;
                 t.modifiers = Modifiers::NONE;
             }
+        }
+    }
+}
+
+fn scroll_from(tree: &Shared, start: Key, delta: Point) {
+    let chain = tree.borrow().path(start);
+    for key in chain.into_iter().rev() {
+        let mut t = tree.borrow_mut();
+        let Some(node) = t.nodes.get_mut(key) else {
+            continue;
+        };
+        if !node.layout.scroll {
+            continue;
+        }
+        let pad = node.computed.padding;
+        let view_w = (node.rect.width - pad.left - pad.right).max(0.0);
+        let view_h = (node.rect.height - pad.top - pad.bottom).max(0.0);
+        let max_x = (node.content_size.width - view_w).max(0.0);
+        let max_y = (node.content_size.height - view_h).max(0.0);
+        if max_x <= 0.0 && max_y <= 0.0 {
+            continue;
+        }
+        let before = node.scroll;
+        node.scroll.x = (node.scroll.x + delta.x).clamp(0.0, max_x);
+        node.scroll.y = (node.scroll.y + delta.y).clamp(0.0, max_y);
+        if node.scroll != before {
+            t.mark(key, crate::tree::COMPOSE | crate::tree::PAINT);
+            // Children moved, so their composed bounds must be refreshed.
+            t.needs_frame = true;
+            return;
         }
     }
 }

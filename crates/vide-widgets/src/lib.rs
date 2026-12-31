@@ -15,7 +15,18 @@
 #![forbid(unsafe_code)]
 
 mod button;
+mod controls;
+mod field;
+mod layout;
+mod popups;
 mod text;
 
 pub use button::{Button, ButtonExt, button};
+pub use controls::{
+    CheckBox, Progress, Radio, Slider, SliderExt, Switch, checkbox, icon_button, progress, radio,
+    radio_group, slider, switch,
+};
+pub use field::{TextField, TextFieldExt, text_area, text_field};
+pub use layout::{ScrollView, Tab, VirtualList, scroll_view, split_pane, tab, tabs, virtual_list};
+pub use popups::{MenuItem, context_menu, dialog, dropdown, menu, tooltip};
 pub use text::{Text, TextExt, rich_text, text};

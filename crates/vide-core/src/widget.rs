@@ -96,6 +96,63 @@ pub trait Widget: Any {
     fn cursor(&self) -> Option<Cursor> {
         None
     }
+
+    /// Whether this widget wants text input and IME while focused.
+    fn wants_ime(&self) -> bool {
+        false
+    }
+
+    /// Caret rectangle in window coordinates, used to place the IME popup.
+    fn ime_area(&self) -> Option<vide_scene::Rect> {
+        None
+    }
+
+    /// Called after layout with the widget's bounds. Scroll views use this
+    /// to record content size.
+    fn after_layout(&mut self, _cx: &mut LayoutCx<'_>) {}
+}
+
+/// Context for [`Widget::after_layout`].
+pub struct LayoutCx<'a> {
+    pub(crate) bounds: vide_scene::Rect,
+    pub(crate) content: vide_scene::Rect,
+    pub(crate) content_size: vide_scene::Size,
+    pub(crate) scroll: &'a mut vide_scene::Point,
+}
+
+impl fmt::Debug for LayoutCx<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LayoutCx")
+            .field("bounds", &self.bounds)
+            .finish_non_exhaustive()
+    }
+}
+
+impl LayoutCx<'_> {
+    /// Outer bounds of the widget.
+    pub fn bounds(&self) -> vide_scene::Rect {
+        self.bounds
+    }
+
+    /// Bounds inside the padding.
+    pub fn content(&self) -> vide_scene::Rect {
+        self.content
+    }
+
+    /// Size of the laid-out children, which may exceed [`content`](Self::content).
+    pub fn content_size(&self) -> vide_scene::Size {
+        self.content_size
+    }
+
+    /// Current scroll offset.
+    pub fn scroll(&self) -> vide_scene::Point {
+        *self.scroll
+    }
+
+    /// Sets the scroll offset. The tree clamps it afterwards.
+    pub fn set_scroll(&mut self, scroll: vide_scene::Point) {
+        *self.scroll = scroll;
+    }
 }
 
 /// What kind of thing a widget is, for assistive technology and tests.
@@ -129,6 +186,32 @@ pub enum Role {
     Image,
     /// A text input.
     TextInput,
+    /// A multi-line text input.
+    TextArea,
+    /// One option in a radio group.
+    Radio,
+    /// A group of radio buttons.
+    RadioGroup,
+    /// A drop-down list.
+    ComboBox,
+    /// A menu.
+    Menu,
+    /// One item in a menu.
+    MenuItem,
+    /// A modal dialog.
+    Dialog,
+    /// A list of tabs.
+    TabList,
+    /// One tab.
+    Tab,
+    /// The panel shown for the selected tab.
+    TabPanel,
+    /// A scrolling region.
+    ScrollView,
+    /// A draggable divider between two panes.
+    Splitter,
+    /// A tooltip.
+    Tooltip,
 }
 
 /// Semantic information about a widget.
@@ -142,6 +225,18 @@ pub struct Accessibility {
     pub value: Option<String>,
     /// Whether a checkable widget is checked.
     pub checked: Option<bool>,
+    /// Whether the widget is disabled.
+    pub disabled: bool,
+    /// Whether a selectable widget is selected.
+    pub selected: Option<bool>,
+    /// Whether a popup or disclosure is expanded.
+    pub expanded: Option<bool>,
+    /// Numeric value, for sliders and progress bars.
+    pub numeric_value: Option<f64>,
+    /// Smallest numeric value.
+    pub min_value: Option<f64>,
+    /// Largest numeric value.
+    pub max_value: Option<f64>,
 }
 
 /// Space offered along one axis during measurement.
@@ -231,6 +326,11 @@ impl MeasureCx<'_> {
     pub fn layout_rich(&mut self, text: &RichText, o: &TextOptions) -> TextLayout {
         self.text.layout_rich(text, o, self.scale)
     }
+
+    /// Mutable access to the text system, for editors that keep their own layout.
+    pub fn text_system(&mut self) -> &mut TextSystem {
+        self.text
+    }
 }
 
 /// Context for [`Widget::paint`]. Coordinates are in window space.
@@ -309,6 +409,21 @@ impl PaintCx<'_> {
         self.list.pop_clip();
     }
 
+    /// Mutable access to the text system, for editors that keep their own layout.
+    pub fn text_system(&mut self) -> &mut TextSystem {
+        self.text
+    }
+
+    /// Draws an editor's text at `origin` in `color`.
+    pub fn draw_editor(
+        &mut self,
+        editor: &mut vide_text::TextEditor,
+        origin: impl Into<Point>,
+        color: Color,
+    ) {
+        editor.draw(self.text, origin.into(), color, self.list);
+    }
+
     /// Lays out text at the current scale.
     pub fn layout_text(&mut self, text: &str, style: &TextStyle, o: &TextOptions) -> TextLayout {
         self.text.layout(text, style, o, self.list.scale())
@@ -357,6 +472,7 @@ pub struct EventCx {
     pub(crate) capture: Option<bool>,
     pub(crate) focus: bool,
     pub(crate) dirty: u8,
+    pub(crate) text: SharedText,
 }
 
 impl EventCx {
@@ -425,6 +541,14 @@ impl EventCx {
     /// Resolves this widget's style again.
     pub fn request_style(&mut self) {
         self.dirty |= crate::tree::STYLE;
+    }
+
+    /// Runs `f` with the window's text system.
+    ///
+    /// Text fields use this while handling keys, because editing needs to
+    /// reshape the text immediately.
+    pub fn with_text<R>(&self, f: impl FnOnce(&mut TextSystem) -> R) -> R {
+        f(&mut self.text.borrow_mut())
     }
 }
 

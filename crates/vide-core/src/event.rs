@@ -303,10 +303,30 @@ impl FromStr for Shortcut {
     }
 }
 
+/// An IME composition update.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImeEvent {
+    /// Preedit text. Empty when composition ends without a commit here.
+    pub preedit: String,
+    /// Cursor byte range inside `preedit`, if the IME reported one.
+    pub cursor: Option<(usize, usize)>,
+    /// `true` when this update commits text.
+    pub commit: bool,
+}
+
+/// Text typed by the user, already translated for the keyboard layout.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TextInputEvent {
+    /// The characters to insert.
+    pub text: String,
+    /// Modifiers held.
+    pub modifiers: Modifiers,
+}
+
 /// Raw input delivered to a [`Ui`](crate::Ui) by a window or a test.
 ///
 /// Positions are in logical pixels from the top left of the window.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum InputEvent {
     /// The pointer moved.
@@ -333,6 +353,10 @@ pub enum InputEvent {
     ModifiersChanged(Modifiers),
     /// The window gained or lost focus.
     WindowFocus(bool),
+    /// Committed text from the keyboard or an input method.
+    Text(TextInputEvent),
+    /// An input method composition update.
+    Ime(ImeEvent),
 }
 
 /// Details of a pointer event.
@@ -382,7 +406,7 @@ pub struct KeyEvent {
 }
 
 /// An event travelling through the widget tree.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum Event {
     /// A pointer button went down.
@@ -407,6 +431,10 @@ pub enum Event {
     FocusGained,
     /// The widget lost keyboard focus. Sent only to that widget.
     FocusLost,
+    /// Text that should be inserted into the focused editor.
+    TextInput(TextInputEvent),
+    /// An input-method composition update for the focused editor.
+    Ime(ImeEvent),
 }
 
 /// The direction an event is travelling.

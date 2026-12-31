@@ -211,6 +211,7 @@ pub(crate) enum Content {
 pub struct WindowOptions {
     pub(crate) config: WindowConfig,
     pub(crate) background: Color,
+    pub(crate) theme: vide_core::ThemePreference,
 }
 
 impl WindowOptions {
@@ -222,6 +223,7 @@ impl WindowOptions {
         Self {
             config: WindowConfig::new(title),
             background: Self::DEFAULT_BACKGROUND,
+            theme: vide_core::ThemePreference::System,
         }
     }
 
@@ -269,6 +271,17 @@ impl WindowOptions {
     /// Returns the window title.
     pub fn title(&self) -> &str {
         &self.config.title
+    }
+
+    /// Chooses light, dark, or the operating-system theme. Defaults to the system.
+    pub fn theme(mut self, theme: vide_core::ThemePreference) -> Self {
+        self.theme = theme;
+        self
+    }
+
+    /// Returns the theme preference.
+    pub fn theme_preference(&self) -> vide_core::ThemePreference {
+        self.theme
     }
 
     fn validate(&self) -> Result<()> {

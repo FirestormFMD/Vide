@@ -283,20 +283,36 @@ fn flatten(nodes: &SlotMap<Key, Node>, key: Key, out: &mut Vec<Key>) {
 }
 
 impl Tree {
-    fn sync_layout(&mut self, key: Key, parent: &Flow, parent_align: Option<Align>) {
+    fn sync_layout(
+        &mut self,
+        key: Key,
+        parent: &Flow,
+        parent_align: Option<Align>,
+        parent_scroll: bool,
+    ) {
         let mut children = std::mem::take(&mut self.nodes[key].layout_children);
         children.clear();
         flatten(&self.nodes, key, &mut children);
         let node = &mut self.nodes[key];
-        let style = convert(&node.layout, parent, parent_align, node.style.clip);
+        let mut style = convert(
+            &node.layout,
+            parent,
+            parent_align,
+            node.style.clip || node.layout.scroll,
+        );
+        if parent_scroll {
+            // Let content keep its natural size so the view can scroll.
+            style.flex_shrink = 0.0;
+        }
         if node.taffy != style {
             node.taffy = style;
             node.cache.clear();
         }
         let flow = node.layout.flow.clone();
         let a = node.layout.align;
+        let scroll = node.layout.scroll;
         for &c in &children {
-            self.sync_layout(c, &flow, a);
+            self.sync_layout(c, &flow, a, scroll);
         }
         self.nodes[key].layout_children = children;
     }
@@ -307,7 +323,7 @@ impl Tree {
         let mut children = Vec::new();
         flatten(&self.nodes, root, &mut children);
         for &c in &children {
-            self.sync_layout(c, &Flow::Column, None);
+            self.sync_layout(c, &Flow::Column, None, false);
         }
         let node = &mut self.nodes[root];
         node.layout_children = children;

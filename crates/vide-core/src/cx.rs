@@ -5,10 +5,13 @@ use std::marker::PhantomData;
 use std::rc::Rc;
 use std::time::Duration;
 
+use vide_scene::Size;
+
 use crate::element::{AnyElement, IntoElement};
 use crate::event::ShortcutConvention;
 use crate::reactive::{self, Memo, OwnedScope, ScopeKey, Signal};
 use crate::tasks::TaskHandle;
+use crate::theme::{Breakpoint, Theme, ThemePreference};
 use crate::tree;
 
 /// Shortest interval for repeating timers.
@@ -31,7 +34,7 @@ const MIN_INTERVAL: Duration = Duration::from_millis(1);
 /// ```
 pub struct Cx {
     scope: ScopeKey,
-    group: u64,
+    pub(crate) group: u64,
     _owned: Option<Rc<OwnedScope>>,
     _marker: PhantomData<*const ()>,
 }
@@ -167,6 +170,55 @@ impl Cx {
         tree::lookup(self.group)
             .and_then(|t| t.try_borrow().ok().map(|t| t.convention))
             .unwrap_or_default()
+    }
+
+    /// Current window size in logical pixels. Reading it inside a binding
+    /// or memo updates that binding when the window is resized.
+    pub fn window_size(&self) -> Size {
+        tree::lookup(self.group)
+            .and_then(|t| {
+                t.try_borrow()
+                    .ok()
+                    .and_then(|t| t.size_signal.map(|s| s.get()))
+            })
+            .unwrap_or(Size::new(800.0, 600.0))
+    }
+
+    /// Width class of the window. See [`Breakpoint`].
+    pub fn breakpoint(&self) -> Breakpoint {
+        Breakpoint::from_width(self.window_size().width)
+    }
+
+    /// The active theme. Reading it inside a binding updates when the theme changes.
+    pub fn theme(&self) -> Theme {
+        tree::lookup(self.group)
+            .and_then(|t| {
+                t.try_borrow()
+                    .ok()
+                    .and_then(|t| t.theme_signal.map(|s| s.get()).or(Some(t.theme)))
+            })
+            .unwrap_or_default()
+    }
+
+    /// Chooses light, dark, or the operating-system theme for this window.
+    pub fn set_theme_preference(&self, preference: ThemePreference) {
+        if let Some(tree) = tree::lookup(self.group) {
+            crate::ui::apply_theme_preference(&tree, preference);
+        }
+    }
+
+    /// Returns the clipboard text, if the clipboard holds any.
+    pub fn clipboard_text(&self) -> Option<String> {
+        tree::lookup(self.group).and_then(|t| t.try_borrow().ok().and_then(|t| t.clipboard.text()))
+    }
+
+    /// Writes text to the clipboard.
+    pub fn set_clipboard_text(&self, text: &str) {
+        if let Some(t) = tree::lookup(self.group)
+            && let Ok(t) = t.try_borrow()
+        {
+            t.clipboard.set_text(text);
+        }
     }
 }
 

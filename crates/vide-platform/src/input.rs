@@ -148,58 +148,87 @@ fn physical(k: winit::keyboard::PhysicalKey) -> Option<KeyCode> {
     }
 }
 
-pub(crate) fn translate(event: W, scale: f64) -> Option<WindowEvent> {
-    Some(match event {
-        W::CursorMoved { position, .. } => WindowEvent::PointerMoved {
+pub(crate) fn translate_all(
+    event: W,
+    scale: f64,
+    ime_active: bool,
+    modifiers: ModifierKeys,
+) -> Vec<WindowEvent> {
+    match event {
+        W::CursorMoved { position, .. } => vec![WindowEvent::PointerMoved {
             x: (position.x / scale) as f32,
             y: (position.y / scale) as f32,
-        },
-        W::CursorLeft { .. } => WindowEvent::PointerLeft,
-        W::MouseInput { state, button, .. } => WindowEvent::PointerButton {
-            button: match button {
+        }],
+        W::CursorLeft { .. } => vec![WindowEvent::PointerLeft],
+        W::MouseInput { state, button, .. } => {
+            let button = match button {
                 MouseButton::Left => MouseButtonKind::Left,
                 MouseButton::Right => MouseButtonKind::Right,
                 MouseButton::Middle => MouseButtonKind::Middle,
-                _ => return None,
-            },
-            pressed: state == ElementState::Pressed,
-        },
+                _ => return Vec::new(),
+            };
+            vec![WindowEvent::PointerButton {
+                button,
+                pressed: state == ElementState::Pressed,
+            }]
+        }
         W::MouseWheel { delta, .. } => {
             let (dx, dy) = match delta {
                 MouseScrollDelta::LineDelta(x, y) => (-x * LINE, -y * LINE),
                 MouseScrollDelta::PixelDelta(p) => ((-p.x / scale) as f32, (-p.y / scale) as f32),
             };
-            WindowEvent::Wheel { dx, dy }
+            vec![WindowEvent::Wheel { dx, dy }]
         }
         W::ModifiersChanged(m) => {
             let s = m.state();
-            WindowEvent::Modifiers(ModifierKeys {
+            vec![WindowEvent::Modifiers(ModifierKeys {
                 shift: s.shift_key(),
                 ctrl: s.control_key(),
                 alt: s.alt_key(),
                 meta: s.super_key(),
-            })
+            })]
         }
-        W::Focused(f) => WindowEvent::Focused(f),
+        W::Focused(f) => vec![WindowEvent::Focused(f)],
         W::KeyboardInput {
             event,
             is_synthetic: false,
             ..
         } => {
+            let mut out = Vec::new();
             let mut code = key(&event.key_without_modifiers()).or_else(|| key(&event.logical_key));
             if matches!(code, Some(KeyCode::Char(c)) if !c.is_ascii())
                 && let Some(p) = physical(event.physical_key)
             {
                 code = Some(p);
             }
-            WindowEvent::Key {
-                key: code?,
-                pressed: event.state == ElementState::Pressed,
-                repeat: event.repeat,
+            if let Some(key) = code {
+                out.push(WindowEvent::Key {
+                    key,
+                    pressed: event.state == ElementState::Pressed,
+                    repeat: event.repeat,
+                });
             }
+            if event.state == ElementState::Pressed
+                && !ime_active
+                && !modifiers.ctrl
+                && !modifiers.meta
+                && let Some(text) = event.text.as_ref()
+            {
+                let typed: String = text.chars().filter(|c| !c.is_control()).collect();
+                if !typed.is_empty() {
+                    out.push(WindowEvent::Text(typed));
+                }
+            }
+            out
         }
-        _ => return None,
-    })
+        W::Ime(winit::event::Ime::Enabled) => Vec::new(),
+        W::Ime(winit::event::Ime::Preedit(text, cursor)) => {
+            vec![WindowEvent::ImePreedit { text, cursor }]
+        }
+        W::Ime(winit::event::Ime::Commit(text)) => vec![WindowEvent::ImeCommit(text)],
+        W::Ime(winit::event::Ime::Disabled) => vec![WindowEvent::ImeDisabled],
+        _ => Vec::new(),
+    }
 }
 
 #[cfg(test)]

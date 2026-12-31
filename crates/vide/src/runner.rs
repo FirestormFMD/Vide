@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use vide_core::{Cursor, InputEvent, Key, Ui, UiConfig};
+use vide_core::{AccessAction, Clipboard, ColorScheme, Cursor, InputEvent, Key, Ui, UiConfig};
 use vide_platform::{EventContext, EventHandler, Window, WindowEvent, WindowId};
 use vide_scene::{DisplayList, PhysicalSize, Size};
 use vide_text::TextSystem;
@@ -30,6 +30,7 @@ pub(crate) fn run(app: App, self_test: bool) -> Result<LifecycleReport> {
     let mut runner = Runner {
         app,
         text,
+        clipboard: vide_platform::SystemClipboard::new(),
         windows: Vec::new(),
         renderer: None,
         error: None,
@@ -68,6 +69,7 @@ struct OpenWindow {
 struct Runner {
     app: App,
     text: Option<Rc<RefCell<TextSystem>>>,
+    clipboard: Option<vide_platform::SystemClipboard>,
     windows: Vec<OpenWindow>,
     renderer: Option<Renderer>,
     error: Option<Error>,
@@ -152,6 +154,15 @@ impl Runner {
                         shortcuts: input::convention(),
                         waker: Some(Arc::new(move || waker.wake())),
                         now: self.epoch.elapsed(),
+                        theme: options.theme,
+                        system_scheme: window.theme().map(|scheme| match scheme {
+                            vide_platform::ColorScheme::Light => ColorScheme::Light,
+                            vide_platform::ColorScheme::Dark => ColorScheme::Dark,
+                        }),
+                        clipboard: self
+                            .clipboard
+                            .clone()
+                            .map(|clip| Rc::new(OsClipboard(clip)) as Rc<dyn Clipboard>),
                     };
                     (None, Some(Ui::new(config, build.0)))
                 }
@@ -177,11 +188,17 @@ impl Runner {
         let open = &mut self.windows[index];
         open.redraw_pending = false;
         open.sync_ui();
-        if let Some(ui) = &mut open.ui {
-            let before = ui.stats().frames;
-            open.list = ui.frame().clone();
+        if open.ui.is_some() {
+            let before = open.ui.as_ref().expect("ui").stats().frames;
+            open.list = open.ui.as_mut().expect("ui").frame().clone();
             if let Some(test) = &mut self.test {
-                test.report.ui_frames += ui.stats().frames - before;
+                test.report.ui_frames += open.ui.as_ref().expect("ui").stats().frames - before;
+            }
+            sync_ime(open);
+            let scale = open.window.scale_factor() as f32;
+            if let Some(ui) = &open.ui {
+                open.window
+                    .update_accessibility(&crate::access::snapshot(ui.accessibility_tree(), scale));
             }
         }
         if let (Some(painter), Some(text)) = (&open.painter, &self.text) {
@@ -233,12 +250,35 @@ impl Runner {
             }
             WindowEvent::Occluded(false) => self.windows[index].window.request_redraw(),
             WindowEvent::RedrawRequested => self.draw(index)?,
+            WindowEvent::ThemeChanged(scheme) => {
+                if let Some(ui) = &mut self.windows[index].ui {
+                    ui.set_system_scheme(Some(match scheme {
+                        vide_platform::ColorScheme::Light => ColorScheme::Light,
+                        vide_platform::ColorScheme::Dark => ColorScheme::Dark,
+                    }));
+                }
+            }
+            WindowEvent::Accessibility(request) => {
+                if let Some(ui) = &mut self.windows[index].ui {
+                    match request {
+                        vide_platform::AccessRequest::Initialize => {}
+                        vide_platform::AccessRequest::Focus(id) => {
+                            ui.accessibility_action(id, AccessAction::Focus);
+                        }
+                        vide_platform::AccessRequest::Click(id) => {
+                            ui.accessibility_action(id, AccessAction::Click);
+                        }
+                    }
+                }
+                self.windows[index].window.request_redraw();
+            }
             other => {
                 if let (Some(event), Some(ui)) =
                     (input::translate(other), &mut self.windows[index].ui)
                 {
                     ui.advance(self.epoch.elapsed());
                     ui.dispatch(event);
+                    sync_ime(&mut self.windows[index]);
                 }
             }
         }
@@ -281,6 +321,7 @@ impl Runner {
     fn shutdown(&mut self) {
         self.windows.clear();
         self.renderer = None;
+        self.clipboard = None;
     }
 
     fn step_test(&mut self, cx: &EventContext<'_>) -> Result<()> {
@@ -359,6 +400,28 @@ impl Runner {
             }
         }
         Ok(())
+    }
+}
+
+struct OsClipboard(vide_platform::SystemClipboard);
+
+impl Clipboard for OsClipboard {
+    fn text(&self) -> Option<String> {
+        self.0.text()
+    }
+
+    fn set_text(&self, text: &str) {
+        self.0.set_text(text);
+    }
+}
+
+fn sync_ime(open: &mut OpenWindow) {
+    let Some(ui) = &open.ui else { return };
+    if let Some(area) = ui.ime() {
+        open.window.set_ime_allowed(true);
+        open.window.set_ime_cursor_area(area);
+    } else {
+        open.window.set_ime_allowed(false);
     }
 }
 

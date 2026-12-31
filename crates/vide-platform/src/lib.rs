@@ -23,6 +23,8 @@
 //! vide_platform::run(&mut Demo(None)).unwrap();
 //! ```
 
+mod access;
+mod clipboard;
 mod input;
 mod os;
 
@@ -41,6 +43,8 @@ use winit::event_loop::{
     ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle,
 };
 
+pub use access::{AccessItem, AccessRole, AccessUpdate};
+pub use clipboard::SystemClipboard;
 pub use input::{CursorShape, KeyCode, ModifierKeys, MouseButtonKind, shortcuts_use_command};
 pub use os::{cache_dir, graphics_driver_hint, show_error_dialog, vulkan_loader_candidates};
 
@@ -88,8 +92,28 @@ impl WindowConfig {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct WindowId(winit::window::WindowId);
 
+/// The operating system's preferred color scheme.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ColorScheme {
+    /// Light surfaces.
+    Light,
+    /// Dark surfaces.
+    Dark,
+}
+
+/// A request from a screen reader.
+#[derive(Clone, Debug, PartialEq)]
+pub enum AccessRequest {
+    /// The platform asked for the initial accessibility tree.
+    Initialize,
+    /// Move focus to the node.
+    Focus(u64),
+    /// Activate the node.
+    Click(u64),
+}
+
 /// An event delivered to a window.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum WindowEvent {
     /// The user asked to close the window.
@@ -138,17 +162,34 @@ pub enum WindowEvent {
     },
     /// The held modifier keys changed.
     Modifiers(ModifierKeys),
+    /// Text produced by the keyboard layout.
+    Text(String),
+    /// IME composition started or the preedit changed.
+    ImePreedit {
+        /// Current preedit text.
+        text: String,
+        /// Caret range inside the preedit, in bytes.
+        cursor: Option<(usize, usize)>,
+    },
+    /// IME composition committed this text.
+    ImeCommit(String),
+    /// IME composition ended without a separate commit.
+    ImeDisabled,
+    /// The system light or dark preference changed.
+    ThemeChanged(ColorScheme),
+    /// A screen reader asked for a tree or an action.
+    Accessibility(AccessRequest),
 }
 
 /// Wakes a sleeping event loop from any thread.
 #[derive(Clone, Debug)]
-pub struct Waker(EventLoopProxy<()>);
+pub struct Waker(EventLoopProxy<UserEvent>);
 
 impl Waker {
     /// Wakes the loop so that [`EventHandler::about_to_wait`] runs soon.
     pub fn wake(&self) {
         // Fails only once the loop has ended, when there is nothing to wake.
-        let _ = self.0.send_event(());
+        let _ = self.0.send_event(UserEvent::Wake);
     }
 }
 
@@ -166,28 +207,41 @@ impl HasDisplayHandle for Display {
 ///
 /// The native window stays alive until the last clone is dropped, which lets
 /// a renderer keep it alive for as long as its surface exists.
-#[derive(Clone, Debug)]
-pub struct Window(Arc<winit::window::Window>);
+#[derive(Clone)]
+pub struct Window {
+    inner: Arc<winit::window::Window>,
+    access: std::rc::Rc<std::cell::RefCell<Option<accesskit_winit::Adapter>>>,
+    ime_active: std::rc::Rc<std::cell::Cell<bool>>,
+    modifiers: std::rc::Rc<std::cell::Cell<ModifierKeys>>,
+}
+
+impl fmt::Debug for Window {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Window")
+            .field("id", &self.id())
+            .finish_non_exhaustive()
+    }
+}
 
 impl Window {
     /// Returns this window's identifier.
     pub fn id(&self) -> WindowId {
-        WindowId(self.0.id())
+        WindowId(self.inner.id())
     }
 
     /// Returns the inner size in physical pixels.
     pub fn inner_size(&self) -> PhysicalSize {
-        to_size(self.0.inner_size())
+        to_size(self.inner.inner_size())
     }
 
     /// Returns the number of physical pixels per logical pixel.
     pub fn scale_factor(&self) -> f64 {
-        self.0.scale_factor()
+        self.inner.scale_factor()
     }
 
     /// Schedules a [`WindowEvent::RedrawRequested`] event.
     pub fn request_redraw(&self) {
-        self.0.request_redraw();
+        self.inner.request_redraw();
     }
 
     /// Asks for a new inner size in logical pixels.
@@ -195,38 +249,81 @@ impl Window {
     /// Returns the new physical size when it applied immediately. Otherwise a
     /// [`WindowEvent::Resized`] event follows.
     pub fn request_inner_size(&self, width: u32, height: u32) -> Option<PhysicalSize> {
-        self.0
+        self.inner
             .request_inner_size(LogicalSize::new(width, height))
             .map(to_size)
     }
 
     /// Sets the pointer shape shown over the window.
     pub fn set_cursor(&self, shape: CursorShape) {
-        self.0.set_cursor(shape.icon());
+        self.inner.set_cursor(shape.icon());
     }
 
     /// Minimizes or restores the window.
     ///
     /// Wayland compositors do not let applications restore a window.
     pub fn set_minimized(&self, minimized: bool) {
-        self.0.set_minimized(minimized);
+        self.inner.set_minimized(minimized);
     }
 
     /// Tells the window system that a frame is about to be presented.
     pub fn pre_present_notify(&self) {
-        self.0.pre_present_notify();
+        self.inner.pre_present_notify();
+    }
+
+    /// Enables or disables input-method composition for this window.
+    pub fn set_ime_allowed(&self, allowed: bool) {
+        self.inner.set_ime_allowed(allowed);
+    }
+
+    /// Places the IME candidate window near `area`, in logical pixels.
+    pub fn set_ime_cursor_area(&self, area: vide_scene::Rect) {
+        self.inner.set_ime_cursor_area(
+            winit::dpi::LogicalPosition::new(f64::from(area.x), f64::from(area.y)),
+            winit::dpi::LogicalSize::new(
+                f64::from(area.width.max(1.0)),
+                f64::from(area.height.max(1.0)),
+            ),
+        );
+    }
+
+    /// Returns the system color scheme, when the platform reports one.
+    pub fn theme(&self) -> Option<ColorScheme> {
+        self.inner.theme().map(|theme| match theme {
+            winit::window::Theme::Light => ColorScheme::Light,
+            winit::window::Theme::Dark => ColorScheme::Dark,
+        })
+    }
+
+    /// Publishes an accessibility update when a screen reader is listening.
+    pub fn update_accessibility(&self, update: &AccessUpdate) {
+        if let Some(adapter) = self.access.borrow_mut().as_mut() {
+            adapter.update_if_active(|| access::to_tree_update(update));
+        }
     }
 }
 
 impl HasWindowHandle for Window {
     fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
-        self.0.window_handle()
+        self.inner.window_handle()
     }
 }
 
 impl HasDisplayHandle for Window {
     fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
-        self.0.display_handle()
+        self.inner.display_handle()
+    }
+}
+
+#[derive(Debug)]
+enum UserEvent {
+    Wake,
+    Access(accesskit_winit::Event),
+}
+
+impl From<accesskit_winit::Event> for UserEvent {
+    fn from(event: accesskit_winit::Event) -> Self {
+        Self::Access(event)
     }
 }
 
@@ -237,8 +334,9 @@ fn to_size(size: winit::dpi::PhysicalSize<u32>) -> PhysicalSize {
 /// Access to the running event loop from inside an [`EventHandler`].
 pub struct EventContext<'a> {
     event_loop: &'a ActiveEventLoop,
-    proxy: &'a EventLoopProxy<()>,
+    proxy: &'a EventLoopProxy<UserEvent>,
     scales: &'a std::cell::RefCell<HashMap<winit::window::WindowId, f64>>,
+    windows: &'a std::cell::RefCell<HashMap<winit::window::WindowId, Window>>,
 }
 
 impl fmt::Debug for EventContext<'_> {
@@ -262,7 +360,8 @@ impl EventContext<'_> {
         let mut attributes = winit::window::Window::default_attributes()
             .with_title(config.title.clone())
             .with_inner_size(LogicalSize::new(config.width, config.height))
-            .with_resizable(config.resizable);
+            .with_resizable(config.resizable)
+            .with_visible(false);
         if let Some((width, height)) = config.min_size {
             attributes = attributes.with_min_inner_size(LogicalSize::new(width, height));
         }
@@ -272,7 +371,22 @@ impl EventContext<'_> {
                 self.scales
                     .borrow_mut()
                     .insert(window.id(), window.scale_factor());
-                Window(Arc::new(window))
+                let adapter = accesskit_winit::Adapter::with_event_loop_proxy(
+                    self.event_loop,
+                    &window,
+                    self.proxy.clone(),
+                );
+                window.set_visible(true);
+                let handle = Window {
+                    inner: Arc::new(window),
+                    access: std::rc::Rc::new(std::cell::RefCell::new(Some(adapter))),
+                    ime_active: std::rc::Rc::new(std::cell::Cell::new(false)),
+                    modifiers: std::rc::Rc::new(std::cell::Cell::new(ModifierKeys::default())),
+                };
+                self.windows
+                    .borrow_mut()
+                    .insert(handle.inner.id(), handle.clone());
+                handle
             })
             .map_err(|e| PlatformError::CreateWindow(e.to_string()))
     }
@@ -327,7 +441,7 @@ pub trait EventHandler {
 /// Returns [`PlatformError::EventLoop`] when no display is available, when
 /// called off the main thread or a second time, or when the loop fails.
 pub fn run(handler: &mut dyn EventHandler) -> Result<(), PlatformError> {
-    let event_loop = EventLoop::<()>::with_user_event()
+    let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
         .map_err(|e| PlatformError::EventLoop(e.to_string()))?;
     event_loop.set_control_flow(ControlFlow::Wait);
@@ -336,6 +450,7 @@ pub fn run(handler: &mut dyn EventHandler) -> Result<(), PlatformError> {
         started: false,
         proxy: event_loop.create_proxy(),
         scales: Default::default(),
+        windows: Default::default(),
     };
     event_loop
         .run_app(&mut adapter)
@@ -345,8 +460,9 @@ pub fn run(handler: &mut dyn EventHandler) -> Result<(), PlatformError> {
 struct Adapter<'a> {
     handler: &'a mut dyn EventHandler,
     started: bool,
-    proxy: EventLoopProxy<()>,
+    proxy: EventLoopProxy<UserEvent>,
     scales: std::cell::RefCell<HashMap<winit::window::WindowId, f64>>,
+    windows: std::cell::RefCell<HashMap<winit::window::WindowId, Window>>,
 }
 
 macro_rules! context {
@@ -355,11 +471,12 @@ macro_rules! context {
             event_loop: $event_loop,
             proxy: &$self.proxy,
             scales: &$self.scales,
+            windows: &$self.windows,
         }
     };
 }
 
-impl ApplicationHandler for Adapter<'_> {
+impl ApplicationHandler<UserEvent> for Adapter<'_> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if !self.started {
             self.started = true;
@@ -377,26 +494,86 @@ impl ApplicationHandler for Adapter<'_> {
         if event_loop.exiting() {
             return;
         }
-        let event = match event {
-            W::CloseRequested => WindowEvent::CloseRequested,
-            W::Resized(size) => WindowEvent::Resized(to_size(size)),
+        if let Some(window) = self.windows.borrow().get(&window_id)
+            && let Some(adapter) = window.access.borrow_mut().as_mut()
+        {
+            adapter.process_event(&window.inner, &event);
+        }
+        let events = match event {
+            W::CloseRequested => vec![WindowEvent::CloseRequested],
+            W::Resized(size) => vec![WindowEvent::Resized(to_size(size))],
             W::ScaleFactorChanged { scale_factor, .. } => {
                 self.scales.borrow_mut().insert(window_id, scale_factor);
-                WindowEvent::ScaleFactorChanged(scale_factor)
+                vec![WindowEvent::ScaleFactorChanged(scale_factor)]
             }
-            W::Occluded(occluded) => WindowEvent::Occluded(occluded),
-            W::RedrawRequested => WindowEvent::RedrawRequested,
+            W::Occluded(occluded) => vec![WindowEvent::Occluded(occluded)],
+            W::RedrawRequested => vec![WindowEvent::RedrawRequested],
+            W::ThemeChanged(theme) => vec![WindowEvent::ThemeChanged(match theme {
+                winit::window::Theme::Light => ColorScheme::Light,
+                winit::window::Theme::Dark => ColorScheme::Dark,
+            })],
+            W::Ime(winit::event::Ime::Enabled) => {
+                if let Some(window) = self.windows.borrow().get(&window_id) {
+                    window.ime_active.set(true);
+                }
+                Vec::new()
+            }
+            W::Ime(winit::event::Ime::Disabled) => {
+                if let Some(window) = self.windows.borrow().get(&window_id) {
+                    window.ime_active.set(false);
+                }
+                vec![WindowEvent::ImeDisabled]
+            }
             other => {
                 let scale = self.scales.borrow().get(&window_id).copied().unwrap_or(1.0);
-                match input::translate(other, scale) {
-                    Some(e) => e,
-                    None => return,
+                let (ime_active, modifiers) = self
+                    .windows
+                    .borrow()
+                    .get(&window_id)
+                    .map(|w| (w.ime_active.get(), w.modifiers.get()))
+                    .unwrap_or((false, ModifierKeys::default()));
+                let events = input::translate_all(other, scale, ime_active, modifiers);
+                if let Some(WindowEvent::Modifiers(m)) = events
+                    .iter()
+                    .find(|e| matches!(e, WindowEvent::Modifiers(_)))
+                    && let Some(window) = self.windows.borrow().get(&window_id)
+                {
+                    window.modifiers.set(*m);
+                }
+                events
+            }
+        };
+        if events.contains(&WindowEvent::CloseRequested) {
+            self.windows.borrow_mut().remove(&window_id);
+        }
+        for event in events {
+            tracing::trace!(?event, "window event");
+            self.handler
+                .window_event(context!(self, event_loop), WindowId(window_id), event);
+        }
+    }
+
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
+        let UserEvent::Access(event) = event else {
+            return;
+        };
+        let request = match event.window_event {
+            accesskit_winit::WindowEvent::InitialTreeRequested => AccessRequest::Initialize,
+            accesskit_winit::WindowEvent::AccessibilityDeactivated => return,
+            accesskit_winit::WindowEvent::ActionRequested(action) => {
+                let id = action.target_node.0;
+                match action.action {
+                    accesskit::Action::Focus => AccessRequest::Focus(id),
+                    accesskit::Action::Click => AccessRequest::Click(id),
+                    _ => return,
                 }
             }
         };
-        tracing::trace!(?event, "window event");
-        self.handler
-            .window_event(context!(self, event_loop), WindowId(window_id), event);
+        self.handler.window_event(
+            context!(self, event_loop),
+            WindowId(event.window_id),
+            WindowEvent::Accessibility(request),
+        );
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {

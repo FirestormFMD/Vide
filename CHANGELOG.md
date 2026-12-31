@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- Core widgets: checkbox, radio group, switch, slider, progress bar, icon button, text field, text area, dropdown, menu, context menu, tooltip, dialog, tabs, scroll view, virtualized list and split pane.
+- Text editing with caret, selection, clipboard shortcuts and IME composition.
+- Light and dark themes, design tokens, window breakpoints at 640 and 960 pixels, and `Cx::set_theme_preference` for changing the scheme later.
+- Overlay layer for menus, tooltips and modal dialogs.
+- AccessKit tree for screen readers, published from each window.
+- `settings` example and guide pages for widgets, themes and accessibility.
+
 ### Documentation
 
 - Recorded the 2026-12-31 Windows test findings in `docs/testing/`, including Chinese and Japanese line-breaking limits.

@@ -9,15 +9,17 @@ use std::time::Duration;
 use vide_scene::{Color, DisplayList, Rect, Size};
 use vide_text::TextSystem;
 
+use crate::clipboard::{Clipboard, SharedClipboard};
 use crate::cx::Cx;
 use crate::dispatch;
 use crate::element::IntoElement;
 use crate::event::{InputEvent, ShortcutConvention};
 use crate::reactive;
-use crate::style::{Cursor, WidgetState, palette};
+use crate::style::{Cursor, WidgetState};
 use crate::tasks;
+use crate::theme::{ColorScheme, Theme, ThemePreference};
 use crate::tree::{self, FrameStats, Key, Shared, Tree, WidgetId};
-use crate::widget::Accessibility;
+use crate::widget::{Accessibility, Role};
 
 /// Settings for a [`Ui`].
 #[derive(Clone)]
@@ -36,6 +38,12 @@ pub struct UiConfig {
     pub waker: Option<Arc<dyn Fn() + Send + Sync>>,
     /// Initial time on the clock used by [`Ui::advance`].
     pub now: Duration,
+    /// Theme preference. Tests default to dark so screenshots stay stable.
+    pub theme: ThemePreference,
+    /// Operating-system color scheme, when known.
+    pub system_scheme: Option<ColorScheme>,
+    /// Clipboard. `None` uses an in-memory clipboard.
+    pub clipboard: Option<SharedClipboard>,
 }
 
 impl Default for UiConfig {
@@ -43,12 +51,23 @@ impl Default for UiConfig {
         Self {
             size: Size::new(800.0, 600.0),
             scale: 1.0,
-            background: palette::BACKGROUND,
+            background: Theme::dark().colors.background,
             text: None,
             shortcuts: ShortcutConvention::default(),
             waker: None,
             now: Duration::ZERO,
+            theme: ThemePreference::Dark,
+            system_scheme: None,
+            clipboard: None,
         }
+    }
+}
+
+impl UiConfig {
+    /// Sets the clipboard used by text editing.
+    pub fn clipboard(mut self, clipboard: impl Clipboard + 'static) -> Self {
+        self.clipboard = Some(Rc::new(clipboard));
+        self
     }
 }
 
@@ -136,12 +155,36 @@ impl Ui {
             t.convention = config.shortcuts;
             t.tasks.waker = config.waker;
             t.now = config.now;
+            t.theme_preference = config.theme;
+            t.system_scheme = config.system_scheme;
+            t.theme = Theme::resolve(config.theme, config.system_scheme);
+            t.background = if config.background == Theme::dark().colors.background {
+                t.theme.colors.background
+            } else {
+                config.background
+            };
+            if let Some(clipboard) = config.clipboard.clone() {
+                t.clipboard = clipboard;
+            }
             let root = t.root;
             (t.wid(root), t.nodes[root].scope.0)
         };
+        {
+            let (size_signal, theme_signal) = reactive::in_scope(scope, || {
+                (
+                    crate::Signal::new(valid_size(config.size)),
+                    crate::Signal::new(tree.borrow().theme),
+                )
+            });
+            let mut t = tree.borrow_mut();
+            t.size_signal = Some(size_signal);
+            t.theme_signal = Some(theme_signal);
+        }
+        crate::overlay::mount_overlay(&tree);
         let _hold = reactive::hold();
         let element = Cx::build(scope, build);
         tree::mount(&tree, root, element);
+        crate::overlay::mount_overlay(&tree);
         let ui = Self {
             tree,
             list: DisplayList::new(config.background),
@@ -211,9 +254,81 @@ impl Ui {
         }
         if t.size != size {
             t.size = size;
+            if let Some(signal) = t.size_signal {
+                drop(t);
+                signal.set(size);
+                t = self.tree.borrow_mut();
+            }
             let root = t.root;
             t.invalidate_layout(root);
         }
+    }
+
+    /// Updates the system color scheme and reapplies the theme preference.
+    pub fn set_system_scheme(&mut self, scheme: Option<ColorScheme>) {
+        self.tree.borrow_mut().system_scheme = scheme;
+        let preference = self.tree.borrow().theme_preference;
+        apply_theme_preference(&self.tree, preference);
+    }
+
+    /// Chooses light, dark, or the operating-system theme and reapplies it.
+    pub fn set_theme_preference(&mut self, preference: ThemePreference) {
+        apply_theme_preference(&self.tree, preference);
+    }
+
+    /// Replaces the active theme.
+    pub fn set_theme(&mut self, theme: Theme) {
+        apply_theme(&self.tree, theme);
+    }
+
+    /// Returns the active theme.
+    pub fn theme(&self) -> Theme {
+        self.tree.borrow().theme
+    }
+
+    /// Whether the focused widget wants IME, and the caret area if known.
+    pub fn ime(&self) -> Option<Rect> {
+        let t = self.tree.borrow();
+        let key = t.focused?;
+        let node = t.nodes.get(key)?;
+        let widget = node.widget.as_ref()?;
+        if !widget.wants_ime() {
+            return None;
+        }
+        Some(widget.ime_area().unwrap_or(node.rect))
+    }
+
+    /// Builds a backend-neutral accessibility tree for screen readers.
+    pub fn accessibility_tree(&self) -> AccessTree {
+        let t = self.tree.borrow();
+        AccessTree {
+            root: access_node(&t, t.root),
+            focus: t.focused.map(access_id),
+        }
+    }
+
+    /// Performs an accessibility action requested by a screen reader.
+    pub fn accessibility_action(&mut self, id: u64, action: AccessAction) {
+        let key = {
+            let t = self.tree.borrow();
+            t.nodes
+                .iter()
+                .find(|(k, _)| access_id(*k) == id)
+                .map(|(k, _)| k)
+        };
+        let Some(key) = key else { return };
+        match action {
+            AccessAction::Focus => dispatch::set_focus(&self.tree, Some(key), true),
+            AccessAction::Click => {
+                let center = self.tree.borrow().nodes[key].rect.center();
+                self.dispatch(crate::InputEvent::PointerMoved(center));
+                self.dispatch(crate::InputEvent::PointerDown(
+                    crate::PointerButton::Primary,
+                ));
+                self.dispatch(crate::InputEvent::PointerUp(crate::PointerButton::Primary));
+            }
+        }
+        self.settle();
     }
 
     /// Advances the clock used by timers and delivers finished background work.
@@ -293,8 +408,121 @@ fn info(t: &Tree, key: Key) -> WidgetInfo {
     }
 }
 
+/// One node in the accessibility tree exposed to the host.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AccessNode {
+    /// Stable identifier for this run of the tree.
+    pub id: u64,
+    /// Semantic description.
+    pub info: Accessibility,
+    /// Bounds in window coordinates.
+    pub bounds: Rect,
+    /// Whether the widget can take focus.
+    pub focusable: bool,
+    /// Child nodes, in tree order.
+    pub children: Vec<AccessNode>,
+}
+
+/// Accessibility snapshot of one window.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AccessTree {
+    /// Root node, covering the window.
+    pub root: AccessNode,
+    /// Focused node id, if any.
+    pub focus: Option<u64>,
+}
+
+/// An action a screen reader can request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AccessAction {
+    /// Move keyboard focus to the node.
+    Focus,
+    /// Activate the node.
+    Click,
+}
+
+fn access_id(key: Key) -> u64 {
+    use slotmap::Key as _;
+    key.data().as_ffi()
+}
+
+fn access_node(t: &Tree, key: Key) -> AccessNode {
+    let node = &t.nodes[key];
+    let mut children = Vec::new();
+    for &c in &node.children {
+        if t.nodes[c].layout.hidden {
+            continue;
+        }
+        if t.nodes[c].fragment {
+            collect_fragment(t, c, &mut children);
+        } else {
+            children.push(access_node(t, c));
+        }
+    }
+    let mut info = if key == t.root {
+        Accessibility {
+            role: Role::Group,
+            label: "Window".into(),
+            ..Accessibility::default()
+        }
+    } else {
+        t.accessibility(key)
+    };
+    if info.role == Role::Generic && children.iter().any(|c| c.info.role != Role::Generic) {
+        info.role = Role::Group;
+    }
+    AccessNode {
+        id: access_id(key),
+        info,
+        bounds: if key == t.root {
+            Rect::new(0.0, 0.0, t.size.width, t.size.height)
+        } else {
+            node.rect
+        },
+        focusable: node.focusable,
+        children,
+    }
+}
+
+fn collect_fragment(t: &Tree, key: Key, out: &mut Vec<AccessNode>) {
+    for &c in &t.nodes[key].children {
+        if t.nodes[c].layout.hidden {
+            continue;
+        }
+        if t.nodes[c].fragment {
+            collect_fragment(t, c, out);
+        } else {
+            out.push(access_node(t, c));
+        }
+    }
+}
+
 impl Drop for Ui {
     fn drop(&mut self) {
         tree::destroy(self.tree.clone());
     }
+}
+
+pub(crate) fn apply_theme_preference(tree: &Shared, preference: ThemePreference) {
+    let theme = {
+        let mut t = tree.borrow_mut();
+        t.theme_preference = preference;
+        Theme::resolve(preference, t.system_scheme)
+    };
+    apply_theme(tree, theme);
+}
+
+pub(crate) fn apply_theme(tree: &Shared, theme: Theme) {
+    let mut t = tree.borrow_mut();
+    if t.theme == theme {
+        return;
+    }
+    t.theme = theme;
+    t.background = theme.colors.background;
+    if let Some(signal) = t.theme_signal {
+        drop(t);
+        signal.set(theme);
+        t = tree.borrow_mut();
+    }
+    t.invalidate_all();
 }

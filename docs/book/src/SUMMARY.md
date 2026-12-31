@@ -14,10 +14,13 @@
 - [State and signals](signals.md)
 - [Events, focus and shortcuts](events.md)
 - [Layout](layout.md)
+- [Styling and themes](themes.md)
 - [Timers and background work](background.md)
 
 # Features
 
+- [Widgets](controls.md)
+- [Accessibility](accessibility.md)
 - [Writing custom widgets](custom-widgets.md)
 - [Testing your app](testing.md)
 
