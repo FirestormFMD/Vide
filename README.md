@@ -8,7 +8,7 @@
 
 ## Status
 
-Vide is in early development. It has a retained widget tree with reactive state, flexbox and grid layout, input handling and a headless test harness. Rendering goes through Vulkan 1.3. The built-in widget set is still small. Read the [project plan](docs/plan/README.md) for the design and the [roadmap](docs/plan/roadmap.md) for what comes next.
+Vide is in early development. It has a retained widget tree with reactive state, flexbox and grid layout, a core widget set, input handling, animation and a headless test harness. Rendering goes through Vulkan 1.3. Read the [project plan](docs/plan/README.md) for the design and the [roadmap](docs/plan/roadmap.md) for what comes next.
 
 ## Quick start
 
@@ -49,12 +49,12 @@ Available now:
 
 - Retained-mode widget tree with reactive state
 - Flexbox and grid layout
+- Tweens, springs, timelines and enter or exit fades
 - Windows, macOS and Linux support
 - Guides, examples and API documentation
 
 Planned:
 
-- Animations, transitions and springs
 - Static 3D model viewing for OBJ files, with perspective and orthographic cameras
 - Images and video playback
 - Custom title bars and window borders

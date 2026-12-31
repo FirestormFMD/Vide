@@ -24,7 +24,7 @@ Change the preference later with `cx.set_theme_preference(...)`.
 
 ## Tokens
 
-`Theme` holds colors, spacing, corner radii and a type scale. The dark theme keeps the original palette: background `#12181C`, accent `#19C8BC`. The light theme uses the same spacing with darker text on pale surfaces.
+`Theme` holds colors, spacing, corner radii, a type scale and motion durations. The dark theme keeps the original palette: background `#12181C`, accent `#19C8BC`. The light theme uses the same spacing with darker text on pale surfaces. `theme.motion.fast`, `normal` and `slow` are 120, 180 and 280 milliseconds.
 
 `palette` still exposes the dark colors for custom drawing.
 

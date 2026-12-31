@@ -10,3 +10,4 @@ Each record explains one design decision. Add a new numbered file when a decisio
 | [0004](0004-2d-renderer-and-text.md) | 2D renderer and text stack | Accepted |
 | [0005](0005-retained-core-api.md) | Retained core and public API | Accepted |
 | [0006](0006-widgets-styling-and-accessibility.md) | Widgets, themes and accessibility | Accepted |
+| [0007](0007-animation.md) | Animation | Accepted |

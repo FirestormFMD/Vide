@@ -10,7 +10,7 @@ Each milestone ends with something that runs on Windows, macOS and Linux, plus i
 | 1 | 2D renderer and text | Implemented; awaiting verification on real macOS and Windows hardware |
 | 2 | Retained core | Implemented; awaiting verification on real macOS and Windows hardware |
 | 3 | Widgets, styling and responsive layout | Implemented; awaiting verification on real macOS and Windows hardware |
-| 4 | Animation | Not started |
+| 4 | Animation | Implemented; awaiting verification on real macOS and Windows hardware |
 | 5 | Custom window chrome | Not started |
 | 6 | Images and 3D models | Not started |
 | 7 | Video | Not started |

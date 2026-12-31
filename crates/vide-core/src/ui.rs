@@ -44,6 +44,8 @@ pub struct UiConfig {
     pub system_scheme: Option<ColorScheme>,
     /// Clipboard. `None` uses an in-memory clipboard.
     pub clipboard: Option<SharedClipboard>,
+    /// When `true`, animations jump to their end values.
+    pub reduced_motion: bool,
 }
 
 impl Default for UiConfig {
@@ -59,6 +61,7 @@ impl Default for UiConfig {
             theme: ThemePreference::Dark,
             system_scheme: None,
             clipboard: None,
+            reduced_motion: false,
         }
     }
 }
@@ -166,6 +169,7 @@ impl Ui {
             if let Some(clipboard) = config.clipboard.clone() {
                 t.clipboard = clipboard;
             }
+            t.reduced_motion = config.reduced_motion;
             let root = t.root;
             (t.wid(root), t.nodes[root].scope.0)
         };
@@ -214,7 +218,8 @@ impl Ui {
         if reactive::has_pending() {
             self.settle();
         }
-        self.tree.borrow().needs_frame
+        let t = self.tree.borrow();
+        t.needs_frame || t.animations.active()
     }
 
     /// Brings the tree up to date and returns what to draw.
@@ -223,7 +228,9 @@ impl Ui {
         reactive::flush();
         dispatch::settle_focus(&self.tree);
         reactive::flush();
-        if !self.tree.borrow().needs_frame {
+        crate::animation::tick(&self.tree);
+        reactive::flush();
+        if !self.needs_frame() {
             return &self.list;
         }
         self.tree.borrow_mut().update();
@@ -338,6 +345,7 @@ impl Ui {
             t.now = t.now.max(now);
         }
         tasks::run(&self.tree);
+        crate::animation::tick(&self.tree);
         reactive::flush();
     }
 
@@ -450,7 +458,7 @@ fn access_node(t: &Tree, key: Key) -> AccessNode {
     let node = &t.nodes[key];
     let mut children = Vec::new();
     for &c in &node.children {
-        if t.nodes[c].layout.hidden {
+        if t.nodes[c].layout.hidden || t.nodes[c].exiting {
             continue;
         }
         if t.nodes[c].fragment {
@@ -486,7 +494,7 @@ fn access_node(t: &Tree, key: Key) -> AccessNode {
 
 fn collect_fragment(t: &Tree, key: Key, out: &mut Vec<AccessNode>) {
     for &c in &t.nodes[key].children {
-        if t.nodes[c].layout.hidden {
+        if t.nodes[c].layout.hidden || t.nodes[c].exiting {
             continue;
         }
         if t.nodes[c].fragment {

@@ -1,0 +1,15 @@
+[package]
+name = "vide-anim"
+description = "Easing, tweens, springs and timelines for Vide"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+vide-scene.workspace = true

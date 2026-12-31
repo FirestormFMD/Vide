@@ -8,8 +8,8 @@ use std::rc::Rc;
 use vide_scene::{Brush, Color, Point, Rect};
 
 use crate::element::{IntoElement, Invalidate};
-use crate::style::{Length, sane};
-use crate::tree::{self, COMPOSE, Key, LAYOUT, PAINT, STYLE, Shared, Tree, WidgetId};
+use crate::style::Length;
+use crate::tree::{self, Key, LAYOUT, PAINT, STYLE, Shared, Tree, WidgetId};
 use crate::widget::{Container, Widget};
 
 /// A typed reference to one widget in the tree.
@@ -161,16 +161,18 @@ impl<W: Widget> Handle<W> {
 
     /// Sets the opacity.
     pub fn set_opacity(&self, opacity: f32) {
-        if !opacity.is_nan() {
-            self.edit(COMPOSE, |n| n.style.opacity = opacity.clamp(0.0, 1.0));
+        if let Some((t, k)) = self.find() {
+            let id = t.borrow().wid(k);
+            crate::animation::set_opacity(&t, id, opacity);
         }
     }
 
     /// Shifts the widget visually without affecting layout.
     pub fn set_offset(&self, offset: Point) {
-        self.edit(COMPOSE, |n| {
-            n.style.offset = Point::new(sane(offset.x), sane(offset.y));
-        });
+        if let Some((t, k)) = self.find() {
+            let id = t.borrow().wid(k);
+            crate::animation::set_offset(&t, id, offset);
+        }
     }
 
     /// Moves keyboard focus to the widget before the next frame.
@@ -198,14 +200,22 @@ impl<W: Widget> Handle<W> {
     /// Removes every child.
     pub fn clear_children(&self) {
         if let Some((t, k)) = self.find() {
-            tree::clear_children(&t, k);
+            let children = t
+                .borrow()
+                .nodes
+                .get(k)
+                .map(|n| n.children.clone())
+                .unwrap_or_default();
+            for child in children {
+                crate::animation::remove_or_exit(&t, child);
+            }
         }
     }
 
     /// Removes the widget and its descendants.
     pub fn remove(&self) {
         if let Some((t, k)) = self.find() {
-            tree::remove(&t, k);
+            crate::animation::remove_or_exit(&t, k);
         }
     }
 }

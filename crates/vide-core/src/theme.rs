@@ -1,5 +1,7 @@
 //! Design tokens, light and dark themes, and window breakpoints.
 
+use std::time::Duration;
+
 use vide_scene::Color;
 
 /// How a window chooses between the light and dark themes.
@@ -124,7 +126,26 @@ pub struct Theme {
     pub radii: Radii,
     /// Type tokens.
     pub type_scale: TypeScale,
+    /// Default animation durations.
+    pub motion: Motion,
 }
+
+/// Durations used by transitions and examples.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Motion {
+    /// Short hover and press changes.
+    pub fast: Duration,
+    /// Typical fades and moves.
+    pub normal: Duration,
+    /// Larger layout shifts.
+    pub slow: Duration,
+}
+
+const MOTION: Motion = Motion {
+    fast: Duration::from_millis(120),
+    normal: Duration::from_millis(180),
+    slow: Duration::from_millis(280),
+};
 
 const SPACING: Spacing = Spacing {
     xs: 4.0,
@@ -174,6 +195,7 @@ impl Theme {
             spacing: SPACING,
             radii: RADII,
             type_scale: TYPE,
+            motion: MOTION,
         }
     }
 
@@ -203,6 +225,7 @@ impl Theme {
             spacing: SPACING,
             radii: RADII,
             type_scale: TYPE,
+            motion: MOTION,
         }
     }
 

@@ -12,6 +12,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+vide-anim.workspace = true
 vide-scene.workspace = true
 vide-text.workspace = true
 taffy.workspace = true

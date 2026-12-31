@@ -36,7 +36,7 @@ If a search finds no widget or several, the test fails and prints the tree.
 
 `click`, `click_on`, `hover`, `drag`, `scroll`, `key` and `shortcut` send input. Each one applies the resulting changes before returning.
 
-Time stands still until you call `advance(duration)`. `wait_for_tasks()` waits for background work.
+Time stands still until you call `advance(duration)`. Animations use that clock, so a tween is still at its start until time moves. `wait_for_tasks()` waits for background work.
 
 ## Screenshots
 

@@ -4,6 +4,13 @@
 
 ### Added
 
+- Transitions, tweens, springs and timelines, including enter and exit fades and layout animation.
+- `Animatable` interpolation for numbers, Oklab colors, points, sizes and transforms.
+- Reduced-motion support from the operating system, and frames only while an animation is running.
+- `animation` example and an animation guide chapter.
+
+### Added
+
 - Core widgets: checkbox, radio group, switch, slider, progress bar, icon button, text field, text area, dropdown, menu, context menu, tooltip, dialog, tabs, scroll view, virtualized list and split pane.
 - Text editing with caret, selection, clipboard shortcuts and IME composition.
 - Light and dark themes, design tokens, window breakpoints at 640 and 960 pixels, and `Cx::set_theme_preference` for changing the scheme later.

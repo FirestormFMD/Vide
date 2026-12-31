@@ -163,6 +163,7 @@ impl Runner {
                             .clipboard
                             .clone()
                             .map(|clip| Rc::new(OsClipboard(clip)) as Rc<dyn Clipboard>),
+                        reduced_motion: vide_platform::reduced_motion(),
                     };
                     (None, Some(Ui::new(config, build.0)))
                 }

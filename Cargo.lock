@@ -2773,12 +2773,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "vide-anim"
+version = "0.1.0"
+dependencies = [
+ "vide-scene",
+]
+
+[[package]]
 name = "vide-core"
 version = "0.1.0"
 dependencies = [
  "slotmap",
  "taffy",
  "tracing",
+ "vide-anim",
  "vide-scene",
  "vide-test",
  "vide-text",

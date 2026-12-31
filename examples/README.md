@@ -9,6 +9,7 @@ Run an example with `cargo run --example <name>`.
 | [`layout`](layout.rs) | Rows, columns, grids and stacks |
 | [`custom_widget`](custom_widget.rs) | A custom slider, handles, timers and background work |
 | [`settings`](settings.rs) | Widgets, themes and a layout that adapts from narrow to wide |
+| [`animation`](animation.rs) | Transitions, springs, enter and exit, and layout motion |
 | [`hello_window`](hello_window.rs) | The smallest Vide program |
 | [`two_windows`](two_windows.rs) | Several windows, size limits and a parsed CSS color |
 | [`hello_canvas`](hello_canvas.rs) | The smallest drawing with a shape and text |
