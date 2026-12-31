@@ -10,6 +10,7 @@ This plan was written in December 2026. Crate choices reflect the ecosystem at t
 2. [Features](features.md): design of each required feature
 3. [Documentation](documentation.md): what documentation ships and how it stays accurate
 4. [Roadmap](roadmap.md): milestones, exit criteria, testing and risks
+5. [Test reports](../testing/README.md): recorded framework test runs and findings
 
 ## Requirements
 

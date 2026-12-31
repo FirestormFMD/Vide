@@ -1,0 +1,7 @@
+# Test reports
+
+These reports record framework test runs. Each report lists the environment, the commands, the results, and every issue found, including runs that found no product defects.
+
+| Date | Report | Machine |
+| --- | --- | --- |
+| 2026-12-31 | [Framework test on a macOS virtual machine](2026-12-31-macos-vm-framework-test.md) | macOS 26.6.2, Apple Silicon VM |
