@@ -5,3 +5,4 @@ These reports record framework test runs. Each report lists the environment, the
 | Date | Report | Machine |
 | --- | --- | --- |
 | 2026-12-31 | [Framework test on a macOS virtual machine](2026-12-31-macos-vm-framework-test.md) | macOS 26.6.2, Apple Silicon VM |
+| 2026-12-31 | [Framework test on a Windows virtual machine](2026-12-31-windows-vm-framework-test.md) | Windows Server 2022, lavapipe VM |

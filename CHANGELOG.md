@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Documentation
+
+- Recorded the 2026-12-31 Windows test findings in `docs/testing/`, including Chinese and Japanese line-breaking limits.
+
 ### Added
 
 - `vide-core`: retained widget tree, typed `Handle`s, `Signal`, `Memo`, effects, `show` and `for_each`.

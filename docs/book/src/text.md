@@ -80,6 +80,7 @@ See [`examples/text.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples
 - Italics and bold are synthesized when a font has no such style.
 - Font sizes above 400 physical pixels are reduced to that limit.
 - Line breaking for Thai, Lao, Khmer and Burmese is limited.
+- Chinese and Japanese wrap between characters. Dictionary word breaks are not enabled yet, and laying out that text currently prints an ICU4X segmentation error to standard error. The glyphs still draw when a system font covers them.
 - Text cannot be selected or edited yet.
 
 ## Common mistakes
