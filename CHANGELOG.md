@@ -15,6 +15,7 @@
 
 - Recorded the 2026-12-31 Windows test findings in `docs/testing/`, including Chinese and Japanese line-breaking limits.
 - Recorded the 2026-12-31 Windows milestone 3 test findings in `docs/testing/`, including menu reopening, theme contrast and overlay issues.
+- Recorded the 2026-12-31 macOS milestone 3 test findings in `docs/testing/`, including the missing GPU on this virtual Mac and the headless widget issues.
 
 ### Added
 
