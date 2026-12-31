@@ -51,6 +51,8 @@ VIDE_REQUIRE_GPU=1 VIDE_WINDOW_TESTS=1 cargo test --workspace
 
 CI runs this on Linux (X11 and Wayland) and Windows using lavapipe. GitHub-hosted macOS runners have no KosmicKrisp device, so run the command above on a real Mac before closing a milestone.
 
+Recorded test runs live in [`docs/testing/`](docs/testing/README.md).
+
 ## Manual checklist
 
 On each platform, run `cargo run --example hello_window` and confirm that:
