@@ -1,7 +1,9 @@
 use std::cell::RefCell;
+use std::fmt;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use vide_core::{AnyElement, Cx, IntoElement};
 use vide_platform::WindowConfig;
 
 use crate::canvas::Painter;
@@ -18,16 +20,16 @@ const MAX_SIDE: u32 = 16384;
 /// # fn main() -> vide::Result<()> {
 /// App::new("My app")
 ///     .power_preference(PowerPreference::HighPerformance)
-///     .window(WindowOptions::new("My app"))
+///     .window(WindowOptions::new("My app"), |_| text("Hello"))
 ///     .run()
 /// # }
 /// ```
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct App {
     pub(crate) name: String,
     pub(crate) windows: Vec<WindowOptions>,
-    /// Drawing functions parallel to `windows`.
-    pub(crate) painters: Vec<Option<Painter>>,
+    /// Contents parallel to `windows`.
+    pub(crate) contents: Vec<Content>,
     pub(crate) fonts: Vec<Arc<[u8]>>,
     pub(crate) pipeline_cache: bool,
     pub(crate) power_preference: PowerPreference,
@@ -40,7 +42,7 @@ impl App {
         Self {
             name: name.into(),
             windows: Vec::new(),
-            painters: Vec::new(),
+            contents: Vec::new(),
             fonts: Vec::new(),
             pipeline_cache: true,
             power_preference: PowerPreference::default(),
@@ -48,12 +50,39 @@ impl App {
         }
     }
 
-    /// Adds a window to open at startup.
+    /// Adds a window to open at startup, filled with the widgets `build`
+    /// returns.
     ///
-    /// The application exits when its last window closes.
-    pub fn window(mut self, options: WindowOptions) -> Self {
+    /// `build` runs once, when the window opens. Later changes come from
+    /// signals and handles. The returned widget fills the window unless it
+    /// sets its own size. The application exits when its last window closes.
+    ///
+    /// ```no_run
+    /// use vide::prelude::*;
+    ///
+    /// # fn main() -> vide::Result<()> {
+    /// App::new("Counter")
+    ///     .window(WindowOptions::new("Counter").size(320, 200), |cx| {
+    ///         let count = cx.signal(0);
+    ///         column()
+    ///             .center()
+    ///             .gap(12)
+    ///             .child(text(move || format!("Count: {}", count.get())))
+    ///             .child(button("Add one").on_click(move |_| count.update(|c| *c += 1)))
+    ///     })
+    ///     .run()
+    /// # }
+    /// ```
+    pub fn window<E: IntoElement>(
+        mut self,
+        options: WindowOptions,
+        build: impl FnOnce(Cx) -> E + 'static,
+    ) -> Self {
         self.windows.push(options);
-        self.painters.push(None);
+        self.contents
+            .push(Content::Widgets(Builder(Box::new(move |cx| {
+                build(cx).into_element()
+            }))));
         self
     }
 
@@ -80,8 +109,8 @@ impl App {
         draw: impl FnMut(&mut Canvas) + 'static,
     ) -> Self {
         self.windows.push(options);
-        self.painters
-            .push(Some(Painter(Rc::new(RefCell::new(draw)))));
+        self.contents
+            .push(Content::Canvas(Painter(Rc::new(RefCell::new(draw)))));
         self
     }
 
@@ -151,6 +180,22 @@ impl App {
     }
 }
 
+type BuildFn = dyn FnOnce(Cx) -> AnyElement;
+
+pub(crate) struct Builder(pub Box<BuildFn>);
+
+impl fmt::Debug for Builder {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Builder")
+    }
+}
+
+#[derive(Debug)]
+pub(crate) enum Content {
+    Widgets(Builder),
+    Canvas(Painter),
+}
+
 /// Settings for one window.
 ///
 /// ```
@@ -211,6 +256,16 @@ impl WindowOptions {
         self
     }
 
+    /// Returns the initial inner size in logical pixels.
+    pub fn inner_size(&self) -> crate::Size {
+        crate::Size::new(self.config.width as f32, self.config.height as f32)
+    }
+
+    /// Returns the background color.
+    pub fn background_color(&self) -> Color {
+        self.background
+    }
+
     /// Returns the window title.
     pub fn title(&self) -> &str {
         &self.config.title
@@ -251,7 +306,7 @@ mod tests {
             WindowOptions::new("b").size(100, MAX_SIDE + 1),
             WindowOptions::new("c").min_size(10, 0),
         ] {
-            let result = App::new("bad").window(options).run();
+            let result = App::new("bad").window(options, |_| crate::empty()).run();
             assert!(matches!(result, Err(Error::InvalidWindow(_))));
         }
     }
@@ -260,7 +315,7 @@ mod tests {
     fn rejects_invalid_fonts() {
         let app = App::new("fonts")
             .font(b"nope".to_vec())
-            .window(WindowOptions::new("a"));
+            .window(WindowOptions::new("a"), |_| crate::empty());
         assert!(matches!(app.run(), Err(Error::Font(_))));
     }
 

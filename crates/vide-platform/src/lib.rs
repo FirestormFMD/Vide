@@ -23,8 +23,10 @@
 //! vide_platform::run(&mut Demo(None)).unwrap();
 //! ```
 
+mod input;
 mod os;
 
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
 use std::time::Instant;
@@ -35,8 +37,11 @@ use raw_window_handle::{
 use vide_scene::PhysicalSize;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, OwnedDisplayHandle};
+use winit::event_loop::{
+    ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle,
+};
 
+pub use input::{CursorShape, KeyCode, ModifierKeys, MouseButtonKind, shortcuts_use_command};
 pub use os::{cache_dir, graphics_driver_hint, show_error_dialog, vulkan_loader_candidates};
 
 /// Errors raised by the windowing layer.
@@ -97,6 +102,54 @@ pub enum WindowEvent {
     Occluded(bool),
     /// The window's contents need to be drawn.
     RedrawRequested,
+    /// The window gained or lost keyboard focus.
+    Focused(bool),
+    /// The pointer moved to a position in logical pixels.
+    PointerMoved {
+        /// Distance from the left edge.
+        x: f32,
+        /// Distance from the top edge.
+        y: f32,
+    },
+    /// The pointer left the window.
+    PointerLeft,
+    /// A mouse button changed state.
+    PointerButton {
+        /// The button.
+        button: MouseButtonKind,
+        /// `true` when pressed.
+        pressed: bool,
+    },
+    /// Scrolling in logical pixels. Positive `dy` moves down the content.
+    Wheel {
+        /// Horizontal distance.
+        dx: f32,
+        /// Vertical distance.
+        dy: f32,
+    },
+    /// A key changed state.
+    Key {
+        /// The key.
+        key: KeyCode,
+        /// `true` when pressed.
+        pressed: bool,
+        /// Whether this is an auto-repeat.
+        repeat: bool,
+    },
+    /// The held modifier keys changed.
+    Modifiers(ModifierKeys),
+}
+
+/// Wakes a sleeping event loop from any thread.
+#[derive(Clone, Debug)]
+pub struct Waker(EventLoopProxy<()>);
+
+impl Waker {
+    /// Wakes the loop so that [`EventHandler::about_to_wait`] runs soon.
+    pub fn wake(&self) {
+        // Fails only once the loop has ended, when there is nothing to wake.
+        let _ = self.0.send_event(());
+    }
 }
 
 /// A connection to the display server, kept alive while held.
@@ -147,6 +200,11 @@ impl Window {
             .map(to_size)
     }
 
+    /// Sets the pointer shape shown over the window.
+    pub fn set_cursor(&self, shape: CursorShape) {
+        self.0.set_cursor(shape.icon());
+    }
+
     /// Minimizes or restores the window.
     ///
     /// Wayland compositors do not let applications restore a window.
@@ -179,6 +237,8 @@ fn to_size(size: winit::dpi::PhysicalSize<u32>) -> PhysicalSize {
 /// Access to the running event loop from inside an [`EventHandler`].
 pub struct EventContext<'a> {
     event_loop: &'a ActiveEventLoop,
+    proxy: &'a EventLoopProxy<()>,
+    scales: &'a std::cell::RefCell<HashMap<winit::window::WindowId, f64>>,
 }
 
 impl fmt::Debug for EventContext<'_> {
@@ -208,8 +268,18 @@ impl EventContext<'_> {
         }
         self.event_loop
             .create_window(attributes)
-            .map(|window| Window(Arc::new(window)))
+            .map(|window| {
+                self.scales
+                    .borrow_mut()
+                    .insert(window.id(), window.scale_factor());
+                Window(Arc::new(window))
+            })
             .map_err(|e| PlatformError::CreateWindow(e.to_string()))
+    }
+
+    /// Returns a handle that wakes the loop from other threads.
+    pub fn waker(&self) -> Waker {
+        Waker(self.proxy.clone())
     }
 
     /// Asks the event loop to stop. [`EventHandler::exit`] runs next.
@@ -257,11 +327,15 @@ pub trait EventHandler {
 /// Returns [`PlatformError::EventLoop`] when no display is available, when
 /// called off the main thread or a second time, or when the loop fails.
 pub fn run(handler: &mut dyn EventHandler) -> Result<(), PlatformError> {
-    let event_loop = EventLoop::new().map_err(|e| PlatformError::EventLoop(e.to_string()))?;
+    let event_loop = EventLoop::<()>::with_user_event()
+        .build()
+        .map_err(|e| PlatformError::EventLoop(e.to_string()))?;
     event_loop.set_control_flow(ControlFlow::Wait);
     let mut adapter = Adapter {
         handler,
         started: false,
+        proxy: event_loop.create_proxy(),
+        scales: Default::default(),
     };
     event_loop
         .run_app(&mut adapter)
@@ -271,13 +345,25 @@ pub fn run(handler: &mut dyn EventHandler) -> Result<(), PlatformError> {
 struct Adapter<'a> {
     handler: &'a mut dyn EventHandler,
     started: bool,
+    proxy: EventLoopProxy<()>,
+    scales: std::cell::RefCell<HashMap<winit::window::WindowId, f64>>,
+}
+
+macro_rules! context {
+    ($self:ident, $event_loop:ident) => {
+        &EventContext {
+            event_loop: $event_loop,
+            proxy: &$self.proxy,
+            scales: &$self.scales,
+        }
+    };
 }
 
 impl ApplicationHandler for Adapter<'_> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if !self.started {
             self.started = true;
-            self.handler.start(&EventContext { event_loop });
+            self.handler.start(context!(self, event_loop));
         }
     }
 
@@ -295,20 +381,27 @@ impl ApplicationHandler for Adapter<'_> {
             W::CloseRequested => WindowEvent::CloseRequested,
             W::Resized(size) => WindowEvent::Resized(to_size(size)),
             W::ScaleFactorChanged { scale_factor, .. } => {
+                self.scales.borrow_mut().insert(window_id, scale_factor);
                 WindowEvent::ScaleFactorChanged(scale_factor)
             }
             W::Occluded(occluded) => WindowEvent::Occluded(occluded),
             W::RedrawRequested => WindowEvent::RedrawRequested,
-            _ => return,
+            other => {
+                let scale = self.scales.borrow().get(&window_id).copied().unwrap_or(1.0);
+                match input::translate(other, scale) {
+                    Some(e) => e,
+                    None => return,
+                }
+            }
         };
         tracing::trace!(?event, "window event");
         self.handler
-            .window_event(&EventContext { event_loop }, WindowId(window_id), event);
+            .window_event(context!(self, event_loop), WindowId(window_id), event);
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         if !event_loop.exiting() {
-            self.handler.about_to_wait(&EventContext { event_loop });
+            self.handler.about_to_wait(context!(self, event_loop));
         }
     }
 

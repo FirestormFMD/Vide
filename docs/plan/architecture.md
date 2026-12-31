@@ -73,7 +73,7 @@ Keep third-party types out of the public API where practical, so a dependency up
 
 ## Public API
 
-The sketch below shows the intended style. Names will be settled while prototyping in milestone 2.
+The sketch below shows the intended style. [Decision 0005](../decisions/0005-retained-core-api.md) records the API settled in milestone 2. `decorations` and `transition` arrive in later milestones.
 
 ```rust
 use vide::prelude::*;
@@ -106,6 +106,7 @@ fn main() -> vide::Result<()> {
 Principles:
 
 - The builder closure runs **once** and creates persistent widgets. Later changes flow through signals or handles.
+- Builders receive an owned, cheaply cloned `Cx` and return an `Element<W>`.
 - Any property accepts either a plain value or a reactive binding.
 - No required macros and no deeply nested generic types.
 - Fallible operations return `vide::Result`. Library code does not panic on bad user input or missing files.
@@ -115,10 +116,10 @@ Principles:
 The event loop sleeps until input, a state change, a timer, an animation or a new video frame wakes it.
 
 1. **Events.** Dispatch input to widgets and run handlers.
-2. **State.** Flush batched signal updates into widget properties.
+2. **State.** Flush batched signal updates into widget properties. In practice, state, style and layout settle after each event so the next event sees current bounds.
 3. **Animation.** Advance active animations to the current frame time.
 4. **Style.** Resolve styles for dirty subtrees.
-5. **Layout.** Recompute layout for dirty subtrees only.
+5. **Layout.** Recompute layout for dirty subtrees only. `taffy` walks from the root and reuses cached results for clean subtrees.
 6. **Compose.** Apply transforms, scroll offsets and opacity.
 7. **Paint.** Rebuild display lists for dirty subtrees and reuse the rest.
 8. **Render.** Upload changes, record Vulkan commands and present.

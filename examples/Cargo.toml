@@ -35,12 +35,29 @@ path = "mock_interface.rs"
 name = "hello_canvas"
 path = "hello_canvas.rs"
 
+[[example]]
+name = "counter"
+path = "counter.rs"
+
+[[example]]
+name = "task_list"
+path = "task_list.rs"
+
+[[example]]
+name = "layout"
+path = "layout.rs"
+
+[[example]]
+name = "custom_widget"
+path = "custom_widget.rs"
+
 [lints]
 workspace = true
 
 [dev-dependencies]
 vide-scene.workspace = true
 vide-test.workspace = true
+vide = { workspace = true, features = ["test"] }
 
 [[test]]
 name = "book_screenshots"

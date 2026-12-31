@@ -10,7 +10,7 @@ Every Vide program starts with an `App` and at least one window. `App` owns the 
 
 ![A window filled with teal](images/hello_window.png)
 
-`use vide::prelude::*` imports the types most programs need. `App::run` opens the window and returns when the user closes it.
+`use vide::prelude::*` imports the types most programs need. The second argument to `.window` builds the content; `|_| empty()` leaves the window blank. `App::run` opens the window and returns when the user closes it.
 
 ## Options
 
@@ -45,7 +45,6 @@ Call `.window` once for each window. All windows share one GPU device, and the a
 
 ## Platform differences and limitations
 
-- `.window` shows only a background color. Use `.canvas_window` to [draw content](drawing.md). Widgets arrive in a later milestone, and `.window` will then take a second argument that builds the content.
 - Windows are opaque. The alpha channel of the background color is ignored.
 - On Linux, the error dialog needs `zenity` or `kdialog`.
 
@@ -59,6 +58,7 @@ Call `.window` once for each window. All windows share one GPU device, and the a
 ## See also
 
 - API reference: run `cargo doc -p vide --open` and look at `App`, `WindowOptions` and `Color`.
+- [Your first app](first-app.md)
 - [Drawing shapes](drawing.md)
 - [Platform differences](platforms.md)
 - [Troubleshooting](troubleshooting.md)

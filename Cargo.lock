@@ -1719,6 +1719,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
+name = "slotmap"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bdd58c3c93c3d278ca835519292445cb4b0d4dc59ccfdf7ceadaab3f8aeb4038"
+dependencies = [
+ "version_check",
+]
+
+[[package]]
 name = "smallvec"
 version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1801,6 +1810,17 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.12",
+]
+
+[[package]]
+name = "taffy"
+version = "0.17.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "53d148f24fdaab91dc43a46c92c0f7e5723ed36d5a6b1f3c7bda93203420a574"
+dependencies = [
+ "serde",
+ "slotmap",
+ "smallvec",
 ]
 
 [[package]]
@@ -2025,11 +2045,26 @@ version = "0.1.0"
 dependencies = [
  "thiserror 2.0.27",
  "tracing",
+ "vide",
+ "vide-core",
  "vide-platform",
  "vide-scene",
  "vide-test",
  "vide-text",
  "vide-vulkan",
+ "vide-widgets",
+]
+
+[[package]]
+name = "vide-core"
+version = "0.1.0"
+dependencies = [
+ "slotmap",
+ "taffy",
+ "tracing",
+ "vide-scene",
+ "vide-test",
+ "vide-text",
 ]
 
 [[package]]
@@ -2068,6 +2103,7 @@ version = "0.1.0"
 dependencies = [
  "png",
  "thiserror 2.0.27",
+ "vide-core",
  "vide-scene",
  "vide-vulkan",
 ]
@@ -2098,6 +2134,16 @@ dependencies = [
  "tracing",
  "vide-platform",
  "vide-scene",
+]
+
+[[package]]
+name = "vide-widgets"
+version = "0.1.0"
+dependencies = [
+ "vide-core",
+ "vide-scene",
+ "vide-test",
+ "vide-text",
 ]
 
 [[package]]

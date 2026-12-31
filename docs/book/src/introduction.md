@@ -6,16 +6,18 @@ Vide is built for Windows, macOS and Linux. The goal is an interface toolkit tha
 
 ## What works today
 
-Vide is at the very beginning of development. Right now you can:
+Vide is in early development. Right now you can:
 
 - Open one or more windows.
-- Fill each window with a color.
-- Draw rounded rectangles, gradients, shadows and images.
-- Draw styled, wrapped text.
-- Resize, minimize and close windows.
+- Build interfaces from text, buttons and your own widgets.
+- Connect state to the interface with signals.
+- Arrange content with flexbox and grid layout.
+- Handle pointer input, keyboard focus and shortcuts.
+- Test interfaces without opening a window.
+- Draw shapes, gradients, shadows, images and text.
 
-Widgets, layout and animation come next. The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists what is planned. Expect the API to change often before 1.0.
+More widgets, themes and animation come next. The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists what is planned. Expect the API to change often before 1.0.
 
 ## Where to go next
 
-Start with [Installation](installation.md), then open [your first window](first-window.md).
+Start with [Installation](installation.md), open [your first window](first-window.md), and build [your first app](first-app.md).

@@ -16,3 +16,4 @@ vide-scene.workspace = true
 vide-vulkan.workspace = true
 png.workspace = true
 thiserror.workspace = true
+vide-core.workspace = true

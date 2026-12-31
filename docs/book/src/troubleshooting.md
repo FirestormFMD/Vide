@@ -30,6 +30,14 @@ One drawing uses too many separate `Texture`s. Combine small images into one lar
 
 Neither the built-in font nor any system font covers them. Add a font that does with `App::font`. On Linux, check that fontconfig and fonts for that script are installed.
 
+## The interface does not update
+
+A signal read directly in the builder is read only once. Pass the signal itself or a closure such as `move || count.get()`. See [State and signals](signals.md).
+
+## "cannot be used for a property of type"
+
+The value or the closure's result has the wrong type. Convert it, for example with `.to_string()` or `as f32`.
+
 ## Logging
 
 Vide emits logs through the [`tracing`](https://docs.rs/tracing) crate. Install a subscriber such as `tracing-subscriber` at the start of `main` to see which GPU was chosen and any validation messages.

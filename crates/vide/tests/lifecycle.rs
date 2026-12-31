@@ -11,10 +11,26 @@ fn main() {
     }
     let paints = std::rc::Rc::new(std::cell::Cell::new(0));
     let counter = paints.clone();
+    let clicks = std::rc::Rc::new(std::cell::Cell::new(0));
+    let clicked = clicks.clone();
     let app = App::new("lifecycle")
         .pipeline_cache(false)
-        .canvas_window(
+        .window(
             WindowOptions::new("Lifecycle A").size(400, 300),
+            move |cx| {
+                let count = cx.signal(0);
+                column()
+                    .center()
+                    .gap(8)
+                    .child(text(count))
+                    .child(button("Add").on_click(move |_| {
+                        clicked.set(clicked.get() + 1);
+                        count.update(|c| *c += 1);
+                    }))
+            },
+        )
+        .canvas_window(
+            WindowOptions::new("Lifecycle B").size(320, 240),
             move |canvas| {
                 counter.set(counter.get() + 1);
                 canvas.quad(
@@ -22,20 +38,16 @@ fn main() {
                 );
                 canvas.text_centered("Lifecycle", canvas.bounds(), &TextStyle::new().size(24.0));
             },
-        )
-        .window(
-            WindowOptions::new("Lifecycle B")
-                .size(320, 240)
-                .background(Color::hex(0x00EACA)),
         );
+
     let report = vide::testing::run_lifecycle(app).expect("lifecycle run");
     println!("lifecycle: {report:?}");
     assert!(report.resized, "the window was not resized");
     assert!(report.frames_presented >= 3);
-    assert!(
-        paints.get() >= 2,
-        "the canvas was not repainted after resizing"
-    );
+    assert!(paints.get() >= 1, "the canvas was not painted");
+    assert_eq!(clicks.get(), 1, "keyboard input did not reach the button");
+    assert!(report.ui_frames >= 3, "the widget tree was not redrawn");
+    assert_eq!(report.idle_frames, 0, "the app kept redrawing while idle");
     assert!(report.validation_enabled || !flag("VIDE_REQUIRE_GPU"));
     assert!(report.validation_errors.is_empty());
 }

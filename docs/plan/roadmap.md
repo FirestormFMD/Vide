@@ -8,7 +8,7 @@ Each milestone ends with something that runs on Windows, macOS and Linux, plus i
 | --- | --- | --- |
 | 0 | Foundations | Implemented; awaiting verification on real macOS and Windows hardware |
 | 1 | 2D renderer and text | Implemented; awaiting verification on real macOS and Windows hardware |
-| 2 | Retained core | Not started |
+| 2 | Retained core | Implemented; awaiting verification on real macOS and Windows hardware |
 | 3 | Widgets, styling and responsive layout | Not started |
 | 4 | Animation | Not started |
 | 5 | Custom window chrome | Not started |
@@ -44,6 +44,8 @@ Milestones 4 through 7 are largely independent once milestone 3 is complete.
 - Redraw on demand.
 - Headless test harness in `vide-test`.
 - Prototype the public API on three small apps before settling it.
+
+[Decision 0005](../decisions/0005-retained-core-api.md) records the outcome.
 
 **Done when** a counter and a dynamic list work, idle CPU is near zero, and the getting-started chapter exists.
 

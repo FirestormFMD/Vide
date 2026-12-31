@@ -4,6 +4,10 @@ Run an example with `cargo run --example <name>`.
 
 | Example | Shows |
 | --- | --- |
+| [`counter`](counter.rs) | Signals, buttons and keyboard input |
+| [`task_list`](task_list.rs) | Dynamic lists, memos, conditional content and shortcuts |
+| [`layout`](layout.rs) | Rows, columns, grids and stacks |
+| [`custom_widget`](custom_widget.rs) | A custom slider, handles, timers and background work |
 | [`hello_window`](hello_window.rs) | The smallest Vide program |
 | [`two_windows`](two_windows.rs) | Several windows, size limits and a parsed CSS color |
 | [`hello_canvas`](hello_canvas.rs) | The smallest drawing with a shape and text |

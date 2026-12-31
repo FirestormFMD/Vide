@@ -143,6 +143,16 @@ impl TextLayout {
         self.truncated
     }
 
+    /// Replaces the color of all text in this layout without reshaping it.
+    pub fn set_color(&mut self, color: Color) {
+        for run in &mut self.runs {
+            run.color = color;
+        }
+        for (_, c) in &mut self.decorations {
+            *c = color;
+        }
+    }
+
     /// Returns `true` if the dominant direction is right to left.
     pub fn is_rtl(&self) -> bool {
         self.rtl
@@ -181,6 +191,7 @@ pub struct TextSystem {
     faces: Vec<Face>,
     face_ids: HashMap<FaceKey, usize>,
     glyphs: HashMap<(usize, u32, u8), Option<Cached>>,
+    generation: u64,
 }
 
 impl fmt::Debug for TextSystem {
@@ -254,6 +265,7 @@ impl TextSystem {
             faces: Vec::new(),
             face_ids: HashMap::new(),
             glyphs: HashMap::new(),
+            generation: 0,
         }
     }
 
@@ -555,6 +567,7 @@ impl TextSystem {
                 let source = atlas.insert(b.width, b.height, &b.pixels)?;
                 let page = atlas.texture().clone();
                 if page != before {
+                    self.generation += 1;
                     if page.size() == before.size() || page.size().width < before.size().width {
                         // The atlas started over; forget glyphs on the old page.
                         self.glyphs
@@ -646,8 +659,17 @@ impl TextSystem {
         self.masks.texture().size().width
     }
 
+    /// Returns a counter that changes whenever the glyph atlas is replaced.
+    ///
+    /// Display lists built before the change stay valid, but they keep an
+    /// old atlas page alive. Rebuild long-lived lists when this changes.
+    pub fn cache_generation(&self) -> u64 {
+        self.generation
+    }
+
     /// Empties the glyph cache. Display lists already built stay valid.
     pub fn clear_cache(&mut self) {
+        self.generation += 1;
         self.glyphs.clear();
         self.masks.reset();
         self.colors.reset();

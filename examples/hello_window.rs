@@ -11,6 +11,7 @@ fn main() -> vide::Result<()> {
             WindowOptions::new("Hello, Vide")
                 .size(640, 400)
                 .background(Color::hex(0x00B8B0)),
+            |_| empty(),
         )
         .run()
 }

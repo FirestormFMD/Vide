@@ -1,10 +1,10 @@
 # Drawing shapes
 
-A `Canvas` is a surface you draw on directly with rectangles, gradients, shadows and images. Use it for static content and custom graphics. Widgets and automatic layout are planned on top of it, so expect this interface to change.
+A `Canvas` is a surface you draw on directly with rectangles, gradients, shadows and images. Use it for static content. For custom graphics inside an interactive interface, [write a custom widget](custom-widgets.md), which draws with the same shapes.
 
 ## A first drawing
 
-`App::canvas_window` takes the same `WindowOptions` as `App::window`, plus a function that draws.
+`App::canvas_window` takes the same `WindowOptions` as `App::window`, followed by a function that draws.
 
 ```rust,ignore
 {{#include ../../../examples/hello_canvas.rs:all}}
