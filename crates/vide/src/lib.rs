@@ -57,12 +57,13 @@ pub use canvas::Canvas;
 pub use error::{Error, Result};
 pub use vide_core::{
     Accessibility, Align, Animatable, AnimationHandle, AnyElement, Available, Breakpoint,
-    ClickEvent, ColorScheme, Container, Cursor, Cx, Easing, Element, Event, EventCx, Handle,
-    ImeEvent, Insets, IntoElement, IntoProp, IntoValue, Invalidate, Justify, Key, KeyEvent, Length,
-    MeasureCx, Memo, Modifiers, Motion, OverlayId, PaintCx, ParseShortcutError, Phase,
-    PointerButton, PointerEvent, Prop, Repeat, Role, Shortcut, ShortcutConvention, Show, Signal,
-    Spring, Style, TaskHandle, TextInputEvent, Theme, ThemePreference, Timeline, Track, Transform,
-    Transition, WheelEvent, Widget, WidgetId, WidgetState, column, component, empty, for_each,
+    ChromeCapabilities, ClickEvent, ColorScheme, Container, Cursor, Cx, Decorations, Easing,
+    Element, Event, EventCx, Handle, ImeEvent, Insets, IntoElement, IntoProp, IntoValue,
+    Invalidate, Justify, Key, KeyEvent, Length, MeasureCx, Memo, Modifiers, Motion, OverlayId,
+    PaintCx, ParseShortcutError, Phase, PointerButton, PointerEvent, Prop, Repeat, Role, Shortcut,
+    ShortcutConvention, Show, Signal, Spring, Style, TaskHandle, TextInputEvent, Theme,
+    ThemePreference, Timeline, Track, Transform, Transition, WheelEvent, Widget, WidgetId,
+    WidgetState, WindowChrome, WindowCommand, WindowControl, column, component, empty, for_each,
     grid, palette, percent, row, show, spacer, stack, untracked,
 };
 pub use vide_scene::{
@@ -76,9 +77,10 @@ pub use vide_text::{
 pub use vide_vulkan::PowerPreference;
 pub use vide_widgets::{
     Button, ButtonExt, CheckBox, MenuItem, Progress, Radio, ScrollView, Slider, SliderExt, Switch,
-    Tab, Text, TextExt, TextField, TextFieldExt, VirtualList, button, checkbox, context_menu,
-    dialog, dropdown, icon_button, menu, progress, radio, radio_group, rich_text, scroll_view,
-    slider, split_pane, switch, tab, tabs, text, text_area, text_field, tooltip, virtual_list,
+    Tab, Text, TextExt, TextField, TextFieldExt, TitleBar, VirtualList, button, checkbox,
+    chrome_shell, context_menu, dialog, dropdown, icon_button, menu, progress, radio, radio_group,
+    rich_text, scroll_view, slider, split_pane, switch, tab, tabs, text, text_area, text_field,
+    title_bar, tooltip, virtual_list,
 };
 
 /// Everything needed to write a custom widget.
@@ -142,6 +144,7 @@ pub mod test {
             UiConfig {
                 size: options.inner_size(),
                 background: options.background_color(),
+                decorations: options.decoration_mode(),
                 ..UiConfig::default()
             },
             build,
@@ -153,14 +156,15 @@ pub mod test {
 pub mod prelude {
     pub use crate::{
         Align, Animatable, AnimationHandle, AnyElement, App, Breakpoint, ButtonExt, Canvas, Color,
-        ColorScheme, Corners, Cx, Easing, Element, FontFamily, Gradient, Handle, ImageDraw, Insets,
-        IntoElement, Justify, Key, Length, Memo, MenuItem, Motion, Point, PowerPreference, Quad,
-        Rect, Repeat, RichText, Role, Shadow, Shortcut, Signal, Size, SliderExt, Spring, Tab,
-        TextAlign, TextExt, TextFieldExt, TextOptions, TextStyle, Texture, Theme, ThemePreference,
-        Timeline, Track, Transform, Transition, WindowOptions, button, checkbox, column, component,
-        context_menu, dialog, dropdown, empty, for_each, grid, icon_button, menu, palette, percent,
-        progress, radio, radio_group, rich_text, row, scroll_view, show, slider, spacer,
-        split_pane, stack, switch, tab, tabs, text, text_area, text_field, tooltip, virtual_list,
+        ColorScheme, Corners, Cx, Decorations, Easing, Element, FontFamily, Gradient, Handle,
+        ImageDraw, Insets, IntoElement, Justify, Key, Length, Memo, MenuItem, Motion, Point,
+        PowerPreference, Quad, Rect, Repeat, RichText, Role, Shadow, Shortcut, Signal, Size,
+        SliderExt, Spring, Tab, TextAlign, TextExt, TextFieldExt, TextOptions, TextStyle, Texture,
+        Theme, ThemePreference, Timeline, Track, Transform, Transition, WindowControl,
+        WindowOptions, button, checkbox, column, component, context_menu, dialog, dropdown, empty,
+        for_each, grid, icon_button, menu, palette, percent, progress, radio, radio_group,
+        rich_text, row, scroll_view, show, slider, spacer, split_pane, stack, switch, tab, tabs,
+        text, text_area, text_field, title_bar, tooltip, virtual_list,
     };
 }
 

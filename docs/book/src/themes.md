@@ -1,6 +1,6 @@
 # Styling and themes
 
-Vide ships a light theme and a dark theme. Built-in widgets read the active theme, so a window can follow the operating system or stay on one scheme. Breakpoints let the same window rearrange itself as it grows from a phone-sized width to a desktop width.
+Vide ships six built-in themes: Dark, Light, OLED, Win 7, Win XP and Pixel. Built-in widgets read the active theme, so a window can follow the operating system or stay on one scheme. Breakpoints let the same window rearrange itself as it grows from a phone-sized width to a desktop width.
 
 ## Choosing a theme
 
@@ -10,7 +10,13 @@ Windows follow the system by default. Pin a scheme on the window when you need a
 WindowOptions::new("Settings").theme(ThemePreference::Dark)
 ```
 
-`ThemePreference::Light`, `ThemePreference::Dark` and `ThemePreference::System` are the three choices. Headless tests default to dark so screenshots stay stable.
+`ThemePreference` can be `System`, `Light`, `Dark`, `Oled`, `Windows7`, `WindowsXp` or `Pixel`. Headless tests default to dark so screenshots stay stable.
+
+```rust,ignore
+{{#include ../../../examples/themes.rs:state}}
+```
+
+![A settings menu for choosing a theme](images/themes.png)
 
 Read the active theme inside a binding with `cx.theme()`. The binding runs again when the theme changes.
 
@@ -24,7 +30,9 @@ Change the preference later with `cx.set_theme_preference(...)`.
 
 ## Tokens
 
-`Theme` holds colors, spacing, corner radii, a type scale and motion durations. The dark theme keeps the original palette: background `#12181C`, accent `#19C8BC`. The light theme uses the same spacing with darker text on pale surfaces. `theme.motion.fast`, `normal` and `slow` are 120, 180 and 280 milliseconds.
+`Theme` holds colors, spacing, corner radii, a type scale and motion durations. The dark theme keeps the original palette: background `#12181C`, accent `#19C8BC`. The light theme uses the same spacing with darker text on pale surfaces. OLED uses a true-black background. Win 7 and Win XP are light themes with smaller corners. Pixel uses square corners and a limited high-contrast palette. `theme.motion.fast`, `normal` and `slow` are 120, 180 and 280 milliseconds.
+
+`Theme::oled()`, `Theme::windows_7()`, `Theme::windows_xp()` and `Theme::pixel()` build those themes. `cx.set_theme(theme)` applies any `Theme`, including one your app builds.
 
 `palette` still exposes the dark colors for custom drawing.
 
@@ -48,9 +56,11 @@ Change the preference later with `cx.set_theme_preference(...)`.
 
 ## Realistic example
 
-On Appearance, choosing Light, Dark or System updates the window theme. The density dropdown is a separate preference and does not change the theme.
+The themes example is a settings menu. Choosing Dark, Light, OLED, Win 7, Win XP or Pixel updates the window immediately, including the preview controls.
 
-Run `cargo run --example settings`, then resize the window past 640 pixels.
+Run `cargo run --example themes`.
+
+On the settings example, Appearance still offers System, Light and Dark. The density dropdown is a separate preference and does not change the theme.
 
 ## Platform differences and limitations
 
@@ -67,4 +77,6 @@ Run `cargo run --example settings`, then resize the window past 640 pixels.
 - API reference: run `cargo doc -p vide --open` and look at `Theme`, `ThemePreference` and `Breakpoint`.
 - [Layout](layout.md)
 - [Widgets](controls.md)
+- [`examples/themes.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples/themes.rs)
 - [`examples/settings.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples/settings.rs)
+- [Window chrome](chrome.md)

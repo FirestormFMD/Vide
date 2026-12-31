@@ -89,6 +89,15 @@ Then run `cargo run --example animation` and confirm that:
 - Hide panel fades the panel out, and showing it again fades it in.
 - The process uses close to no CPU after the motion stops.
 
+Then run `cargo run --example themes` and confirm that:
+
+- Choosing Dark, Light, OLED, Win 7, Win XP or Pixel updates the window immediately.
+
+Then run `cargo run --example chrome` and confirm that:
+
+- The custom title bar moves the window, double-click maximizes, and the edges resize.
+- Minimize, maximize and close work, and the frame loses its shadow when maximized.
+
 ## Documentation
 
 Every change to public behavior updates rustdoc, the relevant page in `docs/book`, an example in `examples/` and `CHANGELOG.md`. Rust snippets in the book are included from `examples/` with mdBook anchors. Record design changes in [`docs/decisions/`](docs/decisions/README.md).

@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use vide_scene::Size;
 
+use crate::chrome::{ChromeCapabilities, WindowChrome};
 use crate::element::{AnyElement, IntoElement};
 use crate::event::ShortcutConvention;
 use crate::reactive::{self, Memo, OwnedScope, ScopeKey, Signal};
@@ -200,10 +201,38 @@ impl Cx {
             .unwrap_or_default()
     }
 
-    /// Chooses light, dark, or the operating-system theme for this window.
+    /// Chooses a built-in theme, or the operating-system theme, for this window.
     pub fn set_theme_preference(&self, preference: ThemePreference) {
         if let Some(tree) = tree::lookup(self.group) {
             crate::ui::apply_theme_preference(&tree, preference);
+        }
+    }
+
+    /// Window chrome state. Reading it inside a binding updates when the
+    /// window is focused, maximized or resized into fullscreen.
+    pub fn chrome(&self) -> WindowChrome {
+        tree::lookup(self.group)
+            .and_then(|t| {
+                t.try_borrow()
+                    .ok()
+                    .and_then(|t| t.chrome_signal.map(|s| s.get()).or(Some(t.chrome)))
+            })
+            .unwrap_or_default()
+    }
+
+    /// What this platform supports for custom window chrome.
+    pub fn chrome_capabilities(&self) -> ChromeCapabilities {
+        ChromeCapabilities::current()
+    }
+
+    /// Replaces the active theme with `theme`.
+    ///
+    /// A later system theme change does not override this until
+    /// [`set_theme_preference`](Self::set_theme_preference) is called again.
+    pub fn set_theme(&self, theme: Theme) {
+        if let Some(tree) = tree::lookup(self.group) {
+            crate::ui::apply_theme(&tree, theme);
+            tree.borrow_mut().theme_locked = true;
         }
     }
 

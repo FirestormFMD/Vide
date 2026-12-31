@@ -24,6 +24,7 @@
 //! ```
 
 mod access;
+mod chrome;
 mod clipboard;
 mod input;
 mod os;
@@ -44,6 +45,7 @@ use winit::event_loop::{
 };
 
 pub use access::{AccessItem, AccessRole, AccessUpdate};
+pub use chrome::{Decorations, ResizeEdge, SafeInsets};
 pub use clipboard::SystemClipboard;
 pub use input::{CursorShape, KeyCode, ModifierKeys, MouseButtonKind, shortcuts_use_command};
 pub use os::{
@@ -75,6 +77,8 @@ pub struct WindowConfig {
     pub min_size: Option<(u32, u32)>,
     /// Whether the user can resize the window.
     pub resizable: bool,
+    /// Title bar and border mode.
+    pub decorations: Decorations,
 }
 
 impl WindowConfig {
@@ -86,6 +90,7 @@ impl WindowConfig {
             height: 600,
             min_size: None,
             resizable: true,
+            decorations: Decorations::Native,
         }
     }
 }
@@ -215,6 +220,15 @@ pub struct Window {
     access: std::rc::Rc<std::cell::RefCell<Option<accesskit_winit::Adapter>>>,
     ime_active: std::rc::Rc<std::cell::Cell<bool>>,
     modifiers: std::rc::Rc<std::cell::Cell<ModifierKeys>>,
+    decorations: Decorations,
+    transparent: std::rc::Rc<std::cell::Cell<bool>>,
+}
+
+impl Window {
+    /// Decoration mode this window was created with.
+    pub fn decorations(&self) -> Decorations {
+        self.decorations
+    }
 }
 
 impl fmt::Debug for Window {
@@ -364,6 +378,8 @@ impl EventContext<'_> {
             .with_inner_size(LogicalSize::new(config.width, config.height))
             .with_resizable(config.resizable)
             .with_visible(false);
+        attributes = chrome::apply_attributes(attributes, config.decorations);
+        let transparent = attributes.transparent;
         if let Some((width, height)) = config.min_size {
             attributes = attributes.with_min_inner_size(LogicalSize::new(width, height));
         }
@@ -384,7 +400,12 @@ impl EventContext<'_> {
                     access: std::rc::Rc::new(std::cell::RefCell::new(Some(adapter))),
                     ime_active: std::rc::Rc::new(std::cell::Cell::new(false)),
                     modifiers: std::rc::Rc::new(std::cell::Cell::new(ModifierKeys::default())),
+                    decorations: config.decorations,
+                    transparent: std::rc::Rc::new(std::cell::Cell::new(transparent)),
                 };
+                if config.decorations != Decorations::Native {
+                    chrome::after_create(&handle);
+                }
                 self.windows
                     .borrow_mut()
                     .insert(handle.inner.id(), handle.clone());

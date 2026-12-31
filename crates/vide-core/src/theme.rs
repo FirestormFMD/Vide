@@ -1,10 +1,10 @@
-//! Design tokens, light and dark themes, and window breakpoints.
+//! Design tokens, built-in themes, and window breakpoints.
 
 use std::time::Duration;
 
 use vide_scene::Color;
 
-/// How a window chooses between the light and dark themes.
+/// How a window chooses its theme.
 ///
 /// ```
 /// use vide_core::{Theme, ThemePreference};
@@ -12,6 +12,10 @@ use vide_scene::Color;
 /// assert_eq!(
 ///     Theme::resolve(ThemePreference::Light, None),
 ///     Theme::light()
+/// );
+/// assert_eq!(
+///     Theme::resolve(ThemePreference::Oled, None),
+///     Theme::oled()
 /// );
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -23,6 +27,41 @@ pub enum ThemePreference {
     Light,
     /// Always use the dark theme.
     Dark,
+    /// Always use the OLED theme, with a true-black background.
+    Oled,
+    /// Always use the Win 7 theme.
+    Windows7,
+    /// Always use the Win XP theme.
+    WindowsXp,
+    /// Always use the Pixel theme, with square corners.
+    Pixel,
+}
+
+impl ThemePreference {
+    /// The name shown in theme pickers.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::System => "System",
+            Self::Light => "Light",
+            Self::Dark => "Dark",
+            Self::Oled => "OLED",
+            Self::Windows7 => "Win 7",
+            Self::WindowsXp => "Win XP",
+            Self::Pixel => "Pixel",
+        }
+    }
+
+    /// Themes an app can offer besides following the system.
+    pub const fn choices() -> [Self; 6] {
+        [
+            Self::Dark,
+            Self::Light,
+            Self::Oled,
+            Self::Windows7,
+            Self::WindowsXp,
+            Self::Pixel,
+        ]
+    }
 }
 
 /// Which theme is currently active.
@@ -229,6 +268,138 @@ impl Theme {
         }
     }
 
+    /// A dark theme with a true-black background, for OLED panels.
+    pub const fn oled() -> Self {
+        Self {
+            scheme: ColorScheme::Dark,
+            colors: Colors {
+                background: Color::hex(0x000000),
+                surface: Color::hex(0x0C0C0C),
+                raised: Color::hex(0x1A1A1A),
+                raised_hover: Color::hex(0x262626),
+                raised_press: Color::hex(0x121212),
+                line: Color::rgba(255, 255, 255, 36),
+                text: Color::hex(0xF4F4F4),
+                muted: Color::hex(0xB0B0B0),
+                accent: Color::hex(0x19C8BC),
+                accent_hover: Color::hex(0x3AD8CD),
+                accent_press: Color::hex(0x14A89E),
+                on_accent: Color::hex(0x002220),
+                focus: Color::hex(0x7FE9E1),
+                scrim: Color::rgba(0, 0, 0, 180),
+                selection: Color::rgba(25, 200, 188, 80),
+                caret: Color::hex(0xF4F4F4),
+                track: Color::hex(0x2A2A2A),
+            },
+            spacing: SPACING,
+            radii: RADII,
+            type_scale: TYPE,
+            motion: MOTION,
+        }
+    }
+
+    /// A light theme inspired by Windows 7, with a blue accent.
+    pub const fn windows_7() -> Self {
+        Self {
+            scheme: ColorScheme::Light,
+            colors: Colors {
+                background: Color::hex(0xEAF2FB),
+                surface: Color::hex(0xF7FBFF),
+                raised: Color::hex(0xD6E6F5),
+                raised_hover: Color::hex(0xC5DBF0),
+                raised_press: Color::hex(0xB7D0EA),
+                line: Color::rgba(30, 70, 110, 50),
+                text: Color::hex(0x1B2836),
+                muted: Color::hex(0x3E5570),
+                accent: Color::hex(0x2B6CB0),
+                accent_hover: Color::hex(0x245C98),
+                accent_press: Color::hex(0x1C4C80),
+                on_accent: Color::hex(0xFFFFFF),
+                focus: Color::hex(0x2B6CB0),
+                scrim: Color::rgba(16, 32, 48, 120),
+                selection: Color::rgba(43, 108, 176, 60),
+                caret: Color::hex(0x1B2836),
+                track: Color::hex(0xC5D5E6),
+            },
+            spacing: SPACING,
+            radii: Radii {
+                sm: 3.0,
+                md: 4.0,
+                lg: 6.0,
+            },
+            type_scale: TYPE,
+            motion: MOTION,
+        }
+    }
+
+    /// A light theme inspired by Windows XP, with the Luna blue accent.
+    pub const fn windows_xp() -> Self {
+        Self {
+            scheme: ColorScheme::Light,
+            colors: Colors {
+                background: Color::hex(0xECE9D8),
+                surface: Color::hex(0xFFFFFF),
+                raised: Color::hex(0xD4D0C8),
+                raised_hover: Color::hex(0xC8C4BA),
+                raised_press: Color::hex(0xB8B4AA),
+                line: Color::rgba(64, 64, 64, 70),
+                text: Color::hex(0x1A1A1A),
+                muted: Color::hex(0x3F3F3F),
+                accent: Color::hex(0x0054E3),
+                accent_hover: Color::hex(0x0046C0),
+                accent_press: Color::hex(0x003A9E),
+                on_accent: Color::hex(0xFFFFFF),
+                focus: Color::hex(0x0054E3),
+                scrim: Color::rgba(20, 20, 20, 120),
+                selection: Color::rgba(0, 84, 227, 55),
+                caret: Color::hex(0x1A1A1A),
+                track: Color::hex(0xC8C4B8),
+            },
+            spacing: SPACING,
+            radii: Radii {
+                sm: 2.0,
+                md: 3.0,
+                lg: 3.0,
+            },
+            type_scale: TYPE,
+            motion: MOTION,
+        }
+    }
+
+    /// A high-contrast theme with square corners.
+    pub const fn pixel() -> Self {
+        Self {
+            scheme: ColorScheme::Dark,
+            colors: Colors {
+                background: Color::hex(0x1A1C2C),
+                surface: Color::hex(0x262B44),
+                raised: Color::hex(0x3A4466),
+                raised_hover: Color::hex(0x4A5680),
+                raised_press: Color::hex(0x2E3554),
+                line: Color::hex(0x8B9BB4),
+                text: Color::hex(0xF4F4F4),
+                muted: Color::hex(0xC5D0E0),
+                accent: Color::hex(0x41A6F6),
+                accent_hover: Color::hex(0x73C2F8),
+                accent_press: Color::hex(0x2B86D4),
+                on_accent: Color::hex(0x081018),
+                focus: Color::hex(0xFFCD75),
+                scrim: Color::rgba(8, 10, 18, 180),
+                selection: Color::rgba(65, 166, 246, 90),
+                caret: Color::hex(0xF4F4F4),
+                track: Color::hex(0x3A4466),
+            },
+            spacing: SPACING,
+            radii: Radii {
+                sm: 0.0,
+                md: 0.0,
+                lg: 0.0,
+            },
+            type_scale: TYPE,
+            motion: MOTION,
+        }
+    }
+
     /// Returns the theme for `scheme`.
     pub const fn from_scheme(scheme: ColorScheme) -> Self {
         match scheme {
@@ -239,12 +410,15 @@ impl Theme {
 
     /// Resolves a preference against the operating system scheme.
     pub fn resolve(preference: ThemePreference, system: Option<ColorScheme>) -> Self {
-        let scheme = match preference {
-            ThemePreference::Light => ColorScheme::Light,
-            ThemePreference::Dark => ColorScheme::Dark,
-            ThemePreference::System => system.unwrap_or(ColorScheme::Dark),
-        };
-        Self::from_scheme(scheme)
+        match preference {
+            ThemePreference::Light => Self::light(),
+            ThemePreference::Dark => Self::dark(),
+            ThemePreference::Oled => Self::oled(),
+            ThemePreference::Windows7 => Self::windows_7(),
+            ThemePreference::WindowsXp => Self::windows_xp(),
+            ThemePreference::Pixel => Self::pixel(),
+            ThemePreference::System => Self::from_scheme(system.unwrap_or(ColorScheme::Dark)),
+        }
     }
 }
 

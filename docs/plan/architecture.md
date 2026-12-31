@@ -73,7 +73,7 @@ Keep third-party types out of the public API where practical, so a dependency up
 
 ## Public API
 
-The sketch below shows the intended style. [Decision 0005](../decisions/0005-retained-core-api.md) records the API settled in milestone 2. [Decision 0007](../decisions/0007-animation.md) records animation. `decorations` arrive in a later milestone.
+The sketch below shows the intended style. [Decision 0005](../decisions/0005-retained-core-api.md) records the API settled in milestone 2. [Decision 0007](../decisions/0007-animation.md) records animation. [Decision 0008](../decisions/0008-window-chrome-and-themes.md) records window chrome.
 
 ```rust
 use vide::prelude::*;

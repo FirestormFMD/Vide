@@ -253,6 +253,25 @@ fn pointer_event(
     }
 }
 
+fn activate_window_control(tree: &Shared, key: Key) {
+    let control = {
+        let t = tree.borrow();
+        t.path(key)
+            .into_iter()
+            .rev()
+            .find_map(|k| t.nodes.get(k).and_then(|n| n.window_control))
+    };
+    let Some(control) = control else { return };
+    let command = match control {
+        crate::chrome::WindowControl::Minimize => crate::chrome::WindowCommand::Minimize,
+        crate::chrome::WindowControl::Maximize => crate::chrome::WindowCommand::ToggleMaximize,
+        crate::chrome::WindowControl::Close => crate::chrome::WindowCommand::Close,
+    };
+    let mut t = tree.borrow_mut();
+    t.window_command = Some(command);
+    t.needs_frame = true;
+}
+
 fn clickable_ancestor(tree: &Shared, key: Key) -> Option<Key> {
     let t = tree.borrow();
     t.path(key)
@@ -402,6 +421,7 @@ pub(crate) fn dispatch(tree: &Shared, input: InputEvent) {
                             keyboard: false,
                         })
                     });
+                    activate_window_control(tree, c);
                 }
             }
             update_hover(tree);
@@ -468,6 +488,7 @@ pub(crate) fn dispatch(tree: &Shared, input: InputEvent) {
                                 keyboard: true,
                             })
                         });
+                        activate_window_control(tree, target);
                     }
                 }
                 _ => {}

@@ -4,6 +4,10 @@
 
 ### Added
 
+- Named themes: OLED, Win 7, Win XP and Pixel, selectable with `ThemePreference` or `Cx::set_theme`.
+- `themes` example: an interactive settings menu that changes the window theme.
+- Native, integrated and custom window decorations, a default `title_bar`, and drag, resize, minimize, maximize and close.
+- `chrome` example and a window chrome guide chapter.
 - Transitions, tweens, springs and timelines, including enter and exit fades and layout animation.
 - `Animatable` interpolation for numbers, Oklab colors, points, sizes and transforms.
 - Reduced-motion support from the operating system, and frames only while an animation is running.

@@ -13,12 +13,13 @@ Vide is in early development. Right now you can:
 - Connect state to the interface with signals.
 - Arrange content with flexbox and grid layout, and adapt to window width.
 - Handle pointer input, keyboard focus, text editing and shortcuts.
-- Follow the light or dark system theme.
+- Follow the system theme, or choose Dark, Light, OLED, Win 7, Win XP or Pixel.
+- Draw a custom title bar and window border.
 - Test interfaces without opening a window.
 - Draw shapes, gradients, shadows, images and text.
 - Animate properties with tweens, springs and timelines.
 
-Custom window chrome, images and video come next. The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists what is planned. Expect the API to change often before 1.0.
+Images and video come next. The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists what is planned. Expect the API to change often before 1.0.
 
 ## Where to go next
 

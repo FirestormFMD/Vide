@@ -3,7 +3,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use vide_core::{AccessAction, Clipboard, ColorScheme, Cursor, InputEvent, Key, Ui, UiConfig};
+use vide_core::{
+    AccessAction, Clipboard, ColorScheme, Cursor, Decorations, InputEvent, Key, Ui, UiConfig,
+    WindowChrome, WindowCommand, resize_edge,
+};
 use vide_platform::{EventContext, EventHandler, Window, WindowEvent, WindowId};
 use vide_scene::{DisplayList, PhysicalSize, Size};
 use vide_text::TextSystem;
@@ -64,6 +67,11 @@ struct OpenWindow {
     requested: PhysicalSize,
     /// Size and scale `list` was painted for.
     painted: Option<(PhysicalSize, f32)>,
+    decorations: Decorations,
+    resizable: bool,
+    pointer: vide_scene::Point,
+    drag_armed: Option<vide_scene::Point>,
+    last_drag_press: Option<Instant>,
 }
 
 struct Runner {
@@ -164,8 +172,15 @@ impl Runner {
                             .clone()
                             .map(|clip| Rc::new(OsClipboard(clip)) as Rc<dyn Clipboard>),
                         reduced_motion: vide_platform::reduced_motion(),
+                        decorations: options.decorations,
                     };
-                    (None, Some(Ui::new(config, build.0)))
+                    let build = build.0;
+                    (
+                        None,
+                        Some(Ui::new(config, move |cx| {
+                            vide_widgets::chrome_shell(build(cx))
+                        })),
+                    )
                 }
             };
             window.request_redraw();
@@ -180,7 +195,15 @@ impl Runner {
                 redraw_pending: true,
                 background: options.background,
                 painted: None,
+                decorations: options.decorations,
+                resizable: options.config.resizable,
+                pointer: vide_scene::Point::ZERO,
+                drag_armed: None,
+                last_drag_press: None,
             });
+        }
+        for index in 0..self.windows.len() {
+            self.sync_chrome(index);
         }
         Ok(())
     }
@@ -200,6 +223,9 @@ impl Runner {
             if let Some(ui) = &open.ui {
                 open.window
                     .update_accessibility(&crate::access::snapshot(ui.accessibility_tree(), scale));
+                open.window.set_maximize_button(
+                    ui.maximize_button().map(|r| (r.x, r.y, r.width, r.height)),
+                );
             }
         }
         if let (Some(painter), Some(text)) = (&open.painter, &self.text) {
@@ -240,14 +266,23 @@ impl Runner {
                 self.windows[index].requested = size;
                 // Draw now: some platforms hold back redraw events during a
                 // live resize.
+                self.sync_chrome(index);
                 self.draw(index)?;
+            }
+            WindowEvent::Focused(focused) => {
+                if let Some(ui) = &mut self.windows[index].ui {
+                    ui.dispatch(InputEvent::WindowFocus(focused));
+                }
+                self.sync_chrome(index);
+                self.windows[index].window.request_redraw();
             }
             WindowEvent::ScaleFactorChanged(_) => {
                 let open = &mut self.windows[index];
                 open.requested = open.window.inner_size();
                 open.target.resize(open.requested);
                 open.sync_ui();
-                open.window.request_redraw();
+                self.sync_chrome(index);
+                self.windows[index].window.request_redraw();
             }
             WindowEvent::Occluded(false) => self.windows[index].window.request_redraw(),
             WindowEvent::RedrawRequested => self.draw(index)?,
@@ -274,6 +309,10 @@ impl Runner {
                 self.windows[index].window.request_redraw();
             }
             other => {
+                if self.handle_chrome_pointer(index, &other) {
+                    self.apply_window_command(index, cx)?;
+                    return Ok(());
+                }
                 if let (Some(event), Some(ui)) =
                     (input::translate(other), &mut self.windows[index].ui)
                 {
@@ -281,6 +320,7 @@ impl Runner {
                     ui.dispatch(event);
                     sync_ime(&mut self.windows[index]);
                 }
+                self.apply_window_command(index, cx)?;
             }
         }
         Ok(())
@@ -301,6 +341,143 @@ impl Runner {
             open.schedule();
         }
         next.and_then(|d| self.epoch.checked_add(d))
+    }
+
+    fn sync_chrome(&mut self, index: usize) {
+        let open = &mut self.windows[index];
+        let Some(ui) = open.ui.as_mut() else { return };
+        let insets = open.window.safe_insets();
+        let maximized = open.window.is_maximized();
+        let fullscreen = open.window.is_fullscreen();
+        let client_shadow = matches!(
+            open.decorations,
+            Decorations::Integrated | Decorations::Custom
+        ) && cfg!(all(unix, not(target_os = "macos")))
+            && open.target.transparent()
+            && !maximized
+            && !fullscreen;
+        ui.set_chrome(WindowChrome {
+            decorations: open.decorations,
+            focused: open.window.has_focus(),
+            maximized,
+            fullscreen,
+            safe_insets: vide_core::Insets {
+                top: insets.top,
+                right: insets.right,
+                bottom: insets.bottom,
+                left: insets.left,
+            },
+            shadow_margin: if client_shadow { 8.0 } else { 0.0 },
+        });
+    }
+
+    fn handle_chrome_pointer(&mut self, index: usize, event: &WindowEvent) -> bool {
+        let open = &mut self.windows[index];
+        if matches!(open.decorations, Decorations::Native) {
+            return false;
+        }
+        match event {
+            WindowEvent::PointerMoved { x, y } => {
+                open.pointer = vide_scene::Point::new(*x, *y);
+                if let Some(start) = open.drag_armed {
+                    let dx = open.pointer.x - start.x;
+                    let dy = open.pointer.y - start.y;
+                    if dx * dx + dy * dy >= 16.0 {
+                        open.drag_armed = None;
+                        open.window.drag();
+                        return true;
+                    }
+                }
+                false
+            }
+            WindowEvent::PointerButton {
+                button: vide_platform::MouseButtonKind::Left,
+                pressed: true,
+            } => {
+                let Some(ui) = open.ui.as_ref() else {
+                    return false;
+                };
+                let size = ui.size();
+                let maximized = open.window.is_maximized() || open.window.is_fullscreen();
+                if open.resizable
+                    && let Some(edge) = resize_edge(size, open.pointer, maximized)
+                {
+                    open.drag_armed = None;
+                    open.window.drag_resize(platform_edge(edge));
+                    return true;
+                }
+                if ui.wants_drag(open.pointer) {
+                    let now = Instant::now();
+                    let double = open
+                        .last_drag_press
+                        .is_some_and(|prev| now.duration_since(prev) <= Duration::from_millis(400));
+                    open.last_drag_press = Some(now);
+                    if double {
+                        open.drag_armed = None;
+                        open.window.set_maximized(!open.window.is_maximized());
+                    } else {
+                        open.drag_armed = Some(open.pointer);
+                    }
+                    return true;
+                }
+                false
+            }
+            WindowEvent::PointerButton {
+                button: vide_platform::MouseButtonKind::Left,
+                pressed: false,
+            } => {
+                open.drag_armed = None;
+                false
+            }
+            WindowEvent::PointerButton {
+                button: vide_platform::MouseButtonKind::Right,
+                pressed: true,
+            } => {
+                let Some(ui) = open.ui.as_ref() else {
+                    return false;
+                };
+                if ui.wants_drag(open.pointer) {
+                    open.window.show_window_menu(open.pointer.x, open.pointer.y);
+                    return true;
+                }
+                false
+            }
+            _ => false,
+        }
+    }
+
+    fn apply_window_command(&mut self, index: usize, cx: &EventContext<'_>) -> Result<()> {
+        let command = self.windows[index]
+            .ui
+            .as_mut()
+            .and_then(Ui::take_window_command);
+        let Some(command) = command else {
+            return Ok(());
+        };
+        match command {
+            WindowCommand::Drag => self.windows[index].window.drag(),
+            WindowCommand::Resize(edge) => {
+                self.windows[index].window.drag_resize(platform_edge(edge))
+            }
+            WindowCommand::Minimize => self.windows[index].window.set_minimized(true),
+            WindowCommand::ToggleMaximize => {
+                let maximized = self.windows[index].window.is_maximized();
+                self.windows[index].window.set_maximized(!maximized);
+            }
+            WindowCommand::Close => {
+                let id = self.windows[index].window.id();
+                self.handle(cx, id, WindowEvent::CloseRequested)?;
+                return Ok(());
+            }
+            WindowCommand::ShowMenu(x, y) => {
+                self.windows[index]
+                    .window
+                    .show_window_menu(x as f32, y as f32);
+            }
+        }
+        self.sync_chrome(index);
+        self.windows[index].window.request_redraw();
+        Ok(())
     }
 
     fn fail(&mut self, cx: &EventContext<'_>, error: Error) {
@@ -413,6 +590,19 @@ impl Clipboard for OsClipboard {
 
     fn set_text(&self, text: &str) {
         self.0.set_text(text);
+    }
+}
+
+fn platform_edge(edge: vide_core::ResizeEdge) -> vide_platform::ResizeEdge {
+    match edge {
+        vide_core::ResizeEdge::North => vide_platform::ResizeEdge::North,
+        vide_core::ResizeEdge::South => vide_platform::ResizeEdge::South,
+        vide_core::ResizeEdge::West => vide_platform::ResizeEdge::West,
+        vide_core::ResizeEdge::East => vide_platform::ResizeEdge::East,
+        vide_core::ResizeEdge::NorthWest => vide_platform::ResizeEdge::NorthWest,
+        vide_core::ResizeEdge::NorthEast => vide_platform::ResizeEdge::NorthEast,
+        vide_core::ResizeEdge::SouthWest => vide_platform::ResizeEdge::SouthWest,
+        vide_core::ResizeEdge::SouthEast => vide_platform::ResizeEdge::SouthEast,
     }
 }
 

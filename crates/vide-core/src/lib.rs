@@ -28,6 +28,7 @@
 #![forbid(unsafe_code)]
 
 mod animation;
+mod chrome;
 mod clipboard;
 mod cx;
 mod dispatch;
@@ -46,6 +47,10 @@ mod ui;
 mod widget;
 
 pub use animation::{AnimationHandle, Timeline, Transition};
+pub use chrome::{
+    ChromeCapabilities, Decorations, RESIZE_BORDER, ResizeEdge, WindowChrome, WindowCommand,
+    WindowControl, resize_edge,
+};
 pub use clipboard::{Clipboard, MemoryClipboard};
 pub use cx::Cx;
 pub use element::{

@@ -42,7 +42,7 @@ fn menu_panel(items: Vec<MenuItem>, close: Rc<dyn Fn()>) -> AnyElement {
         .gap(2)
         .min_width(160)
         .background(move || Cx::current().theme().colors.surface)
-        .radius(8)
+        .radius(move || Cx::current().theme().radii.md)
         .border(1.0, move || Cx::current().theme().colors.line)
         .role(Role::Menu)
         .children(items.into_iter().enumerate().map(move |(i, item)| {
@@ -50,7 +50,7 @@ fn menu_panel(items: Vec<MenuItem>, close: Rc<dyn Fn()>) -> AnyElement {
             let close = close.clone();
             let item = row()
                 .padding(vide_core::Insets::xy(10.0, 6.0))
-                .radius(6)
+                .radius(move || Cx::current().theme().radii.sm)
                 .hover_background(move || Cx::current().theme().colors.raised_hover)
                 .focusable(true)
                 .role(Role::MenuItem)
@@ -237,7 +237,7 @@ pub fn tooltip(child: impl IntoElement, tip: impl Into<String>) -> AnyElement {
                             .absolute(pos)
                             .padding(6)
                             .background(move || Cx::current().theme().colors.raised)
-                            .radius(6)
+                            .radius(move || Cx::current().theme().radii.sm)
                             .role(Role::Tooltip),
                     )
                 });
@@ -324,7 +324,7 @@ pub fn dialog<E: IntoElement + 'static>(
                                         .padding(20)
                                         .gap(12)
                                         .background(move || Cx::current().theme().colors.surface)
-                                        .radius(12)
+                                        .radius(move || Cx::current().theme().radii.lg)
                                         .on_click(|_| {})
                                         .on_event(|cx, _| cx.stop_propagation())
                                         .child(text(title.clone()).bold().font_size(18))

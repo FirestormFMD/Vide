@@ -94,14 +94,18 @@ impl Widget for CheckBox {
         } else {
             colors.raised
         };
-        cx.quad(Quad::new(box_rect, fill).radius(4.0).border(
-            1.0,
-            if self.checked {
-                colors.accent
-            } else {
-                colors.line
-            },
-        ));
+        cx.quad(
+            Quad::new(box_rect, fill)
+                .radius(crate::control_radius(cx.style().theme, 4.0))
+                .border(
+                    1.0,
+                    if self.checked {
+                        colors.accent
+                    } else {
+                        colors.line
+                    },
+                ),
+        );
         if self.checked {
             cx.quad(
                 Quad::new(
@@ -209,16 +213,23 @@ impl Widget for Radio {
         let b = cx.content();
         let box_rect = Rect::new(b.x, b.y + (b.height - 18.0) / 2.0, 18.0, 18.0);
         let colors = cx.style().theme.colors;
-        cx.quad(Quad::new(box_rect, colors.raised).radius(9.0).border(
-            1.0,
-            if self.selected {
-                colors.accent
-            } else {
-                colors.line
-            },
-        ));
+        cx.quad(
+            Quad::new(box_rect, colors.raised)
+                .radius(crate::control_radius(cx.style().theme, 9.0))
+                .border(
+                    1.0,
+                    if self.selected {
+                        colors.accent
+                    } else {
+                        colors.line
+                    },
+                ),
+        );
         if self.selected {
-            cx.quad(Quad::new(box_rect.inset(5.0), colors.accent).radius(4.0));
+            cx.quad(
+                Quad::new(box_rect.inset(5.0), colors.accent)
+                    .radius(crate::control_radius(cx.style().theme, 4.0)),
+            );
         }
         paint_label(&self.label, cx, 18.0);
     }
@@ -337,13 +348,19 @@ impl Widget for Switch {
         let b = cx.content();
         let track = Rect::new(b.x, b.y + (b.height - 20.0) / 2.0, 36.0, 20.0);
         let colors = cx.style().theme.colors;
-        cx.quad(Quad::new(track, if self.on { colors.accent } else { colors.track }).radius(10.0));
+        cx.quad(
+            Quad::new(track, if self.on { colors.accent } else { colors.track })
+                .radius(crate::control_radius(cx.style().theme, 10.0)),
+        );
         let x = if self.on {
             track.right() - 18.0
         } else {
             track.x + 2.0
         };
-        cx.quad(Quad::new(Rect::new(x, track.y + 2.0, 16.0, 16.0), colors.surface).radius(8.0));
+        cx.quad(
+            Quad::new(Rect::new(x, track.y + 2.0, 16.0, 16.0), colors.surface)
+                .radius(crate::control_radius(cx.style().theme, 8.0)),
+        );
         paint_label(&self.label, cx, 36.0);
     }
 
@@ -489,17 +506,23 @@ impl Widget for Slider {
         let b = cx.content();
         let colors = cx.style().theme.colors;
         let mid = b.y + b.height / 2.0;
-        cx.quad(Quad::new(Rect::new(b.x, mid - 2.0, b.width, 4.0), colors.track).radius(2.0));
+        cx.quad(
+            Quad::new(Rect::new(b.x, mid - 2.0, b.width, 4.0), colors.track)
+                .radius(crate::control_radius(cx.style().theme, 2.0)),
+        );
         let t = if self.max > self.min {
             ((self.value - self.min) / (self.max - self.min)).clamp(0.0, 1.0)
         } else {
             0.0
         };
-        cx.quad(Quad::new(Rect::new(b.x, mid - 2.0, b.width * t, 4.0), colors.accent).radius(2.0));
+        cx.quad(
+            Quad::new(Rect::new(b.x, mid - 2.0, b.width * t, 4.0), colors.accent)
+                .radius(crate::control_radius(cx.style().theme, 2.0)),
+        );
         let x = b.x + b.width * t;
         cx.quad(
             Quad::new(Rect::new(x - 7.0, mid - 7.0, 14.0, 14.0), colors.surface)
-                .radius(7.0)
+                .radius(crate::control_radius(cx.style().theme, 7.0))
                 .border(2.0, colors.accent),
         );
     }
@@ -549,7 +572,7 @@ impl Widget for Progress {
     }
 
     fn style(&self, _: WidgetState, style: &mut Style) {
-        style.corners = vide_scene::Corners::all(4.0);
+        style.corners = vide_scene::Corners::all(crate::control_radius(style.theme, 4.0));
         style.background = style.theme.colors.track.into();
     }
 
@@ -560,7 +583,7 @@ impl Widget for Progress {
                 Rect::new(b.x, b.y, b.width * self.value, b.height),
                 cx.style().theme.colors.accent,
             )
-            .radius(4.0),
+            .radius(crate::control_radius(cx.style().theme, 4.0)),
         );
     }
 

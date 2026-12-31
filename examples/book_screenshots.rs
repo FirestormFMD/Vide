@@ -19,6 +19,9 @@ mod text;
 #[path = "animation.rs"]
 mod animation;
 #[allow(dead_code)]
+#[path = "chrome.rs"]
+mod chrome;
+#[allow(dead_code)]
 #[path = "counter.rs"]
 mod counter;
 #[allow(dead_code)]
@@ -33,6 +36,9 @@ mod settings;
 #[allow(dead_code)]
 #[path = "task_list.rs"]
 mod task_list;
+#[allow(dead_code)]
+#[path = "themes.rs"]
+mod themes;
 
 use vide::prelude::*;
 use vide_scene::{DisplayList, PhysicalSize};
@@ -216,6 +222,38 @@ fn animation_example_works() {
 }
 
 #[test]
+fn themes_example_switches_theme() {
+    let mut ui = vide::test::window(&themes::options(), themes::themes);
+    assert!(ui.exists("Themes"));
+    ui.click("OLED");
+    assert_eq!(ui.ui().theme(), vide::Theme::oled());
+    ui.click("Win 7");
+    assert_eq!(ui.ui().theme(), vide::Theme::windows_7());
+    ui.click("Win XP");
+    assert_eq!(ui.ui().theme(), vide::Theme::windows_xp());
+    ui.click("Pixel");
+    assert_eq!(ui.ui().theme(), vide::Theme::pixel());
+    ui.click("Light");
+    assert_eq!(ui.ui().theme(), vide::Theme::light());
+    ui.click("Dark");
+    assert_eq!(ui.ui().theme(), vide::Theme::dark());
+}
+
+#[test]
+fn chrome_example_exposes_window_buttons() {
+    let mut ui = vide::test::window(&chrome::options(), chrome::chrome);
+    assert!(ui.exists("Chrome"));
+    assert!(ui.exists("Minimize"));
+    assert!(ui.exists("Maximize"));
+    assert!(ui.exists("Close"));
+    ui.click("Maximize");
+    assert_eq!(
+        ui.ui().take_window_command(),
+        Some(vide::WindowCommand::ToggleMaximize)
+    );
+}
+
+#[test]
 fn settings_example_adapts_to_width() {
     let mut ui = vide::test::window(&settings::options(), settings::settings);
     assert!(ui.exists("General"));
@@ -259,6 +297,14 @@ fn widget_screenshots_match_examples() {
         (
             "animation",
             vide::test::window(&animation::options(), animation::animation),
+        ),
+        (
+            "themes",
+            vide::test::window(&themes::options(), themes::themes),
+        ),
+        (
+            "chrome",
+            vide::test::window(&chrome::options(), chrome::chrome),
         ),
     ];
     let mut compact = vide::test::window(&settings::options(), settings::settings);

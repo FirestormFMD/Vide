@@ -17,6 +17,7 @@
 - [Styling and themes](themes.md)
 - [Timers and background work](background.md)
 - [Animation](animation.md)
+- [Window chrome](chrome.md)
 
 # Features
 

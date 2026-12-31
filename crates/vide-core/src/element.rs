@@ -95,6 +95,8 @@ pub(crate) struct Desc {
     pub enter: Option<Transition>,
     pub exit: Option<Transition>,
     pub layout_animation: Option<Transition>,
+    pub drag_region: bool,
+    pub window_control: Option<crate::chrome::WindowControl>,
 }
 
 impl Desc {
@@ -116,6 +118,8 @@ impl Desc {
             enter: None,
             exit: None,
             layout_animation: None,
+            drag_region: false,
+            window_control: None,
         }
     }
 }
@@ -467,10 +471,22 @@ impl<W: Widget> Element<W> {
     }
 
     /// Draws a border inside the edges.
-    pub fn border<M>(self, width: f32, color: impl IntoProp<Color, M>) -> Self {
-        let width = nonneg(width);
-        self.push(style_binding(color.into_prop(), STYLE, move |s, v| {
-            s.border = Some((width, v));
+    pub fn border<M1, M2>(
+        self,
+        width: impl IntoProp<f32, M1>,
+        color: impl IntoProp<Color, M2>,
+    ) -> Self {
+        let color = color.into_prop();
+        self.push(style_binding(width.into_prop(), STYLE, move |s, width| {
+            let color = match &s.border {
+                Some((_, color)) => *color,
+                None => Color::TRANSPARENT,
+            };
+            s.border = Some((nonneg(width), color));
+        }))
+        .push(style_binding(color, STYLE, |s, color| {
+            let width = s.border.map_or(0.0, |(width, _)| width);
+            s.border = Some((width, color));
         }))
     }
 
@@ -488,6 +504,23 @@ impl<W: Widget> Element<W> {
                 s.clip = v;
             },
         ))
+    }
+
+    /// Marks this widget as a window drag region.
+    ///
+    /// Clicks on interactive children still reach those children. A press on
+    /// the empty part of the region starts a window move when the window uses
+    /// integrated or custom decorations.
+    pub fn drag_region(mut self) -> Self {
+        self.desc.drag_region = true;
+        self
+    }
+
+    /// Makes this widget a minimize, maximize or close control.
+    pub fn window_control(mut self, control: crate::chrome::WindowControl) -> Self {
+        self.desc.window_control = Some(control);
+        self.desc.clickable = true;
+        self
     }
 
     /// Marks this overlay as modal, so Tab stays inside it.
