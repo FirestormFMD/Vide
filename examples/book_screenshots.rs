@@ -25,6 +25,9 @@ mod custom_widget;
 #[path = "layout.rs"]
 mod layout;
 #[allow(dead_code)]
+#[path = "settings.rs"]
+mod settings;
+#[allow(dead_code)]
 #[path = "task_list.rs"]
 mod task_list;
 
@@ -194,6 +197,21 @@ fn custom_widget_example_works() {
 }
 
 #[test]
+fn settings_example_adapts_to_width() {
+    let mut ui = vide::test::window(&settings::options(), settings::settings);
+    assert!(ui.exists("General"));
+    ui.resize(480.0, 520.0);
+    assert!(ui.exists("Display name"));
+    ui.click("Appearance");
+    assert!(ui.exists("Mute interface sounds"));
+    ui.click("Light");
+    assert_eq!(ui.ui().theme().scheme, vide::ColorScheme::Light);
+    ui.resize(960.0, 520.0);
+    assert!(ui.exists("General"));
+    ui.key(Key::Tab);
+}
+
+#[test]
 fn widget_screenshots_match_examples() {
     let Some(harness) = ScreenshotHarness::new_or_skip() else {
         return;
@@ -215,7 +233,15 @@ fn widget_screenshots_match_examples() {
             "custom_widget",
             vide::test::window(&custom_widget::options(), custom_widget::mixer),
         ),
+        (
+            "settings",
+            vide::test::window(&settings::options(), settings::settings),
+        ),
     ];
+    let mut compact = vide::test::window(&settings::options(), settings::settings);
+    compact.resize(420.0, 520.0);
+    let image = compact.screenshot(&harness).unwrap();
+    assert_matches_reference(&image, book_image("settings_compact"), Tolerance::default());
     for (name, mut ui) in shots {
         let image = ui.screenshot(&harness).unwrap();
         assert_matches_reference(&image, book_image(name), Tolerance::default());

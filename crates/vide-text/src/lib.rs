@@ -22,6 +22,7 @@
 #![forbid(unsafe_code)]
 
 mod atlas;
+mod editor;
 mod raster;
 mod style;
 
@@ -41,6 +42,7 @@ use vide_scene::{
 };
 
 use atlas::Atlas;
+pub use editor::TextEditor;
 use raster::{Face, Rasterizer};
 pub use style::{FontFamily, RichText, TextAlign, TextOptions, TextStyle};
 
@@ -649,6 +651,93 @@ impl TextSystem {
         }
     }
 
+    /// Draws a shaped [`parley::Layout`] produced by a [`TextEditor`].
+    pub(crate) fn draw_layout(
+        &mut self,
+        layout: &parley::Layout<u32>,
+        origin: Point,
+        color: Color,
+        scale: f32,
+        list: &mut DisplayList,
+    ) {
+        let (ox, oy) = (origin.x * scale, origin.y * scale);
+        for line in layout.lines() {
+            for item in line.items() {
+                let PositionedLayoutItem::GlyphRun(run) = item else {
+                    continue;
+                };
+                let shaped = run.run();
+                let synthesis = shaped.synthesis();
+                let face = self.face(Face {
+                    font: shaped.font().clone(),
+                    size: shaped.font_size(),
+                    coords: shaped
+                        .normalized_coords()
+                        .iter()
+                        .map(|c| c.to_bits())
+                        .collect(),
+                    skew: synthesis.skew().unwrap_or(0.0),
+                    embolden: synthesis.embolden(),
+                });
+                let style = run.style();
+                let metrics = shaped.font_metrics();
+                let mut batch: Option<GlyphRun> = None;
+                for g in run.positioned_glyphs() {
+                    let steps = ((ox + g.x) * SUBPIXEL_STEPS).round() as i32;
+                    let per = SUBPIXEL_STEPS as i32;
+                    let (px, step) = (steps.div_euclid(per), steps.rem_euclid(per) as u8);
+                    let py = (oy + g.y).round() as i32;
+                    let Some(cached) = self.glyph(face, g.id, step) else {
+                        continue;
+                    };
+                    if batch.as_ref().is_some_and(|b| b.atlas != cached.page) {
+                        list.glyphs(batch.take().expect("checked above"));
+                    }
+                    batch
+                        .get_or_insert_with(|| GlyphRun {
+                            atlas: cached.page.clone(),
+                            color,
+                            glyphs: Vec::new(),
+                        })
+                        .glyphs
+                        .push(GlyphQuad {
+                            x: px.saturating_add(cached.left),
+                            y: py.saturating_add(cached.top),
+                            source: cached.source,
+                        });
+                }
+                if let Some(batch) = batch {
+                    list.glyphs(batch);
+                }
+                if style.underline.is_some() {
+                    let y = (oy + run.baseline() - metrics.underline_offset).round();
+                    list.fill_rect(
+                        Rect::new(
+                            (ox + run.offset()) / scale,
+                            y / scale,
+                            run.advance() / scale,
+                            metrics.underline_size.max(1.0) / scale,
+                        ),
+                        color,
+                    );
+                }
+            }
+        }
+    }
+
+    pub(crate) fn refresh_editor(&mut self, editor: &mut parley::editing::PlainEditor<u32>) {
+        editor.refresh_layout(&mut self.fonts, &mut self.layouts);
+    }
+
+    pub(crate) fn with_editor<R>(
+        &mut self,
+        editor: &mut parley::editing::PlainEditor<u32>,
+        f: impl FnOnce(&mut parley::editing::PlainEditorDriver<'_, u32>) -> R,
+    ) -> R {
+        let mut driver = editor.driver(&mut self.fonts, &mut self.layouts);
+        f(&mut driver)
+    }
+
     /// Returns the number of glyphs held in the cache.
     pub fn cached_glyphs(&self) -> usize {
         self.glyphs.len()
@@ -683,7 +772,11 @@ fn max_advance(options: &TextOptions, scale: f32) -> Option<f32> {
         .map(|w| (w * scale).clamp(0.0, 1.0e7))
 }
 
-fn properties(style: &TextStyle, index: u32, scale: f32) -> Vec<StyleProperty<'static, u32>> {
+pub(crate) fn properties(
+    style: &TextStyle,
+    index: u32,
+    scale: f32,
+) -> Vec<StyleProperty<'static, u32>> {
     let mut families = Vec::with_capacity(3);
     match &style.family {
         FontFamily::Default => {}

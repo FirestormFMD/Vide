@@ -27,40 +27,47 @@
 
 #![forbid(unsafe_code)]
 
+mod clipboard;
 mod cx;
 mod dispatch;
 mod element;
 mod event;
 mod handle;
 mod layout;
+mod overlay;
 mod prop;
 mod reactive;
 mod style;
 mod tasks;
+mod theme;
 mod tree;
 mod ui;
 mod widget;
 
+pub use clipboard::{Clipboard, MemoryClipboard};
 pub use cx::Cx;
 pub use element::{
     AnyElement, Element, IntoElement, Invalidate, Show, column, component, empty, for_each, grid,
     row, show, spacer, stack,
 };
 pub use event::{
-    ClickEvent, Event, InputEvent, Key, KeyEvent, Modifiers, ParseShortcutError, Phase,
-    PointerButton, PointerEvent, Shortcut, ShortcutConvention, WheelEvent,
+    ClickEvent, Event, ImeEvent, InputEvent, Key, KeyEvent, Modifiers, ParseShortcutError, Phase,
+    PointerButton, PointerEvent, Shortcut, ShortcutConvention, TextInputEvent, WheelEvent,
 };
 pub use handle::Handle;
+pub use overlay::OverlayId;
 pub use prop::{IntoProp, IntoValue, Prop};
 pub use reactive::{Memo, Signal, untracked};
 pub use style::{
     Align, Cursor, Insets, Justify, Length, Style, Track, WidgetState, palette, percent,
 };
 pub use tasks::TaskHandle;
+pub use theme::{Breakpoint, ColorScheme, Theme, ThemePreference};
 pub use tree::{FrameStats, WidgetId};
-pub use ui::{Ui, UiConfig, WidgetInfo};
+pub use ui::{AccessAction, AccessNode, AccessTree, Ui, UiConfig, WidgetInfo};
 pub use widget::{
-    Accessibility, Available, Container, EventCx, MeasureCx, PaintCx, Role, Widget, custom,
+    Accessibility, Available, Container, EventCx, LayoutCx, MeasureCx, PaintCx, Role, Widget,
+    custom,
 };
 
 /// The types most interfaces need.

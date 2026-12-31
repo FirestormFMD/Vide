@@ -4,6 +4,7 @@ use vide_scene::{Brush, Color, Corners, Point, Shadow};
 use vide_text::FontFamily;
 
 use crate::IntoValue;
+use crate::theme::Theme;
 
 /// Limits a user-supplied number to a sane range.
 pub(crate) fn sane(v: f32) -> f32 {
@@ -229,6 +230,8 @@ pub(crate) struct LayoutStyle {
     pub absolute: Option<Point>,
     pub hidden: bool,
     pub fit: bool,
+    /// Clip overflow and allow wheel scrolling.
+    pub scroll: bool,
 }
 
 impl Default for LayoutStyle {
@@ -260,6 +263,7 @@ impl Default for LayoutStyle {
             absolute: None,
             hidden: false,
             fit: false,
+            scroll: false,
         }
     }
 }
@@ -277,6 +281,8 @@ pub struct WidgetState {
     pub focus_visible: bool,
     /// This widget or an ancestor is disabled.
     pub disabled: bool,
+    /// This widget is the selected item in a group, such as a tab or radio.
+    pub selected: bool,
 }
 
 /// The resolved appearance of a widget.
@@ -304,9 +310,14 @@ pub struct Style {
     pub font_weight: u16,
     /// Font family, inherited by descendants.
     pub font_family: FontFamily,
+    /// The active theme. Widgets read tokens from here.
+    pub theme: Theme,
 }
 
-/// Colors used by the built-in widgets until themes arrive.
+/// Colors of the default dark theme.
+///
+/// These constants stay available for examples and custom drawing. Built-in
+/// widgets read the active [`Theme`] so they follow light and dark mode.
 pub mod palette {
     use vide_scene::Color;
 
@@ -342,6 +353,7 @@ impl Default for Style {
             font_size: 14.0,
             font_weight: 400,
             font_family: FontFamily::Default,
+            theme: Theme::dark(),
         }
     }
 }

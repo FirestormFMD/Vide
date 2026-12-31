@@ -357,6 +357,10 @@ impl<W: Widget> Element<W> {
         row_span: u16 => |l, v| l.row_span = v.clamp(1, 1000);
         /// Hides the widget and removes it from layout while `true`.
         hidden: bool => |l, v| l.hidden = v;
+        /// Clips overflow and scrolls with the wheel or touchpad.
+        scroll: bool => |l, v| {
+            l.scroll = v;
+        };
     }
 
     /// Sets both width and height.
@@ -437,6 +441,39 @@ impl<W: Widget> Element<W> {
                 s.clip = v;
             },
         ))
+    }
+
+    /// Marks this overlay as modal, so Tab stays inside it.
+    pub fn modal(self) -> Self {
+        self.push(binding(Prop::Fixed(true), |tree, id, _| {
+            let mut t = tree.borrow_mut();
+            if let Some(n) = t.nodes.get_mut(id.key) {
+                n.modal = true;
+                t.modal = Some(id.key);
+            }
+        }))
+    }
+
+    /// Lets pointer hits pass through unless a child is hit.
+    pub fn passthrough(self) -> Self {
+        self.push(binding(Prop::Fixed(true), |tree, id, _| {
+            if let Some(n) = tree.borrow_mut().nodes.get_mut(id.key) {
+                n.passthrough = true;
+            }
+        }))
+    }
+
+    /// Marks the widget as the selected item in a group.
+    pub fn selected<M>(self, selected: impl IntoProp<bool, M>) -> Self {
+        self.push(binding(selected.into_prop(), |tree, id, v| {
+            let mut t = tree.borrow_mut();
+            if let Some(n) = t.nodes.get_mut(id.key)
+                && n.state.selected != v
+            {
+                n.state.selected = v;
+                t.mark(id.key, STYLE | PAINT);
+            }
+        }))
     }
 
     /// Enables or disables the widget and its descendants. Disabled widgets

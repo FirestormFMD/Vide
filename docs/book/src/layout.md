@@ -18,7 +18,7 @@ Layout containers decide where each widget goes and how large it is. Vide uses f
 
 ![A sidebar beside a header, a banner and a grid of tiles](images/layout.png)
 
-The root widget fills the window unless you give it a size.
+The root widget fills the window unless you give it a size. For layouts that change with the window width, see [Styling and themes](themes.md).
 
 ## Sizing
 
@@ -63,13 +63,13 @@ Without a size, a widget fits its content. `height` has the same options.
 ## Platform differences and limitations
 
 - Layout is identical on every platform.
-- Scrolling, breakpoints and right-to-left layout are not available yet. `clip()` hides overflow.
+- Right-to-left layout is not available yet. `clip()` hides overflow. Scrolling uses [`scroll_view`](controls.md), and breakpoints are described in [Styling and themes](themes.md).
 
 ## Common mistakes
 
 - **Truncated text pushes siblings out**: add `.grow(1).min_width(0)` to the text.
 - **A button does not stretch**: buttons keep their natural width. Use `.width(Length::Fill)`.
-- **Content is cut off at the bottom**: scrolling is not built yet. Let the content wrap or enlarge the window.
+- **Content is cut off at the bottom**: wrap the overflow in `scroll_view`, or enlarge the window.
 
 ## See also
 

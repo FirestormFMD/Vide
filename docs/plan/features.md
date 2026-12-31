@@ -12,7 +12,7 @@ The framework owns a tree of long-lived widgets. Each widget keeps its identity,
 - **Dynamic children.** `show(condition, ...)` and `for_each(list, key, ...)` add and remove subtrees while preserving the state of surviving items.
 - **Events.** Capture and bubble phases, pointer capture, hover tracking, keyboard focus with Tab navigation, and shortcuts.
 - **Custom widgets.** A `Widget` trait with hooks for measuring, painting, events and accessibility. Built-in widgets use the same trait.
-- **Current scope.** `text`, `rich_text` and `button` exist now. The remaining widgets, themes and overlays follow in milestone 3. See [decision 0005](../decisions/0005-retained-core-api.md).
+- **Current scope.** Milestone 3 adds the core widget set, text editing, themes, overlays, scrolling and AccessKit. Image, video, model and title-bar widgets follow later. See [decision 0006](../decisions/0006-widgets-styling-and-accessibility.md).
 - **Overlays.** A per-window overlay layer hosts menus, popovers, tooltips and dialogs.
 
 ### Initial widget set

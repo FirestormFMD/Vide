@@ -8,6 +8,9 @@ The same Vide code runs on every supported platform. This page lists where behav
 | Vulkan driver | GPU vendor driver | KosmicKrisp | Mesa or vendor driver |
 | Error dialog | Native message box | Native alert | `zenity` or `kdialog`, if installed |
 | Primary shortcut modifier | Ctrl | Cmd | Ctrl |
+| Light and dark theme | Follows the system | Follows the system | Follows the system when the desktop reports it |
+| Clipboard and IME | System clipboard and IME | System clipboard and IME | System clipboard and IME |
+| Screen readers | AccessKit | AccessKit | AccessKit |
 | System fonts | DirectWrite | Core Text | fontconfig, if installed |
 | Pipeline cache | `%LOCALAPPDATA%\<app>\cache` | `~/Library/Caches/<app>` | `~/.cache/<app>` or `$XDG_CACHE_HOME/<app>` |
 

@@ -12,6 +12,8 @@ Vide keeps your widgets alive between frames in a **retained tree**. Each widget
 | `row()`, `column()`, `grid()`, `stack()` | Containers, described in [Layout](layout.md) |
 | `empty()` | Nothing |
 
+The rest of the control set is listed on the [Widgets](controls.md) page.
+
 ```rust,ignore
 {{#include ../../../examples/task_list.rs:text}}
 ```
@@ -25,7 +27,7 @@ Every widget is an `Element` and shares the same methods.
 - **Appearance**: `background`, `hover_background`, `border`, `radius`, `shadow`, `opacity`.
 - **Text**: `color`, `font_size`, `font_weight`, `bold`, `font_family`. Children inherit these from their parents.
 - **Behavior**: `enabled`, `hidden`, `cursor`, `clip`.
-- **Meaning**: `role` and `label` describe a widget for tests and, later, screen readers. `id` names it for tests.
+- **Meaning**: `role` and `label` describe a widget for tests and screen readers. `id` names it for tests.
 
 `text` adds `text_align`, `max_lines`, `truncate`, `italic`, `underline`, `strikethrough` and `line_height`. `button` adds `primary` for the main action and `subtle` for a quieter one.
 
@@ -49,7 +51,7 @@ A handle can change size, colors, visibility and children, move focus with `focu
 
 ## Platform differences and limitations
 
-- Themes are not available yet. The default look is dark.
+- Windows follow the system light or dark theme unless you pin one. See [Styling and themes](themes.md).
 - `opacity` fades each shape separately, so overlapping shapes show through one another.
 - Borders are drawn inside the widget and do not change its size.
 

@@ -215,6 +215,14 @@ impl TestUi {
         self.shortcut(Shortcut::new(key));
     }
 
+    /// Types `text` into the focused widget.
+    pub fn type_text(&mut self, text: &str) {
+        self.send(InputEvent::Text(vide_core::TextInputEvent {
+            text: text.to_owned(),
+            modifiers: Modifiers::NONE,
+        }));
+    }
+
     /// Presses and releases a shortcut.
     pub fn shortcut(&mut self, shortcut: Shortcut) {
         let key = shortcut.key();

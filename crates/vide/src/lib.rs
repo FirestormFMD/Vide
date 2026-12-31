@@ -45,6 +45,7 @@
 
 #![forbid(unsafe_code)]
 
+mod access;
 mod app;
 mod canvas;
 mod error;
@@ -55,12 +56,13 @@ pub use app::{App, WindowOptions};
 pub use canvas::Canvas;
 pub use error::{Error, Result};
 pub use vide_core::{
-    Accessibility, Align, AnyElement, Available, ClickEvent, Container, Cursor, Cx, Element, Event,
-    EventCx, Handle, Insets, IntoElement, IntoProp, IntoValue, Invalidate, Justify, Key, KeyEvent,
-    Length, MeasureCx, Memo, Modifiers, PaintCx, ParseShortcutError, Phase, PointerButton,
-    PointerEvent, Prop, Role, Shortcut, ShortcutConvention, Show, Signal, Style, TaskHandle, Track,
-    WheelEvent, Widget, WidgetId, WidgetState, column, component, empty, for_each, grid, palette,
-    percent, row, show, spacer, stack, untracked,
+    Accessibility, Align, AnyElement, Available, Breakpoint, ClickEvent, ColorScheme, Container,
+    Cursor, Cx, Element, Event, EventCx, Handle, ImeEvent, Insets, IntoElement, IntoProp,
+    IntoValue, Invalidate, Justify, Key, KeyEvent, Length, MeasureCx, Memo, Modifiers, OverlayId,
+    PaintCx, ParseShortcutError, Phase, PointerButton, PointerEvent, Prop, Role, Shortcut,
+    ShortcutConvention, Show, Signal, Style, TaskHandle, TextInputEvent, Theme, ThemePreference,
+    Track, WheelEvent, Widget, WidgetId, WidgetState, column, component, empty, for_each, grid,
+    palette, percent, row, show, spacer, stack, untracked,
 };
 pub use vide_scene::{
     Border, Brush, Color, Corners, Gradient, GradientKind, GradientStop, ImageDraw,
@@ -71,7 +73,12 @@ pub use vide_text::{
     FontFamily, LineInfo, RichText, TextAlign, TextLayout, TextOptions, TextStyle,
 };
 pub use vide_vulkan::PowerPreference;
-pub use vide_widgets::{Button, ButtonExt, Text, TextExt, button, rich_text, text};
+pub use vide_widgets::{
+    Button, ButtonExt, CheckBox, MenuItem, Progress, Radio, ScrollView, Slider, SliderExt, Switch,
+    Tab, Text, TextExt, TextField, TextFieldExt, VirtualList, button, checkbox, context_menu,
+    dialog, dropdown, icon_button, menu, progress, radio, radio_group, rich_text, scroll_view,
+    slider, split_pane, switch, tab, tabs, text, text_area, text_field, tooltip, virtual_list,
+};
 
 /// Everything needed to write a custom widget.
 ///
@@ -144,13 +151,15 @@ pub mod test {
 /// The types most applications need, for `use vide::prelude::*;`.
 pub mod prelude {
     pub use crate::{
-        Align, AnyElement, ButtonExt, Cx, Element, Handle, Insets, IntoElement, Justify, Key,
-        Length, Memo, Role, Shortcut, Signal, TextExt, Track, button, column, component, empty,
-        for_each, grid, palette, percent, rich_text, row, show, spacer, stack, text,
-    };
-    pub use crate::{
-        App, Canvas, Color, Corners, FontFamily, Gradient, ImageDraw, Point, PowerPreference, Quad,
-        Rect, RichText, Shadow, Size, TextAlign, TextOptions, TextStyle, Texture, WindowOptions,
+        Align, AnyElement, App, Breakpoint, ButtonExt, Canvas, Color, ColorScheme, Corners, Cx,
+        Element, FontFamily, Gradient, Handle, ImageDraw, Insets, IntoElement, Justify, Key,
+        Length, Memo, MenuItem, Point, PowerPreference, Quad, Rect, RichText, Role, Shadow,
+        Shortcut, Signal, Size, SliderExt, Tab, TextAlign, TextExt, TextFieldExt, TextOptions,
+        TextStyle, Texture, Theme, ThemePreference, Track, WindowOptions, button, checkbox, column,
+        component, context_menu, dialog, dropdown, empty, for_each, grid, icon_button, menu,
+        palette, percent, progress, radio, radio_group, rich_text, row, scroll_view, show, slider,
+        spacer, split_pane, stack, switch, tab, tabs, text, text_area, text_field, tooltip,
+        virtual_list,
     };
 }
 

@@ -76,6 +76,12 @@ Then run `cargo run --example counter` and `cargo run --example task_list` and c
 - Ctrl+N (Cmd+N on macOS) adds a task.
 - The process uses close to no CPU while idle.
 
+Then run `cargo run --example settings` and confirm that:
+
+- A narrow window shows tabs; a wide window shows a sidebar.
+- Tab moves through fields and controls, and typing edits the focused field.
+- The window follows the system light or dark theme.
+
 ## Documentation
 
 Every change to public behavior updates rustdoc, the relevant page in `docs/book`, an example in `examples/` and `CHANGELOG.md`. Rust snippets in the book are included from `examples/` with mdBook anchors. Record design changes in [`docs/decisions/`](docs/decisions/README.md).

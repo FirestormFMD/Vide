@@ -509,3 +509,65 @@ fn nonsense_numbers_are_harmless() {
         assert!(w.bounds.width.is_finite() && w.bounds.height.is_finite());
     }
 }
+
+#[test]
+fn breakpoints_follow_window_width() {
+    use vide_core::Breakpoint;
+    assert_eq!(Breakpoint::from_width(400.0), Breakpoint::Compact);
+    assert_eq!(Breakpoint::from_width(640.0), Breakpoint::Medium);
+    assert_eq!(Breakpoint::from_width(960.0), Breakpoint::Expanded);
+}
+
+#[test]
+fn wheel_scrolls_overflowing_content() {
+    let mut ui = TestUi::with_size(200.0, 120.0, |_| {
+        column()
+            .scroll(true)
+            .fill()
+            .id("view")
+            .child(column().id("tall").height(400).background(Color::WHITE))
+    });
+    let before = bounds(&mut ui, "tall").y;
+    let view = ui.by_id("view").bounds.center();
+    ui.send(InputEvent::PointerMoved(view));
+    ui.scroll((0.0, 80.0));
+    assert!(bounds(&mut ui, "tall").y < before);
+}
+
+#[test]
+fn overlay_content_sits_above_the_window() {
+    let mut ui = TestUi::new(|cx| {
+        let _ = cx.overlay(|_| column().id("menu").size(80, 40).background(Color::WHITE));
+        column().id("body").fill()
+    });
+    assert!(ui.by_id("menu").bounds.width > 0.0);
+    assert_eq!(
+        ui.widgets().last().unwrap().test_id.as_deref(),
+        Some("menu")
+    );
+}
+
+#[test]
+fn light_theme_can_be_selected() {
+    use vide_core::{Theme, ThemePreference, Ui, UiConfig};
+    let ui = Ui::new(
+        UiConfig {
+            theme: ThemePreference::Light,
+            ..UiConfig::default()
+        },
+        |_| column(),
+    );
+    assert_eq!(ui.theme(), Theme::light());
+}
+
+#[test]
+fn theme_preference_can_change_after_build() {
+    use vide_core::{ColorScheme, Theme, ThemePreference, Ui, UiConfig};
+    let mut ui = Ui::new(UiConfig::default(), |cx| {
+        cx.set_theme_preference(ThemePreference::Light);
+        column().background(move || cx.theme().colors.background)
+    });
+    assert_eq!(ui.theme(), Theme::light());
+    ui.set_theme_preference(ThemePreference::Dark);
+    assert_eq!(ui.theme().scheme, ColorScheme::Dark);
+}

@@ -1,6 +1,6 @@
 use vide_core::{
     Accessibility, Element, Insets, IntoProp, Invalidate, MeasureCx, PaintCx, Role, Style, Widget,
-    WidgetState, palette,
+    WidgetState,
 };
 use vide_scene::{Color, Corners, Size};
 
@@ -73,24 +73,25 @@ impl Widget for Button {
     }
 
     fn style(&self, state: WidgetState, style: &mut Style) {
+        let colors = style.theme.colors;
         let (base, hover, press, fg) = match self.kind {
             Kind::Normal => (
-                palette::RAISED,
-                Color::hex(0x313E48),
-                Color::hex(0x1F2930),
-                palette::TEXT,
+                colors.raised,
+                colors.raised_hover,
+                colors.raised_press,
+                colors.text,
             ),
             Kind::Primary => (
-                palette::ACCENT,
-                Color::hex(0x3AD8CD),
-                Color::hex(0x14A89E),
-                palette::ON_ACCENT,
+                colors.accent,
+                colors.accent_hover,
+                colors.accent_press,
+                colors.on_accent,
             ),
             Kind::Subtle => (
                 Color::TRANSPARENT,
-                Color::rgba(255, 255, 255, 20),
-                Color::rgba(255, 255, 255, 12),
-                palette::TEXT,
+                colors.raised.with_alpha(0.7),
+                colors.raised_press,
+                colors.text,
             ),
         };
         let mut fill = if state.disabled {
@@ -105,15 +106,15 @@ impl Widget for Button {
         let mut fg = fg;
         if state.disabled {
             fill = fill.with_alpha(fill.to_f32()[3] * 0.4);
-            fg = palette::MUTED.with_alpha(0.6);
+            fg = colors.muted.with_alpha(0.6);
         }
         style.background = fill.into();
         style.text_color = fg;
         style.font_weight = 550;
-        style.corners = Corners::all(8.0);
+        style.corners = Corners::all(style.theme.radii.md);
         if self.kind == Kind::Normal {
             style.border_width = 1.0;
-            style.border_color = palette::LINE;
+            style.border_color = colors.line;
         }
     }
 

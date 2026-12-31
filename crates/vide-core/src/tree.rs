@@ -10,15 +10,15 @@ use std::time::Duration;
 use slotmap::{SlotMap, new_key_type};
 use vide_scene::{Brush, Color, DrawCommand, Point, Quad, Rect, Size};
 
+use crate::clipboard::{MemoryClipboard, SharedClipboard};
 use crate::cx::Cx;
 use crate::element::{AnyElement, Content, Desc, Handler, downcast};
 use crate::event::{Modifiers, Phase, PointerButton, Shortcut, ShortcutConvention};
 use crate::reactive::{self, OwnedScope, ScopeKey};
-use crate::style::{
-    Cursor, Flow, LayoutStyle, Length, Style, StyleOverrides, WidgetState, palette,
-};
+use crate::style::{Cursor, Flow, LayoutStyle, Length, Style, StyleOverrides, WidgetState};
 use crate::tasks::Tasks;
-use crate::widget::{Accessibility, PaintCx, Role, SharedText, Widget};
+use crate::theme::{ColorScheme, Theme, ThemePreference};
+use crate::widget::{Accessibility, LayoutCx, PaintCx, Role, SharedText, Widget};
 
 new_key_type! {
     pub(crate) struct Key;
@@ -82,6 +82,14 @@ pub(crate) struct Node {
     pub role: Option<Role>,
     pub label: Option<String>,
     pub test_id: Option<String>,
+    /// Scroll offset in logical pixels.
+    pub scroll: Point,
+    /// Size of laid-out children, used to clamp scrolling.
+    pub content_size: Size,
+    /// Hits pass through unless a child is hit.
+    pub passthrough: bool,
+    /// This overlay traps focus while it is mounted.
+    pub modal: bool,
 }
 
 impl Node {
@@ -114,6 +122,10 @@ impl Node {
             role: None,
             label: None,
             test_id: None,
+            scroll: Point::ZERO,
+            content_size: Size::default(),
+            passthrough: false,
+            modal: false,
         }
     }
 }
@@ -157,6 +169,14 @@ pub(crate) struct Tree {
     pub pending_focus: Vec<(Option<Key>, bool)>,
     pub tasks: Tasks,
     pub now: Duration,
+    pub theme: Theme,
+    pub theme_preference: ThemePreference,
+    pub system_scheme: Option<ColorScheme>,
+    pub size_signal: Option<crate::Signal<Size>>,
+    pub theme_signal: Option<crate::Signal<Theme>>,
+    pub overlay: Option<Key>,
+    pub modal: Option<Key>,
+    pub clipboard: SharedClipboard,
 }
 
 impl Tree {
@@ -192,6 +212,14 @@ impl Tree {
             pending_focus: Vec::new(),
             tasks: Tasks::default(),
             now: Duration::ZERO,
+            theme: Theme::dark(),
+            theme_preference: ThemePreference::Dark,
+            system_scheme: None,
+            size_signal: None,
+            theme_signal: None,
+            overlay: None,
+            modal: None,
+            clipboard: Rc::new(MemoryClipboard::new()),
         }));
         TREES.with(|t| t.borrow_mut().insert(id, Rc::downgrade(&tree)));
         tree
@@ -282,6 +310,7 @@ impl Tree {
         self.nodes.get(key).is_some_and(|n| n.focusable)
             && self.is_visible(key)
             && self.is_enabled(key)
+            && self.modal.is_none_or(|m| self.path(key).contains(&m))
     }
 
     /// Visible widgets in tree order, which is also the Tab order.
@@ -315,11 +344,20 @@ impl Tree {
         }
         if let Some(label) = &node.label {
             info.label = label.clone();
-        } else if info.label.is_empty() && info.role == Role::Button {
-            // Name composite buttons after the text inside them.
+        } else if info.label.is_empty()
+            && matches!(
+                info.role,
+                Role::Button | Role::CheckBox | Role::Switch | Role::Radio | Role::Tab
+            )
+        {
+            // Name composite controls after the text inside them.
             let mut parts = Vec::new();
             self.collect_labels(key, &mut parts);
             info.label = parts.join(" ");
+        }
+        info.disabled = node.state.disabled;
+        if node.state.selected {
+            info.selected = Some(true);
         }
         info
     }
@@ -354,13 +392,16 @@ impl Tree {
             return None;
         }
         let inside = node.rect.contains(point);
-        if node.style.clip && !inside {
+        if (node.style.clip || node.layout.scroll) && !inside {
             return None;
         }
         for &c in node.children.iter().rev() {
             if let Some(hit) = self.hit_in(c, point) {
                 return Some(hit);
             }
+        }
+        if node.passthrough {
+            return None;
         }
         (inside && !node.fragment).then_some(key)
     }
@@ -389,12 +430,82 @@ impl Tree {
 
     pub fn update(&mut self) {
         let root = self.root;
-        self.resolve_style(root, &Style::default(), false, false);
+        let inherited = Style {
+            text_color: self.theme.colors.text,
+            theme: self.theme,
+            ..Style::default()
+        };
+        self.resolve_style(root, &inherited, false, false);
         if self.needs_layout {
             self.compute_layout();
             self.needs_layout = false;
         }
+        self.finish_layout(root);
         self.compose(root, Point::ZERO, 1.0);
+    }
+
+    fn finish_layout(&mut self, key: Key) {
+        let children = self.nodes[key].children.clone();
+        for c in children {
+            self.finish_layout(c);
+        }
+        let node = &self.nodes[key];
+        if node.fragment || node.layout.hidden {
+            return;
+        }
+        let rect = {
+            // Bounds are not composed yet; use computed size at origin.
+            let l = node.computed;
+            Rect::new(0.0, 0.0, l.size.width, l.size.height)
+        };
+        let p = node.computed.padding;
+        let content = Rect::new(
+            p.left,
+            p.top,
+            (rect.width - p.left - p.right).max(0.0),
+            (rect.height - p.top - p.bottom).max(0.0),
+        );
+        let mut content_size = Size::new(content.width, content.height);
+        for &c in &self.nodes[key].layout_children {
+            let child = &self.nodes[c];
+            if child.layout.hidden {
+                continue;
+            }
+            let l = &child.computed;
+            content_size.width = content_size.width.max(l.location.x + l.size.width - p.left);
+            content_size.height = content_size
+                .height
+                .max(l.location.y + l.size.height - p.top);
+        }
+        self.nodes[key].content_size = content_size;
+        if self.nodes[key].layout.scroll {
+            let max_x = (content_size.width - content.width).max(0.0);
+            let max_y = (content_size.height - content.height).max(0.0);
+            let scroll = &mut self.nodes[key].scroll;
+            scroll.x = scroll.x.clamp(0.0, max_x);
+            scroll.y = scroll.y.clamp(0.0, max_y);
+        }
+        let mut widget = self.nodes[key].widget.take();
+        if let Some(w) = widget.as_mut() {
+            let node = &mut self.nodes[key];
+            w.after_layout(&mut LayoutCx {
+                bounds: rect,
+                content,
+                content_size,
+                scroll: &mut node.scroll,
+            });
+        }
+        self.nodes[key].widget = widget;
+        if self.nodes[key].layout.scroll {
+            let content_w = content.width;
+            let content_h = content.height;
+            let size = self.nodes[key].content_size;
+            let max_x = (size.width - content_w).max(0.0);
+            let max_y = (size.height - content_h).max(0.0);
+            let scroll = &mut self.nodes[key].scroll;
+            scroll.x = scroll.x.clamp(0.0, max_x);
+            scroll.y = scroll.y.clamp(0.0, max_y);
+        }
     }
 
     fn resolve_style(&mut self, key: Key, inherited: &Style, disabled: bool, force: bool) {
@@ -409,6 +520,7 @@ impl Tree {
                 font_size: inherited.font_size,
                 font_weight: inherited.font_weight,
                 font_family: inherited.font_family.clone(),
+                theme: inherited.theme,
                 ..Style::default()
             };
             let mut relayout = false;
@@ -462,9 +574,15 @@ impl Tree {
             node.opacity = opacity;
         }
         node.dirty &= !(COMPOSE | LAYOUT);
+        let scroll = if self.nodes[key].layout.scroll {
+            self.nodes[key].scroll
+        } else {
+            Point::ZERO
+        };
+        let child_origin = origin.offset(-scroll.x, -scroll.y);
         for i in 0..self.nodes[key].children.len() {
             let c = self.nodes[key].children[i];
-            self.compose(c, origin, opacity);
+            self.compose(c, child_origin, opacity);
         }
     }
 
@@ -532,7 +650,7 @@ impl Tree {
             }
         }
         let node = &self.nodes[key];
-        let clip = node.style.clip;
+        let clip = node.style.clip || node.layout.scroll;
         if clip {
             list.push_clip(node.rect, node.resolved.corners);
         }
@@ -585,13 +703,39 @@ fn paint_widget(
         };
         w.paint(&mut cx);
     }
+    if node.layout.scroll {
+        paint_scrollbars(node, list);
+    }
     if node.state.focus_visible {
         let fitted = style.corners.fit(rect.size());
         list.quad(
             Quad::new(rect.inset(-3.0), Color::TRANSPARENT)
                 .radius(fitted.map(|r| r + 3.0))
-                .border(2.0, palette::FOCUS),
+                .border(2.0, style.theme.colors.focus),
         );
+    }
+}
+
+fn paint_scrollbars(node: &Node, list: &mut vide_scene::DisplayList) {
+    let view = node.rect;
+    let content = node.content_size;
+    let pad = node.computed.padding;
+    let inner_h = (view.height - pad.top - pad.bottom).max(0.0);
+    let inner_w = (view.width - pad.left - pad.right).max(0.0);
+    let color = node.resolved.theme.colors.muted.with_alpha(0.55);
+    if content.height > inner_h + 0.5 && inner_h > 8.0 {
+        let track = inner_h;
+        let thumb_h = (track * inner_h / content.height).clamp(16.0, track);
+        let max = (content.height - inner_h).max(1.0);
+        let y = view.y + pad.top + (track - thumb_h) * (node.scroll.y / max);
+        list.quad(Quad::new(Rect::new(view.right() - 7.0, y, 4.0, thumb_h), color).radius(2.0));
+    }
+    if content.width > inner_w + 0.5 && inner_w > 8.0 {
+        let track = inner_w;
+        let thumb_w = (track * inner_w / content.width).clamp(16.0, track);
+        let max = (content.width - inner_w).max(1.0);
+        let x = view.x + pad.left + (track - thumb_w) * (node.scroll.x / max);
+        list.quad(Quad::new(Rect::new(x, view.bottom() - 7.0, thumb_w, 4.0), color).radius(2.0));
     }
 }
 
@@ -747,6 +891,12 @@ pub(crate) fn remove(tree: &Shared, key: Key) {
         let mut stack = vec![key];
         while let Some(k) = stack.pop() {
             if let Some(node) = t.nodes.remove(k) {
+                if t.modal == Some(k) {
+                    t.modal = None;
+                }
+                if t.overlay == Some(k) {
+                    t.overlay = None;
+                }
                 stack.extend(node.children.iter().copied());
                 dead.push(node);
             }

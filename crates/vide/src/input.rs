@@ -36,6 +36,25 @@ pub(crate) fn translate(event: WindowEvent) -> Option<InputEvent> {
             meta: m.meta,
         }),
         WindowEvent::Focused(f) => InputEvent::WindowFocus(f),
+        WindowEvent::Text(text) => InputEvent::Text(vide_core::TextInputEvent {
+            text,
+            modifiers: vide_core::Modifiers::NONE,
+        }),
+        WindowEvent::ImePreedit { text, cursor } => InputEvent::Ime(vide_core::ImeEvent {
+            preedit: text,
+            cursor,
+            commit: false,
+        }),
+        WindowEvent::ImeCommit(text) => InputEvent::Ime(vide_core::ImeEvent {
+            preedit: text,
+            cursor: None,
+            commit: true,
+        }),
+        WindowEvent::ImeDisabled => InputEvent::Ime(vide_core::ImeEvent {
+            preedit: String::new(),
+            cursor: None,
+            commit: false,
+        }),
         WindowEvent::Key {
             key,
             pressed,
