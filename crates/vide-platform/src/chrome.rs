@@ -239,8 +239,11 @@ mod windows_chrome {
 
     use super::{Window, hwnd};
 
-    static OLD_PROCS: Mutex<Option<HashMap<isize, isize>>> = Mutex::new(None);
-    static MAX_BUTTONS: Mutex<Option<HashMap<isize, (f32, f32, f32, f32)>>> = Mutex::new(None);
+    type WindowProc = isize;
+    type ButtonRect = (f32, f32, f32, f32);
+
+    static OLD_PROCS: Mutex<Option<HashMap<isize, WindowProc>>> = Mutex::new(None);
+    static MAX_BUTTONS: Mutex<Option<HashMap<isize, ButtonRect>>> = Mutex::new(None);
 
     pub(super) fn install(window: &Window) {
         let Some(raw) = hwnd(window) else { return };
