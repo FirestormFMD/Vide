@@ -46,6 +46,8 @@ pub struct UiConfig {
     pub clipboard: Option<SharedClipboard>,
     /// When `true`, animations jump to their end values.
     pub reduced_motion: bool,
+    /// Decoration mode reported to title bars.
+    pub decorations: crate::Decorations,
 }
 
 impl Default for UiConfig {
@@ -62,6 +64,7 @@ impl Default for UiConfig {
             system_scheme: None,
             clipboard: None,
             reduced_motion: false,
+            decorations: crate::Decorations::Native,
         }
     }
 }
@@ -170,19 +173,22 @@ impl Ui {
                 t.clipboard = clipboard;
             }
             t.reduced_motion = config.reduced_motion;
+            t.chrome.decorations = config.decorations;
             let root = t.root;
             (t.wid(root), t.nodes[root].scope.0)
         };
         {
-            let (size_signal, theme_signal) = reactive::in_scope(scope, || {
+            let (size_signal, theme_signal, chrome_signal) = reactive::in_scope(scope, || {
                 (
                     crate::Signal::new(valid_size(config.size)),
                     crate::Signal::new(tree.borrow().theme),
+                    crate::Signal::new(tree.borrow().chrome),
                 )
             });
             let mut t = tree.borrow_mut();
             t.size_signal = Some(size_signal);
             t.theme_signal = Some(theme_signal);
+            t.chrome_signal = Some(chrome_signal);
         }
         crate::overlay::mount_overlay(&tree);
         let _hold = reactive::hold();
@@ -240,7 +246,45 @@ impl Ui {
         let mut t = self.tree.borrow_mut();
         t.update();
         t.paint(&mut self.list);
+        t.refresh_chrome_hits();
         &self.list
+    }
+
+    /// Updates focus, maximized and fullscreen state for title bars.
+    pub fn set_chrome(&mut self, chrome: crate::chrome::WindowChrome) {
+        let signal = {
+            let mut t = self.tree.borrow_mut();
+            if t.chrome == chrome {
+                return;
+            }
+            t.chrome = chrome;
+            t.needs_frame = true;
+            t.invalidate_all();
+            t.chrome_signal
+        };
+        if let Some(signal) = signal {
+            signal.set(chrome);
+        }
+    }
+
+    /// Returns the current chrome state.
+    pub fn chrome(&self) -> crate::chrome::WindowChrome {
+        self.tree.borrow().chrome
+    }
+
+    /// Takes the next window command requested by a title bar or drag region.
+    pub fn take_window_command(&mut self) -> Option<crate::chrome::WindowCommand> {
+        self.tree.borrow_mut().window_command.take()
+    }
+
+    /// Whether a press at `point` should move the window.
+    pub fn wants_drag(&self, point: vide_scene::Point) -> bool {
+        self.tree.borrow().wants_drag(point)
+    }
+
+    /// Maximize button bounds in logical pixels, when a title bar drew one.
+    pub fn maximize_button(&self) -> Option<vide_scene::Rect> {
+        self.tree.borrow().maximize_button
     }
 
     /// Delivers one input event.
@@ -274,6 +318,9 @@ impl Ui {
     /// Updates the system color scheme and reapplies the theme preference.
     pub fn set_system_scheme(&mut self, scheme: Option<ColorScheme>) {
         self.tree.borrow_mut().system_scheme = scheme;
+        if self.tree.borrow().theme_locked {
+            return;
+        }
         let preference = self.tree.borrow().theme_preference;
         apply_theme_preference(&self.tree, preference);
     }
@@ -515,6 +562,7 @@ pub(crate) fn apply_theme_preference(tree: &Shared, preference: ThemePreference)
     let theme = {
         let mut t = tree.borrow_mut();
         t.theme_preference = preference;
+        t.theme_locked = false;
         Theme::resolve(preference, t.system_scheme)
     };
     apply_theme(tree, theme);

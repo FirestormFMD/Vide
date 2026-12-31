@@ -12,7 +12,7 @@ The framework owns a tree of long-lived widgets. Each widget keeps its identity,
 - **Dynamic children.** `show(condition, ...)` and `for_each(list, key, ...)` add and remove subtrees while preserving the state of surviving items.
 - **Events.** Capture and bubble phases, pointer capture, hover tracking, keyboard focus with Tab navigation, and shortcuts.
 - **Custom widgets.** A `Widget` trait with hooks for measuring, painting, events and accessibility. Built-in widgets use the same trait.
-- **Current scope.** Milestone 3 adds the core widget set, text editing, themes, overlays, scrolling and AccessKit. Image, video, model and title-bar widgets follow later. See [decision 0006](../decisions/0006-widgets-styling-and-accessibility.md).
+- **Current scope.** Milestone 5 adds native, integrated and custom window chrome. Image, video and model widgets follow later. See [decision 0008](../decisions/0008-window-chrome-and-themes.md).
 - **Overlays.** A per-window overlay layer hosts menus, popovers, tooltips and dialogs.
 
 ### Initial widget set
@@ -143,7 +143,7 @@ Required behaviors: dragging, double-click to maximize, edge and corner resizing
 ### Styling
 
 - Design tokens for color, spacing, typography, radius, elevation and motion.
-- Default light and dark themes with a restrained look and an accent derived from the Vide logo.
+- Default light and dark themes with a restrained look and an accent derived from the Vide logo, plus OLED, Win 7, Win XP and Pixel.
 - State styles for hover, pressed, focused, disabled and selected.
 - A visible keyboard focus ring and WCAG AA contrast in the default themes.
 - A bundled open-licensed UI font for consistent rendering, with system fonts available.

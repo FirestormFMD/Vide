@@ -59,6 +59,14 @@ path = "settings.rs"
 name = "animation"
 path = "animation.rs"
 
+[[example]]
+name = "themes"
+path = "themes.rs"
+
+[[example]]
+name = "chrome"
+path = "chrome.rs"
+
 [lints]
 workspace = true
 

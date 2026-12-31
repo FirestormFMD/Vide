@@ -212,6 +212,7 @@ pub struct WindowOptions {
     pub(crate) config: WindowConfig,
     pub(crate) background: Color,
     pub(crate) theme: vide_core::ThemePreference,
+    pub(crate) decorations: vide_core::Decorations,
 }
 
 impl WindowOptions {
@@ -224,6 +225,7 @@ impl WindowOptions {
             config: WindowConfig::new(title),
             background: Self::DEFAULT_BACKGROUND,
             theme: vide_core::ThemePreference::System,
+            decorations: vide_core::Decorations::Native,
         }
     }
 
@@ -282,6 +284,22 @@ impl WindowOptions {
     /// Returns the theme preference.
     pub fn theme_preference(&self) -> vide_core::ThemePreference {
         self.theme
+    }
+
+    /// Chooses native, integrated or custom window decorations.
+    pub fn decorations(mut self, decorations: vide_core::Decorations) -> Self {
+        self.decorations = decorations;
+        self.config.decorations = match decorations {
+            vide_core::Decorations::Native => vide_platform::Decorations::Native,
+            vide_core::Decorations::Integrated => vide_platform::Decorations::Integrated,
+            vide_core::Decorations::Custom => vide_platform::Decorations::Custom,
+        };
+        self
+    }
+
+    /// Returns the decoration mode.
+    pub fn decoration_mode(&self) -> vide_core::Decorations {
+        self.decorations
     }
 
     fn validate(&self) -> Result<()> {

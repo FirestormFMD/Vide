@@ -1397,7 +1397,7 @@ fn tick_player(
     let elapsed = now.saturating_sub(player.started);
     let clips_done = player.handles.iter().all(AnimationHandle::is_done);
     let timeline_done = player.timeline.inner.sample(elapsed).finished;
-    if (timeline_done && clips_done) || player.handle.finish_now.get() && clips_done {
+    if (player.handle.finish_now.get() || timeline_done) && clips_done {
         take_complete(&player.handle, completions);
         true
     } else {

@@ -94,6 +94,7 @@ struct Swapchain {
     srgb: bool,
     format: vk::Format,
     images: Vec<SwapImage>,
+    transparent: bool,
 }
 
 /// A swapchain that presents frames to one window.
@@ -304,6 +305,13 @@ impl WindowTarget {
         .ctx("vkGetPhysicalDeviceSurfaceCapabilitiesKHR")
     }
 
+    /// Returns `true` when the swapchain composites with transparency.
+    pub fn transparent(&self) -> bool {
+        self.swapchain
+            .as_ref()
+            .is_some_and(|swapchain| swapchain.transparent)
+    }
+
     /// Some drivers report every frame as suboptimal, so only rebuild when
     /// the size really changed.
     fn extent_changed(&self) -> Result<bool, VulkanError> {
@@ -344,15 +352,10 @@ impl WindowTarget {
         } else {
             caps.current_transform
         };
-        let alpha = [
-            vk::CompositeAlphaFlagsKHR::OPAQUE,
-            vk::CompositeAlphaFlagsKHR::INHERIT,
-            vk::CompositeAlphaFlagsKHR::PRE_MULTIPLIED,
-            vk::CompositeAlphaFlagsKHR::POST_MULTIPLIED,
-        ]
-        .into_iter()
-        .find(|mode| caps.supported_composite_alpha.contains(*mode))
-        .unwrap_or(vk::CompositeAlphaFlagsKHR::OPAQUE);
+        let alpha = composite_alpha(
+            caps.supported_composite_alpha,
+            self.surface.window.is_transparent(),
+        );
 
         self.shared.pipeline(format.format)?;
         self.gpu.wait_idle()?;
@@ -389,6 +392,8 @@ impl WindowTarget {
             srgb,
             format: format.format,
             images: Vec::new(),
+            transparent: alpha != vk::CompositeAlphaFlagsKHR::OPAQUE
+                && alpha != vk::CompositeAlphaFlagsKHR::INHERIT,
         });
         // SAFETY: `handle` was just created.
         let images =
@@ -441,6 +446,31 @@ impl Drop for WindowTarget {
             unsafe { self.gpu.raw.destroy_semaphore(frame.acquired, None) };
         }
     }
+}
+
+fn composite_alpha(
+    supported: vk::CompositeAlphaFlagsKHR,
+    transparent: bool,
+) -> vk::CompositeAlphaFlagsKHR {
+    let order = if transparent {
+        [
+            vk::CompositeAlphaFlagsKHR::PRE_MULTIPLIED,
+            vk::CompositeAlphaFlagsKHR::POST_MULTIPLIED,
+            vk::CompositeAlphaFlagsKHR::INHERIT,
+            vk::CompositeAlphaFlagsKHR::OPAQUE,
+        ]
+    } else {
+        [
+            vk::CompositeAlphaFlagsKHR::OPAQUE,
+            vk::CompositeAlphaFlagsKHR::INHERIT,
+            vk::CompositeAlphaFlagsKHR::PRE_MULTIPLIED,
+            vk::CompositeAlphaFlagsKHR::POST_MULTIPLIED,
+        ]
+    };
+    order
+        .into_iter()
+        .find(|mode| supported.contains(*mode))
+        .unwrap_or(vk::CompositeAlphaFlagsKHR::OPAQUE)
 }
 
 fn choose_extent(caps: &vk::SurfaceCapabilitiesKHR, requested: PhysicalSize) -> PhysicalSize {

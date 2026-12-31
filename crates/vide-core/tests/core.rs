@@ -570,4 +570,25 @@ fn theme_preference_can_change_after_build() {
     assert_eq!(ui.theme(), Theme::light());
     ui.set_theme_preference(ThemePreference::Dark);
     assert_eq!(ui.theme().scheme, ColorScheme::Dark);
+    ui.set_theme_preference(ThemePreference::Pixel);
+    assert_eq!(ui.theme(), Theme::pixel());
+    assert_eq!(ui.theme().radii.md, 0.0);
+}
+
+#[test]
+fn resize_edges_cover_corners_and_ignore_maximized_windows() {
+    use vide_core::{ResizeEdge, resize_edge};
+    use vide_scene::{Point, Size};
+
+    let size = Size::new(200.0, 100.0);
+    assert_eq!(
+        resize_edge(size, Point::new(1.0, 1.0), false),
+        Some(ResizeEdge::NorthWest)
+    );
+    assert_eq!(
+        resize_edge(size, Point::new(199.0, 50.0), false),
+        Some(ResizeEdge::East)
+    );
+    assert_eq!(resize_edge(size, Point::new(100.0, 50.0), false), None);
+    assert_eq!(resize_edge(size, Point::new(1.0, 1.0), true), None);
 }

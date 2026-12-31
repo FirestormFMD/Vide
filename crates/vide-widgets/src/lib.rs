@@ -15,6 +15,7 @@
 #![forbid(unsafe_code)]
 
 mod button;
+mod chrome;
 mod controls;
 mod field;
 mod layout;
@@ -22,6 +23,7 @@ mod popups;
 mod text;
 
 pub use button::{Button, ButtonExt, button};
+pub use chrome::{TitleBar, chrome_shell, title_bar};
 pub use controls::{
     CheckBox, Progress, Radio, Slider, SliderExt, Switch, checkbox, icon_button, progress, radio,
     radio_group, slider, switch,
@@ -30,3 +32,11 @@ pub use field::{TextField, TextFieldExt, text_area, text_field};
 pub use layout::{ScrollView, Tab, VirtualList, scroll_view, split_pane, tab, tabs, virtual_list};
 pub use popups::{MenuItem, context_menu, dialog, dropdown, menu, tooltip};
 pub use text::{Text, TextExt, rich_text, text};
+
+/// Corner radius for a painted control.
+///
+/// The Pixel theme sets every radius to zero, and controls follow that so
+/// the window stays square. Other themes keep the control's usual radius.
+pub(crate) fn control_radius(theme: vide_core::Theme, fallback: f32) -> f32 {
+    if theme.radii.md <= 0.0 { 0.0 } else { fallback }
+}

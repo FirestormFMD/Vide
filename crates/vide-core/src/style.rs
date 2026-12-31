@@ -59,6 +59,8 @@ impl IntoValue<Length> for i32 {
 
 /// A distance for each side of a box, used for padding and margin.
 ///
+/// [`Insets`] is also the safe area a title bar leaves for system buttons.
+///
 /// A plain number applies to every side.
 ///
 /// ```

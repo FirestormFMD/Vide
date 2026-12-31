@@ -50,6 +50,8 @@ Available now:
 - Retained-mode widget tree with reactive state
 - Flexbox and grid layout
 - Tweens, springs, timelines and enter or exit fades
+- Named themes, including OLED, Win 7, Win XP and Pixel
+- Custom title bars and window borders
 - Windows, macOS and Linux support
 - Guides, examples and API documentation
 
@@ -57,8 +59,6 @@ Planned:
 
 - Static 3D model viewing for OBJ files, with perspective and orthographic cameras
 - Images and video playback
-- Custom title bars and window borders
-- Theming and a full widget set
 
 ## License
 

@@ -115,6 +115,10 @@ pub(crate) struct Node {
     pub entered: bool,
     /// Whether this widget is fading out before removal.
     pub exiting: bool,
+    /// Dragging this widget moves the window.
+    pub drag_region: bool,
+    /// Activating this widget runs a window control.
+    pub window_control: Option<crate::chrome::WindowControl>,
 }
 
 impl Node {
@@ -163,6 +167,8 @@ impl Node {
             style_ready: false,
             entered: true,
             exiting: false,
+            drag_region: false,
+            window_control: None,
         }
     }
 }
@@ -208,6 +214,8 @@ pub(crate) struct Tree {
     pub now: Duration,
     pub theme: Theme,
     pub theme_preference: ThemePreference,
+    /// When `true`, [`crate::Cx::set_theme`] pinned a theme until the preference changes.
+    pub theme_locked: bool,
     pub system_scheme: Option<ColorScheme>,
     pub size_signal: Option<crate::Signal<Size>>,
     pub theme_signal: Option<crate::Signal<Theme>>,
@@ -217,6 +225,10 @@ pub(crate) struct Tree {
     pub animations: Animations,
     pub reduced_motion: bool,
     pub pending_shows: Vec<PendingShow>,
+    pub chrome: crate::chrome::WindowChrome,
+    pub chrome_signal: Option<crate::Signal<crate::chrome::WindowChrome>>,
+    pub window_command: Option<crate::chrome::WindowCommand>,
+    pub maximize_button: Option<Rect>,
 }
 
 impl Tree {
@@ -254,6 +266,7 @@ impl Tree {
             now: Duration::ZERO,
             theme: Theme::dark(),
             theme_preference: ThemePreference::Dark,
+            theme_locked: false,
             system_scheme: None,
             size_signal: None,
             theme_signal: None,
@@ -263,6 +276,10 @@ impl Tree {
             animations: Animations::default(),
             reduced_motion: false,
             pending_shows: Vec::new(),
+            chrome: crate::chrome::WindowChrome::default(),
+            chrome_signal: None,
+            window_command: None,
+            maximize_button: None,
         }));
         TREES.with(|t| t.borrow_mut().insert(id, Rc::downgrade(&tree)));
         tree
@@ -424,6 +441,39 @@ impl Tree {
                 out.push(label);
             }
         }
+    }
+
+    /// Whether a press at `point` should start a window drag.
+    ///
+    /// Interactive children, including window buttons, win over the drag region.
+    pub fn wants_drag(&self, point: Point) -> bool {
+        let Some(hit) = self.hit(point) else {
+            return false;
+        };
+        let mut key = Some(hit);
+        while let Some(k) = key {
+            let Some(node) = self.nodes.get(k) else {
+                return false;
+            };
+            if node.window_control.is_some() || node.clickable || node.focusable {
+                return false;
+            }
+            if node.drag_region {
+                return true;
+            }
+            key = node.parent;
+        }
+        false
+    }
+
+    /// Records the maximize button bounds for platform hit testing.
+    pub fn refresh_chrome_hits(&mut self) {
+        self.maximize_button = self.nodes.iter().find_map(|(_, node)| {
+            (node.window_control == Some(crate::chrome::WindowControl::Maximize)
+                && !node.exiting
+                && !node.layout.hidden)
+                .then_some(node.rect)
+        });
     }
 
     /// The deepest widget under `point`.
@@ -860,6 +910,8 @@ fn mount_with(
         enter,
         exit,
         layout_animation,
+        drag_region,
+        window_control,
     } = *element.0;
 
     let mut mount_fn = None;
@@ -883,11 +935,14 @@ fn mount_with(
         node.enter = enter;
         node.exit = exit;
         node.layout_animation = layout_animation;
+        node.drag_region = drag_region;
+        node.window_control = window_control;
         match content {
             Content::Widget(w) => {
                 node.layout.fit = !w.stretches();
-                node.clickable = clickable || w.clickable();
-                node.focusable = focusable.unwrap_or(clickable || w.focusable());
+                node.clickable = clickable || w.clickable() || window_control.is_some();
+                node.focusable =
+                    focusable.unwrap_or(clickable || w.focusable() || window_control.is_some());
                 node.widget = Some(w);
             }
             Content::Fragment(m) => {
