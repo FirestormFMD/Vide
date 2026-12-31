@@ -7,7 +7,7 @@ Each milestone ends with something that runs on Windows, macOS and Linux, plus i
 | # | Milestone | Status |
 | --- | --- | --- |
 | 0 | Foundations | Implemented; awaiting verification on real macOS and Windows hardware |
-| 1 | 2D renderer and text | Not started |
+| 1 | 2D renderer and text | Implemented; awaiting verification on real macOS and Windows hardware |
 | 2 | Retained core | Not started |
 | 3 | Widgets, styling and responsive layout | Not started |
 | 4 | Animation | Not started |

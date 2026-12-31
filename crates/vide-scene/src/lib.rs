@@ -1,48 +1,301 @@
 //! Backend-neutral description of what Vide draws.
 //!
 //! This crate holds the types shared between the UI core and the renderer:
-//! [`Color`], [`PhysicalSize`] and [`DisplayList`]. It knows nothing about
-//! Vulkan or windows.
+//! [`Color`], geometry such as [`Rect`], [`Brush`]es, [`Texture`]s and the
+//! [`DisplayList`] that ties them together. It knows nothing about Vulkan or
+//! windows.
 //!
 //! ```
-//! use vide_scene::{Color, DisplayList, PhysicalSize};
+//! use vide_scene::{Color, DisplayList, Quad, Rect, Shadow};
 //!
-//! let list = DisplayList::new(Color::hex(0x00EACA));
-//! let size = PhysicalSize::new(640, 480);
-//! assert_eq!(list.background(), Color::rgb(0, 234, 202));
-//! assert!(!size.is_empty());
+//! let mut list = DisplayList::new(Color::hex(0x12181C));
+//! let card = Rect::new(24.0, 24.0, 240.0, 120.0);
+//! list.shadow(Shadow::new(card, Color::BLACK.with_alpha(0.4)).radius(12.0));
+//! list.quad(Quad::new(card, Color::hex(0x1E272D)).radius(12.0));
+//! assert_eq!(list.commands().len(), 2);
 //! ```
 
 #![forbid(unsafe_code)]
 
+mod brush;
 mod color;
 mod geometry;
+mod texture;
 
+pub use brush::{Brush, Gradient, GradientKind, GradientStop, MAX_GRADIENT_STOPS};
 pub use color::{Color, ParseColorError};
-pub use geometry::PhysicalSize;
+pub use geometry::{Corners, PhysicalSize, PixelRect, Point, Rect, Size};
+pub use texture::{
+    MAX_TEXTURE_SIZE, Texture, TextureError, TextureFormat, TextureUpdate, WeakTexture,
+};
+
+/// A line drawn just inside the edge of a [`Quad`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Border {
+    /// Thickness in logical pixels.
+    pub width: f32,
+    /// Color of the line.
+    pub color: Color,
+}
+
+/// A filled rectangle with optional rounded corners and border.
+///
+/// ```
+/// use vide_scene::{Color, Quad, Rect};
+///
+/// let button = Quad::new(Rect::new(0.0, 0.0, 120.0, 36.0), Color::hex(0x00B8B0))
+///     .radius(8.0)
+///     .border(1.0, Color::WHITE.with_alpha(0.2));
+/// assert_eq!(button.corners.top_left, 8.0);
+/// ```
+#[derive(Clone, Debug, PartialEq)]
+pub struct Quad {
+    /// Outer bounds, including the border.
+    pub rect: Rect,
+    /// Corner radii.
+    pub corners: Corners,
+    /// Fill, which extends under the border.
+    pub fill: Brush,
+    /// Optional border inside the bounds.
+    pub border: Option<Border>,
+}
+
+impl Quad {
+    /// Creates a square-cornered rectangle without a border.
+    pub fn new(rect: Rect, fill: impl Into<Brush>) -> Self {
+        Self {
+            rect,
+            corners: Corners::ZERO,
+            fill: fill.into(),
+            border: None,
+        }
+    }
+
+    /// Rounds the corners.
+    pub fn radius(mut self, corners: impl Into<Corners>) -> Self {
+        self.corners = corners.into();
+        self
+    }
+
+    /// Adds a border of `width` logical pixels inside the bounds.
+    pub fn border(mut self, width: f32, color: Color) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
+}
+
+/// A soft drop shadow cast by a rounded rectangle.
+///
+/// Draw the shadow before the shape that casts it. The area under `rect`
+/// itself is left clear, so a translucent shape does not show its own shadow.
+///
+/// ```
+/// use vide_scene::{Color, Rect, Shadow};
+///
+/// let shadow = Shadow::new(Rect::new(0.0, 0.0, 100.0, 60.0), Color::BLACK.with_alpha(0.3))
+///     .radius(10.0)
+///     .offset(0.0, 6.0)
+///     .blur(16.0);
+/// assert_eq!(shadow.blur, 16.0);
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shadow {
+    /// Bounds of the shape casting the shadow.
+    pub rect: Rect,
+    /// Corner radii of the casting shape.
+    pub corners: Corners,
+    /// Shadow color.
+    pub color: Color,
+    /// How far the shadow is shifted from the shape.
+    pub offset: Point,
+    /// Blur radius in logical pixels, as in CSS `box-shadow`.
+    pub blur: f32,
+    /// How far the shadow grows beyond the shape on every side.
+    pub spread: f32,
+}
+
+impl Shadow {
+    /// Creates a shadow shifted 4 pixels down with a 12 pixel blur.
+    pub fn new(rect: Rect, color: Color) -> Self {
+        Self {
+            rect,
+            corners: Corners::ZERO,
+            color,
+            offset: Point::new(0.0, 4.0),
+            blur: 12.0,
+            spread: 0.0,
+        }
+    }
+
+    /// Sets the corner radii of the casting shape.
+    pub fn radius(mut self, corners: impl Into<Corners>) -> Self {
+        self.corners = corners.into();
+        self
+    }
+
+    /// Sets how far the shadow is shifted.
+    pub fn offset(mut self, x: f32, y: f32) -> Self {
+        self.offset = Point::new(x, y);
+        self
+    }
+
+    /// Sets the blur radius. Zero gives a hard edge.
+    pub fn blur(mut self, blur: f32) -> Self {
+        self.blur = blur;
+        self
+    }
+
+    /// Grows the shadow on every side. Negative values shrink it.
+    pub fn spread(mut self, spread: f32) -> Self {
+        self.spread = spread;
+        self
+    }
+}
+
+/// A [`Texture`] drawn into a rectangle.
+///
+/// ```
+/// use vide_scene::{ImageDraw, PhysicalSize, Rect, Texture};
+///
+/// let texture = Texture::from_rgba8(PhysicalSize::new(1, 1), &[255; 4]).unwrap();
+/// let image = ImageDraw::new(&texture, Rect::new(0.0, 0.0, 64.0, 64.0))
+///     .radius(32.0)
+///     .opacity(0.8);
+/// assert_eq!(image.opacity, 0.8);
+/// ```
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImageDraw {
+    /// The pixels to draw.
+    pub texture: Texture,
+    /// Where to draw them. The image is stretched to fill this rectangle.
+    pub rect: Rect,
+    /// The part of the texture to draw.
+    pub source: PixelRect,
+    /// Corner radii.
+    pub corners: Corners,
+    /// Opacity from `0.0` to `1.0`.
+    pub opacity: f32,
+}
+
+impl ImageDraw {
+    /// Draws the whole texture into `rect`.
+    pub fn new(texture: &Texture, rect: Rect) -> Self {
+        Self {
+            texture: texture.clone(),
+            rect,
+            source: texture.bounds(),
+            corners: Corners::ZERO,
+            opacity: 1.0,
+        }
+    }
+
+    /// Draws only part of the texture.
+    pub fn source(mut self, source: PixelRect) -> Self {
+        self.source = source;
+        self
+    }
+
+    /// Rounds the corners.
+    pub fn radius(mut self, corners: impl Into<Corners>) -> Self {
+        self.corners = corners.into();
+        self
+    }
+
+    /// Sets the opacity.
+    pub fn opacity(mut self, opacity: f32) -> Self {
+        self.opacity = opacity;
+        self
+    }
+}
+
+/// One glyph copied texel for pixel out of an atlas.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GlyphQuad {
+    /// Left edge in physical pixels.
+    pub x: i32,
+    /// Top edge in physical pixels.
+    pub y: i32,
+    /// The glyph's texels in the atlas. The drawn size equals this size.
+    pub source: PixelRect,
+}
+
+/// Glyphs from one atlas page drawn in one color.
+///
+/// Glyphs are positioned in physical pixels because they are rasterized for
+/// one specific scale. Text layout produces these; applications rarely build
+/// them by hand.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GlyphRun {
+    /// The atlas page. [`TextureFormat::Alpha8`] pages are tinted with
+    /// `color`; [`TextureFormat::Rgba8`] pages keep their own colors and use
+    /// only the alpha of `color`.
+    pub atlas: Texture,
+    /// Tint for coverage masks.
+    pub color: Color,
+    /// The glyphs.
+    pub glyphs: Vec<GlyphQuad>,
+}
+
+/// A region that limits drawing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Clip {
+    /// Visible bounds.
+    pub rect: Rect,
+    /// Corner radii.
+    pub corners: Corners,
+}
+
+/// One entry in a [`DisplayList`].
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum DrawCommand {
+    /// Draws a rectangle.
+    Quad(Quad),
+    /// Draws a shadow.
+    Shadow(Shadow),
+    /// Draws an image.
+    Image(ImageDraw),
+    /// Draws glyphs.
+    Glyphs(GlyphRun),
+    /// Restricts later commands to this region, within any enclosing clip.
+    PushClip(Clip),
+    /// Ends the most recent clip.
+    PopClip,
+}
 
 /// An owned description of one frame's contents.
 ///
-/// A display list is plain data with no ties to a GPU or a window, so it can
-/// be built on one thread and rendered on another. For now it holds only the
-/// background color; draw commands arrive with the 2D renderer.
+/// Commands are drawn in the order they were added, later ones on top.
+/// Coordinates are in logical pixels and the renderer multiplies them by the
+/// list's [`scale`](Self::scale). A display list is plain data with no ties
+/// to a GPU or a window, so it can be built on one thread and rendered on
+/// another.
 ///
 /// ```
-/// use vide_scene::{Color, DisplayList};
+/// use vide_scene::{Color, DisplayList, Rect};
 ///
 /// let mut list = DisplayList::new(Color::BLACK);
-/// list.set_background(Color::WHITE);
-/// assert_eq!(list.background(), Color::WHITE);
+/// list.set_scale(2.0);
+/// list.push_clip(Rect::new(0.0, 0.0, 100.0, 100.0), 8.0);
+/// list.fill_rect(Rect::new(50.0, 50.0, 100.0, 100.0), Color::WHITE);
+/// list.pop_clip();
+/// assert_eq!(list.commands().len(), 3);
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct DisplayList {
     background: Color,
+    scale: f32,
+    commands: Vec<DrawCommand>,
 }
 
 impl DisplayList {
-    /// Creates an empty display list filled with `background`.
+    /// Creates an empty display list filled with `background`, at scale 1.
     pub const fn new(background: Color) -> Self {
-        Self { background }
+        Self {
+            background,
+            scale: 1.0,
+            commands: Vec::new(),
+        }
     }
 
     /// Returns the color the frame is cleared to.
@@ -53,6 +306,75 @@ impl DisplayList {
     /// Replaces the color the frame is cleared to.
     pub fn set_background(&mut self, background: Color) {
         self.background = background;
+    }
+
+    /// Returns the number of physical pixels per logical pixel.
+    pub const fn scale(&self) -> f32 {
+        self.scale
+    }
+
+    /// Sets the number of physical pixels per logical pixel.
+    ///
+    /// Values that are not finite and positive are ignored.
+    pub fn set_scale(&mut self, scale: f32) {
+        if scale.is_finite() && scale > 0.0 {
+            self.scale = scale;
+        }
+    }
+
+    /// Returns the recorded commands in drawing order.
+    pub fn commands(&self) -> &[DrawCommand] {
+        &self.commands
+    }
+
+    /// Removes every command, keeping the background and scale.
+    pub fn clear(&mut self) {
+        self.commands.clear();
+    }
+
+    /// Appends a command.
+    pub fn push(&mut self, command: DrawCommand) {
+        self.commands.push(command);
+    }
+
+    /// Fills a plain rectangle.
+    pub fn fill_rect(&mut self, rect: Rect, fill: impl Into<Brush>) {
+        self.quad(Quad::new(rect, fill));
+    }
+
+    /// Draws a [`Quad`].
+    pub fn quad(&mut self, quad: Quad) {
+        self.push(DrawCommand::Quad(quad));
+    }
+
+    /// Draws a [`Shadow`].
+    pub fn shadow(&mut self, shadow: Shadow) {
+        self.push(DrawCommand::Shadow(shadow));
+    }
+
+    /// Draws an image.
+    pub fn image(&mut self, image: ImageDraw) {
+        self.push(DrawCommand::Image(image));
+    }
+
+    /// Draws glyphs. Empty runs are dropped.
+    pub fn glyphs(&mut self, run: GlyphRun) {
+        if !run.glyphs.is_empty() {
+            self.push(DrawCommand::Glyphs(run));
+        }
+    }
+
+    /// Clips later commands to a rounded rectangle until [`pop_clip`](Self::pop_clip).
+    pub fn push_clip(&mut self, rect: Rect, corners: impl Into<Corners>) {
+        self.push(DrawCommand::PushClip(Clip {
+            rect,
+            corners: corners.into(),
+        }));
+    }
+
+    /// Ends the most recent clip. Does nothing if no clip is active.
+    pub fn pop_clip(&mut self) {
+        self.push(DrawCommand::PopClip);
     }
 }
 
@@ -71,5 +393,15 @@ mod tests {
     fn display_list_is_sendable() {
         fn assert_send<T: Send + Sync + 'static>() {}
         assert_send::<DisplayList>();
+    }
+
+    #[test]
+    fn ignores_invalid_scale() {
+        let mut list = DisplayList::default();
+        list.set_scale(1.5);
+        for bad in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+            list.set_scale(bad);
+        }
+        assert_eq!(list.scale(), 1.5);
     }
 }

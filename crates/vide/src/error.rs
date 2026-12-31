@@ -14,6 +14,9 @@ pub enum Error {
     /// A [`WindowOptions`](crate::WindowOptions) value is invalid.
     #[error("invalid window options: {0}")]
     InvalidWindow(String),
+    /// A font added with [`App::font`](crate::App::font) could not be loaded.
+    #[error("invalid font: {0}")]
+    Font(String),
     /// The window system failed.
     #[error("{0}")]
     Platform(String),

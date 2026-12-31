@@ -19,6 +19,22 @@ path = "hello_window.rs"
 name = "two_windows"
 path = "two_windows.rs"
 
+[[example]]
+name = "shapes"
+path = "shapes.rs"
+
+[[example]]
+name = "text"
+path = "text.rs"
+
+[[example]]
+name = "mock_interface"
+path = "mock_interface.rs"
+
+[[example]]
+name = "hello_canvas"
+path = "hello_canvas.rs"
+
 [lints]
 workspace = true
 

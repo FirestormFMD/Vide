@@ -1,7 +1,7 @@
 //! Vide is a retained-mode desktop UI framework for Rust, rendered with Vulkan.
 //!
-//! This early version opens windows and fills them with a background color.
-//! Widgets, layout and text are still to come.
+//! This early version opens windows and draws shapes, images and text on a
+//! [`Canvas`]. Widgets and automatic layout are still to come.
 //!
 //! # Quick start
 //!
@@ -10,32 +10,50 @@
 //!
 //! fn main() -> vide::Result<()> {
 //!     App::new("Hello")
-//!         .window(
+//!         .canvas_window(
 //!             WindowOptions::new("Hello, Vide")
 //!                 .size(640, 400)
 //!                 .background(Color::hex(0x12262B)),
+//!             |canvas| {
+//!                 let style = TextStyle::new().size(28.0).bold();
+//!                 canvas.text_centered("Hello, Vide", canvas.bounds(), &style);
+//!             },
 //!         )
 //!         .run()
 //! }
 //! ```
 //!
 //! [`App`] is the entry point. Describe each window with [`WindowOptions`]
-//! and call [`App::run`] from the main thread.
+//! and call [`App::run`] from the main thread. [`App::canvas_window`] draws
+//! content with [`Quad`], [`Gradient`], [`Shadow`], [`Texture`] and
+//! [`TextStyle`].
 
 #![forbid(unsafe_code)]
 
 mod app;
+mod canvas;
 mod error;
 mod runner;
 
 pub use app::{App, WindowOptions};
+pub use canvas::Canvas;
 pub use error::{Error, Result};
-pub use vide_scene::{Color, ParseColorError};
+pub use vide_scene::{
+    Border, Brush, Color, Corners, Gradient, GradientKind, GradientStop, ImageDraw,
+    MAX_GRADIENT_STOPS, MAX_TEXTURE_SIZE, ParseColorError, PhysicalSize, PixelRect, Point, Quad,
+    Rect, Shadow, Size, Texture, TextureError,
+};
+pub use vide_text::{
+    FontFamily, LineInfo, RichText, TextAlign, TextLayout, TextOptions, TextStyle,
+};
 pub use vide_vulkan::PowerPreference;
 
 /// The types most applications need, for `use vide::prelude::*;`.
 pub mod prelude {
-    pub use crate::{App, Color, PowerPreference, WindowOptions};
+    pub use crate::{
+        App, Canvas, Color, Corners, FontFamily, Gradient, ImageDraw, Point, PowerPreference, Quad,
+        Rect, RichText, Shadow, Size, TextAlign, TextOptions, TextStyle, Texture, WindowOptions,
+    };
 }
 
 /// Hooks for Vide's own integration tests. Not part of the public API.
@@ -52,6 +70,23 @@ pub mod testing {
         pub validation_enabled: bool,
         /// Errors reported by the validation layer.
         pub validation_errors: Vec<String>,
+    }
+
+    /// Runs a drawing function without a window, using only the bundled
+    /// font, and returns the display list and its size in pixels.
+    pub fn paint(
+        options: &crate::WindowOptions,
+        scale: f32,
+        draw: impl FnOnce(&mut crate::Canvas),
+    ) -> (vide_scene::DisplayList, vide_scene::PhysicalSize) {
+        let logical = crate::Size::new(options.config.width as f32, options.config.height as f32);
+        let pixels = logical.to_physical(scale);
+        let text = std::rc::Rc::new(std::cell::RefCell::new(
+            vide_text::TextSystem::without_system_fonts(),
+        ));
+        let mut canvas = crate::Canvas::for_pixels(pixels, scale, options.background, text);
+        draw(&mut canvas);
+        (canvas.into_list(), pixels)
     }
 
     /// Opens the app's windows, resizes the first one and closes them all.

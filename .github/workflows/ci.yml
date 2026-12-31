@@ -43,6 +43,14 @@ jobs:
           echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
           echo "VIDE_SNAPSHOT_OUTPUT=$RUNNER_TEMP/snapshots" >> "$GITHUB_ENV"
       - run: cargo fmt --all --check
+      - name: Check that compiled shaders are current
+        run: |
+          v=16.7.0
+          curl -sSfL -o "$RUNNER_TEMP/glslang.tgz" \
+            "https://github.com/KhronosGroup/glslang/releases/download/$v/glslang-$v-linux-x86_64-release.tar.gz"
+          echo "d0b5b4e5c49555481787cbe609dc1852e5b3c2c077d2ff2c1c1286f2d8697b9c  $RUNNER_TEMP/glslang.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/glslang.tgz" -C "$RUNNER_TEMP" bin/glslang
+          GLSLANG="$RUNNER_TEMP/bin/glslang" scripts/build-shaders.sh --check
       - run: cargo clippy --workspace --all-targets --locked
       - run: cargo run --locked -p vide-vulkan --example gpu_info
       - run: cargo test --workspace --locked

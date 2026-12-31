@@ -1,6 +1,11 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+
 use vide_platform::WindowConfig;
 
-use crate::{Color, Error, PowerPreference, Result};
+use crate::canvas::Painter;
+use crate::{Canvas, Color, Error, PowerPreference, Result};
 
 /// Largest accepted window side in logical pixels.
 const MAX_SIDE: u32 = 16384;
@@ -21,6 +26,10 @@ const MAX_SIDE: u32 = 16384;
 pub struct App {
     pub(crate) name: String,
     pub(crate) windows: Vec<WindowOptions>,
+    /// Drawing functions parallel to `windows`.
+    pub(crate) painters: Vec<Option<Painter>>,
+    pub(crate) fonts: Vec<Arc<[u8]>>,
+    pub(crate) pipeline_cache: bool,
     pub(crate) power_preference: PowerPreference,
     pub(crate) error_dialog: bool,
 }
@@ -31,6 +40,9 @@ impl App {
         Self {
             name: name.into(),
             windows: Vec::new(),
+            painters: Vec::new(),
+            fonts: Vec::new(),
+            pipeline_cache: true,
             power_preference: PowerPreference::default(),
             error_dialog: true,
         }
@@ -41,6 +53,57 @@ impl App {
     /// The application exits when its last window closes.
     pub fn window(mut self, options: WindowOptions) -> Self {
         self.windows.push(options);
+        self.painters.push(None);
+        self
+    }
+
+    /// Adds a window whose contents are drawn by `draw`.
+    ///
+    /// `draw` runs when the window opens and again whenever its size or
+    /// scale factor changes. Between those calls the window keeps showing
+    /// the same picture and costs nothing.
+    ///
+    /// ```no_run
+    /// use vide::prelude::*;
+    ///
+    /// # fn main() -> vide::Result<()> {
+    /// App::new("Drawing")
+    ///     .canvas_window(WindowOptions::new("Drawing"), |canvas| {
+    ///         canvas.text_centered("Hello", canvas.bounds(), &TextStyle::new().size(32.0));
+    ///     })
+    ///     .run()
+    /// # }
+    /// ```
+    pub fn canvas_window(
+        mut self,
+        options: WindowOptions,
+        draw: impl FnMut(&mut Canvas) + 'static,
+    ) -> Self {
+        self.windows.push(options);
+        self.painters
+            .push(Some(Painter(Rc::new(RefCell::new(draw)))));
+        self
+    }
+
+    /// Adds a TrueType or OpenType font for use with
+    /// [`FontFamily::named`](crate::FontFamily::named).
+    ///
+    /// ```
+    /// # use vide::prelude::*;
+    /// # let bytes: Vec<u8> = Vec::new();
+    /// let app = App::new("Notes").font(bytes);
+    /// ```
+    pub fn font(mut self, data: impl Into<Arc<[u8]>>) -> Self {
+        self.fonts.push(data.into());
+        self
+    }
+
+    /// Sets whether compiled GPU pipelines are cached on disk between runs.
+    ///
+    /// Enabled by default. The cache lives in the per-user cache directory
+    /// for this application and speeds up later starts.
+    pub fn pipeline_cache(mut self, enabled: bool) -> Self {
+        self.pipeline_cache = enabled;
         self
     }
 
@@ -71,6 +134,7 @@ impl App {
     ///
     /// - [`Error::NoWindows`] if no window was added.
     /// - [`Error::InvalidWindow`] if a window size is zero or too large.
+    /// - [`Error::Font`] if a font added with [`font`](Self::font) is invalid.
     /// - [`Error::Platform`] if the window system is unavailable, or `run`
     ///   is called off the main thread or more than once.
     /// - [`Error::GraphicsUnsupported`] if Vulkan 1.3 is unavailable.
@@ -190,6 +254,14 @@ mod tests {
             let result = App::new("bad").window(options).run();
             assert!(matches!(result, Err(Error::InvalidWindow(_))));
         }
+    }
+
+    #[test]
+    fn rejects_invalid_fonts() {
+        let app = App::new("fonts")
+            .font(b"nope".to_vec())
+            .window(WindowOptions::new("a"));
+        assert!(matches!(app.run(), Err(Error::Font(_))));
     }
 
     #[test]

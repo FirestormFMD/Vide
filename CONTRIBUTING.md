@@ -19,6 +19,17 @@ mdbook test docs/book
 lychee --offline --include-fragments --exclude-path target --exclude-path docs/book/book './**/*.md'
 ```
 
+## Shaders
+
+Shaders live in `crates/vide-vulkan/shaders` as GLSL, with the compiled SPIR-V committed beside them. After editing a shader, install [glslang 16.7.0](https://github.com/KhronosGroup/glslang/releases/tag/16.7.0) and run:
+
+```sh
+scripts/build-shaders.sh          # regenerate SPIR-V
+scripts/build-shaders.sh --check  # what CI runs
+```
+
+Set `GLSLANG` if the compiler is not on your `PATH`. Other glslang versions may produce different bytes.
+
 ## GPU and window tests
 
 `cargo test` runs the offscreen GPU tests when a device exists and skips them otherwise. These variables change that:
@@ -29,6 +40,8 @@ lychee --offline --include-fragments --exclude-path target --exclude-path docs/b
 | `VIDE_WINDOW_TESTS=1` | Run the tests that open real windows |
 | `VIDE_UPDATE_SNAPSHOTS=1` | Overwrite reference images and book screenshots |
 | `VIDE_SNAPSHOT_OUTPUT=<dir>` | Directory for failing screenshot output |
+
+Reference images for the examples are in `examples/reference` and `docs/book/src/images`. After an intended visual change, regenerate them with `VIDE_UPDATE_SNAPSHOTS=1 cargo test -p vide-examples`.
 
 Run the full suite as CI does:
 
@@ -47,6 +60,12 @@ On each platform, run `cargo run --example hello_window` and confirm that:
 - Minimizing and restoring works.
 - Moving between displays with different scaling keeps the window filled.
 - Closing the window ends the process with exit code 0.
+
+Then run `cargo run --example mock_interface` and confirm that:
+
+- Shapes and text are sharp and match the reference image.
+- Resizing the window reflows the content.
+- Moving between displays with different scaling redraws the content sharply.
 
 ## Documentation
 

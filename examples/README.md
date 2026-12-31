@@ -6,5 +6,11 @@ Run an example with `cargo run --example <name>`.
 | --- | --- |
 | [`hello_window`](hello_window.rs) | The smallest Vide program |
 | [`two_windows`](two_windows.rs) | Several windows, size limits and a parsed CSS color |
+| [`hello_canvas`](hello_canvas.rs) | The smallest drawing with a shape and text |
+| [`shapes`](shapes.rs) | Rounded rectangles, borders, gradients, shadows, images and clipping |
+| [`text`](text.rs) | Text styles, wrapping, rich text, alignment and truncation |
+| [`mock_interface`](mock_interface.rs) | A static dashboard combining shapes, images and text |
 
 To list the GPUs Vide can use, run `cargo run -p vide-vulkan --example gpu_info`.
+
+`reference/` holds the images that the screenshot tests compare against.

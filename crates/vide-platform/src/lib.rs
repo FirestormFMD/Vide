@@ -37,7 +37,7 @@ use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, OwnedDisplayHandle};
 
-pub use os::{graphics_driver_hint, show_error_dialog, vulkan_loader_candidates};
+pub use os::{cache_dir, graphics_driver_hint, show_error_dialog, vulkan_loader_candidates};
 
 /// Errors raised by the windowing layer.
 #[derive(Debug, thiserror::Error)]

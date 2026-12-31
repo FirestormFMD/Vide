@@ -1,16 +1,31 @@
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use vide_platform::{EventContext, EventHandler, Window, WindowEvent, WindowId};
 use vide_scene::{DisplayList, PhysicalSize};
+use vide_text::TextSystem;
 use vide_vulkan::{FrameStatus, Renderer, RendererConfig, Validation, ValidationLog, WindowTarget};
 
+use crate::canvas::Painter;
 use crate::testing::LifecycleReport;
-use crate::{App, Error, Result};
+use crate::{App, Canvas, Color, Error, Result};
 
 pub(crate) fn run(app: App, self_test: bool) -> Result<LifecycleReport> {
     app.validate()?;
+    let text = if app.fonts.is_empty() && app.painters.iter().all(Option::is_none) {
+        None
+    } else {
+        let mut text = TextSystem::new();
+        for font in &app.fonts {
+            text.add_font(font.to_vec())
+                .map_err(|e| Error::Font(e.to_string()))?;
+        }
+        Some(Rc::new(RefCell::new(text)))
+    };
     let mut runner = Runner {
         app,
+        text,
         windows: Vec::new(),
         renderer: None,
         error: None,
@@ -35,10 +50,16 @@ struct OpenWindow {
     target: WindowTarget,
     window: Window,
     list: DisplayList,
+    painter: Option<Painter>,
+    background: Color,
+    requested: PhysicalSize,
+    /// Size and scale `list` was painted for.
+    painted: Option<(PhysicalSize, f32)>,
 }
 
 struct Runner {
     app: App,
+    text: Option<Rc<RefCell<TextSystem>>>,
     windows: Vec<OpenWindow>,
     renderer: Option<Renderer>,
     error: Option<Error>,
@@ -48,7 +69,7 @@ struct Runner {
 
 impl Runner {
     fn open_windows(&mut self, cx: &EventContext<'_>) -> Result<()> {
-        for options in &self.app.windows {
+        for (options, painter) in self.app.windows.iter().zip(&self.app.painters) {
             let window = cx.create_window(&options.config)?;
             let renderer = match &self.renderer {
                 Some(renderer) => renderer,
@@ -57,6 +78,11 @@ impl Runner {
                         app_name: self.app.name.clone(),
                         power_preference: self.app.power_preference,
                         validation: Validation::default(),
+                        pipeline_cache_dir: if self.app.pipeline_cache {
+                            vide_platform::cache_dir(&self.app.name)
+                        } else {
+                            None
+                        },
                     };
                     if self.test.is_some() {
                         let required = std::env::var("VIDE_REQUIRE_GPU")
@@ -76,8 +102,12 @@ impl Runner {
             window.request_redraw();
             self.windows.push(OpenWindow {
                 target,
+                requested: window.inner_size(),
                 window,
                 list: DisplayList::new(options.background),
+                painter: painter.clone(),
+                background: options.background,
+                painted: None,
             });
         }
         Ok(())
@@ -85,6 +115,16 @@ impl Runner {
 
     fn draw(&mut self, index: usize) -> Result<()> {
         let open = &mut self.windows[index];
+        if let (Some(painter), Some(text)) = (&open.painter, &self.text) {
+            let scale = open.window.scale_factor() as f32;
+            let key = (open.requested, scale);
+            if !open.requested.is_empty() && open.painted != Some(key) {
+                let canvas =
+                    Canvas::for_pixels(open.requested, scale, open.background, text.clone());
+                open.list = painter.paint(canvas);
+                open.painted = Some(key);
+            }
+        }
         match open.target.render(&open.list)? {
             FrameStatus::Presented => {
                 if let Some(test) = &mut self.test {
@@ -110,13 +150,15 @@ impl Runner {
             }
             WindowEvent::Resized(size) => {
                 self.windows[index].target.resize(size);
+                self.windows[index].requested = size;
                 // Draw now: some platforms hold back redraw events during a
                 // live resize.
                 self.draw(index)?;
             }
             WindowEvent::ScaleFactorChanged(_) => {
                 let open = &mut self.windows[index];
-                open.target.resize(open.window.inner_size());
+                open.requested = open.window.inner_size();
+                open.target.resize(open.requested);
                 open.window.request_redraw();
             }
             WindowEvent::Occluded(false) => self.windows[index].window.request_redraw(),
@@ -171,6 +213,7 @@ impl Runner {
                     .request_inner_size(config.width + 120, config.height + 80)
                 {
                     first.target.resize(size);
+                    first.requested = size;
                 }
                 first.window.request_redraw();
             }

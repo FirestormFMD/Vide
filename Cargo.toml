@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/vide",
     "crates/vide-scene",
+    "crates/vide-text",
     "crates/vide-platform",
     "crates/vide-vulkan",
     "crates/vide-test",
@@ -12,7 +13,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.96"
 license = "Apache-2.0"
 repository = "https://github.com/FirestormFMD/Vide"
 publish = false
@@ -20,6 +21,7 @@ publish = false
 [workspace.dependencies]
 vide = { path = "crates/vide", version = "0.1.0" }
 vide-scene = { path = "crates/vide-scene", version = "0.1.0" }
+vide-text = { path = "crates/vide-text", version = "0.1.0" }
 vide-platform = { path = "crates/vide-platform", version = "0.1.0" }
 vide-vulkan = { path = "crates/vide-vulkan", version = "0.1.0" }
 vide-test = { path = "crates/vide-test", version = "0.1.0" }
@@ -30,6 +32,11 @@ gpu-allocator = { version = "0.28", default-features = false, features = ["std",
 winit = "0.30"
 raw-window-handle = "0.6"
 color = "0.3"
+parley = "0.14"
+fontique = { version = "0.14", features = ["fontconfig-dlopen"] }
+skrifa = "0.50"
+glifo = { version = "0.6", default-features = false }
+vello_cpu = { version = "0.5", default-features = false, features = ["std", "png", "text", "u8_pipeline"] }
 tracing = "0.1"
 thiserror = "2"
 png = "0.18"
