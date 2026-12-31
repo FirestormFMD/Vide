@@ -30,6 +30,10 @@ One drawing uses too many separate `Texture`s. Combine small images into one lar
 
 Neither the built-in font nor any system font covers them. Add a font that does with `App::font`. On Linux, check that fontconfig and fonts for that script are installed.
 
+## ICU4X segmentation error for Chinese or Japanese
+
+Laying out Chinese or Japanese text currently prints `No segmentation model for complex script: Chinese/Japanese`. The text still draws and wraps between characters. See [Text](text.md#platform-differences-and-limitations).
+
 ## The interface does not update
 
 A signal read directly in the builder is read only once. Pass the signal itself or a closure such as `move || count.get()`. See [State and signals](signals.md).
