@@ -6,7 +6,7 @@ Vide is built for Windows, macOS and Linux. The goal is an interface toolkit tha
 
 ## What works today
 
-Vide is in early development. Right now you can:
+You can:
 
 - Open one or more windows.
 - Build interfaces from text, buttons, fields and the other built-in controls.
@@ -18,8 +18,9 @@ Vide is in early development. Right now you can:
 - Test interfaces without opening a window.
 - Draw shapes, gradients, shadows, images and text.
 - Animate properties with tweens, springs and timelines.
+- Show images, play local video and inspect static OBJ models.
 
-Images and video come next. The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists what is planned. Expect the API to change often before 1.0.
+The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists remaining verification. Expect small API changes until 1.0 is published.
 
 ## Where to go next
 

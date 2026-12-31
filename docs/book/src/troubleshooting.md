@@ -42,6 +42,14 @@ A signal read directly in the builder is read only once. Pass the signal itself 
 
 The value or the closure's result has the wrong type. Convert it, for example with `.to_string()` or `as f32`.
 
+## Video does not play
+
+The sample clip is WebM (VP9). H.264 or HEVC files may need `ffmpeg` on the `PATH` when the platform decoder cannot open them. On Linux, the build also needs ALSA development files and `nasm`. See [Video](video.md).
+
+## The GPU reset
+
+Vide rebuilds the renderer after device loss and redraws from the retained widget tree. After three failed recoveries the app returns an error. See [Performance and debugging](performance.md).
+
 ## Logging
 
 Vide emits logs through the [`tracing`](https://docs.rs/tracing) crate. Install a subscriber such as `tracing-subscriber` at the start of `main` to see which GPU was chosen and any validation messages.

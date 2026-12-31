@@ -17,6 +17,8 @@ fn role(role: Role) -> AccessRole {
         Role::List => AccessRole::List,
         Role::ListItem => AccessRole::ListItem,
         Role::Image => AccessRole::Image,
+        Role::Video => AccessRole::Video,
+        Role::Model => AccessRole::Model,
         Role::TextInput => AccessRole::TextInput,
         Role::TextArea => AccessRole::TextArea,
         Role::Radio => AccessRole::Radio,

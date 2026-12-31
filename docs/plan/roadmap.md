@@ -12,9 +12,9 @@ Each milestone ends with something that runs on Windows, macOS and Linux, plus i
 | 3 | Widgets, styling and responsive layout | Implemented; awaiting verification on real macOS and Windows hardware |
 | 4 | Animation | Implemented; awaiting verification on real macOS and Windows hardware |
 | 5 | Custom window chrome | Implemented; awaiting verification on real macOS and Windows hardware |
-| 6 | Images and 3D models | Not started |
-| 7 | Video | Not started |
-| 8 | Hardening and 1.0 | Not started |
+| 6 | Images and 3D models | Implemented; awaiting verification on real macOS and Windows hardware |
+| 7 | Video | Implemented; awaiting verification on real macOS and Windows hardware |
+| 8 | Hardening and 1.0 | Implemented; awaiting verification on real macOS and Windows hardware. Publishing 1.0 remains the owner's call. |
 
 Milestones 4 through 7 are largely independent once milestone 3 is complete.
 

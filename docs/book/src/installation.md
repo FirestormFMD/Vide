@@ -26,13 +26,13 @@ Install a C linker, the Vulkan loader and your GPU's Vulkan driver. On Debian an
 
 ```sh
 sudo apt install build-essential pkg-config libvulkan1 mesa-vulkan-drivers \
-  libxkbcommon-x11-0 libwayland-client0
+  libxkbcommon-x11-0 libwayland-client0 libasound2-dev nasm
 ```
 
 On Fedora:
 
 ```sh
-sudo dnf install gcc vulkan-loader mesa-vulkan-drivers libxkbcommon-x11
+sudo dnf install gcc vulkan-loader mesa-vulkan-drivers libxkbcommon-x11 alsa-lib-devel nasm
 ```
 
 NVIDIA users should install the proprietary driver.

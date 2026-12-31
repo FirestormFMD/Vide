@@ -38,7 +38,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libvulkan1 mesa-vulkan-drivers vulkan-validationlayers \
-            xvfb xauth weston libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6 libwayland-client0
+            xvfb xauth weston libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6 libwayland-client0 \
+            pkg-config libasound2-dev libpulse-dev nasm ffmpeg
           icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n1)
           echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
           echo "VIDE_SNAPSHOT_OUTPUT=$RUNNER_TEMP/snapshots" >> "$GITHUB_ENV"
@@ -88,6 +89,8 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Install NASM for video codecs
+        run: choco install nasm -y
       - name: Install the Vulkan loader and validation layer
         uses: jakoch/install-vulkan-sdk-action@v1.8.4
         with:
@@ -195,6 +198,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Install audio and codec build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libpulse-dev nasm
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-deny,mdbook,lychee

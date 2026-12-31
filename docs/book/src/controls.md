@@ -64,7 +64,7 @@ Run `cargo run --example settings` and switch between General and Appearance.
 
 - Clipboard shortcuts use Control on Windows and Linux and Command on macOS.
 - IME composition depends on the platform input method. Headless tests type committed text only.
-- Image, video, 3D model and title-bar widgets come in later milestones.
+- Image, video and model widgets are covered in their own chapters. Title bars are covered in [Window chrome](chrome.md).
 
 ## Common mistakes
 

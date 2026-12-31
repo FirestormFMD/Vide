@@ -1,0 +1,32 @@
+[package]
+name = "vide-media"
+description = "Image loading and video playback for Vide"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["images"]
+## Raster and SVG image loading.
+images = ["dep:image", "dep:resvg"]
+## Video playback through the chosen backend.
+video = ["dep:alhazen-core"]
+
+[dependencies]
+vide-scene.workspace = true
+thiserror.workspace = true
+image = { version = "0.25", default-features = false, features = [
+    "png",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+], optional = true }
+resvg = { version = "0.45", default-features = false, optional = true }
+alhazen-core = { version = "0.9", optional = true }

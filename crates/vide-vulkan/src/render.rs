@@ -42,9 +42,13 @@ pub(crate) fn begin(gpu: &Gpu, commands: vk::CommandBuffer) -> Result<(), Vulkan
     // Freed buffers and images return their memory to the allocator, so a
     // new resource may occupy memory that earlier submissions touched.
     let stages = vk::PipelineStageFlags2::COPY
+        | vk::PipelineStageFlags2::VERTEX_ATTRIBUTE_INPUT
+        | vk::PipelineStageFlags2::INDEX_INPUT
         | vk::PipelineStageFlags2::VERTEX_SHADER
         | vk::PipelineStageFlags2::FRAGMENT_SHADER
-        | vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT;
+        | vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT
+        | vk::PipelineStageFlags2::EARLY_FRAGMENT_TESTS
+        | vk::PipelineStageFlags2::LATE_FRAGMENT_TESTS;
     let barriers = [vk::MemoryBarrier2::default()
         .src_stage_mask(stages)
         .src_access_mask(vk::AccessFlags2::MEMORY_WRITE)

@@ -79,6 +79,7 @@ impl OffscreenTarget {
         let gpu = &*self.gpu;
         let cmd = self.commands;
         gpu.wait(self.submitted)?;
+        self.frame.refresh_viewports(list)?;
         self.frame.prepare(list, self.size, FORMAT)?;
         render::begin(gpu, cmd)?;
         self.frame.record_uploads(cmd);

@@ -1,0 +1,19 @@
+[package]
+name = "vide-3d"
+description = "OBJ loading, cameras and lighting for Vide"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+vide-scene.workspace = true
+vide-media = { workspace = true, default-features = false, features = ["images"] }
+tobj = { version = "4.0", default-features = false }
+glam = "0.30"
+thiserror.workspace = true

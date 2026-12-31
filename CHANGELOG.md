@@ -4,6 +4,13 @@
 
 ### Added
 
+- Image loading for PNG, JPEG, WebP, GIF, BMP and SVG, with fit modes, tinting, a shared cache and background decoding.
+- `image` widget and `images` example.
+- OBJ loading, `ModelView`, perspective and orthographic cameras, and opt-in orbit, pan and zoom.
+- `model_browser` example.
+- Video playback through `alhazen-core`, with `video` and `video_player` widgets and a `video` example.
+- Gallery app, media-browser tutorial, packaging guides and device-loss recovery.
+- Decision records for images/3D and the video backend.
 - Named themes: OLED, Win 7, Win XP and Pixel, selectable with `ThemePreference` or `Cx::set_theme`.
 - `themes` example: an interactive settings menu that changes the window theme.
 - Native, integrated and custom window decorations, a default `title_bar`, and drag, resize, minimize, maximize and close.

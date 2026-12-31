@@ -20,11 +20,13 @@
 mod brush;
 mod color;
 mod geometry;
+mod model;
 mod texture;
 
 pub use brush::{Brush, Gradient, GradientKind, GradientStop, MAX_GRADIENT_STOPS};
 pub use color::{Color, ParseColorError};
 pub use geometry::{Corners, PhysicalSize, PixelRect, Point, Rect, Size};
+pub use model::{Camera, Lighting, Projection, SceneModel, ShadeMode, Vertex, ViewportDraw};
 pub use texture::{
     MAX_TEXTURE_SIZE, Texture, TextureError, TextureFormat, TextureUpdate, WeakTexture,
 };
@@ -175,6 +177,8 @@ pub struct ImageDraw {
     pub corners: Corners,
     /// Opacity from `0.0` to `1.0`.
     pub opacity: f32,
+    /// Multiplied with the sampled color. [`Color::WHITE`] leaves the image unchanged.
+    pub tint: Color,
 }
 
 impl ImageDraw {
@@ -186,6 +190,7 @@ impl ImageDraw {
             source: texture.bounds(),
             corners: Corners::ZERO,
             opacity: 1.0,
+            tint: Color::WHITE,
         }
     }
 
@@ -193,6 +198,58 @@ impl ImageDraw {
     pub fn source(mut self, source: PixelRect) -> Self {
         self.source = source;
         self
+    }
+
+    /// Rounds the corners.
+    pub fn radius(mut self, corners: impl Into<Corners>) -> Self {
+        self.corners = corners.into();
+        self
+    }
+
+    /// Sets the opacity.
+    pub fn opacity(mut self, opacity: f32) -> Self {
+        self.opacity = opacity;
+        self
+    }
+
+    /// Multiplies the image by `tint`.
+    pub fn tint(mut self, tint: Color) -> Self {
+        self.tint = tint;
+        self
+    }
+}
+
+/// A video frame drawn from separate luma and chroma planes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VideoDraw {
+    /// Full-resolution luma, [`TextureFormat::R8`].
+    pub luma: Texture,
+    /// Half-resolution interleaved chroma, [`TextureFormat::Rg8`].
+    pub chroma: Texture,
+    /// Where to draw the frame. The image is stretched to fill this rectangle.
+    pub rect: Rect,
+    /// Corner radii.
+    pub corners: Corners,
+    /// Opacity from `0.0` to `1.0`.
+    pub opacity: f32,
+    /// `true` when luma uses the limited 16–235 range.
+    pub limited_range: bool,
+    /// `true` for BT.709, otherwise BT.601.
+    pub bt709: bool,
+}
+
+impl VideoDraw {
+    /// Draws a decoded frame into `rect`.
+    pub fn new(luma: &Texture, chroma: &Texture, rect: Rect) -> Self {
+        Self {
+            luma: luma.clone(),
+            chroma: chroma.clone(),
+            rect,
+            corners: Corners::ZERO,
+            opacity: 1.0,
+            limited_range: true,
+            bt709: true,
+        }
     }
 
     /// Rounds the corners.
@@ -255,6 +312,10 @@ pub enum DrawCommand {
     Shadow(Shadow),
     /// Draws an image.
     Image(ImageDraw),
+    /// Draws a YUV video frame.
+    Video(VideoDraw),
+    /// Renders a 3D viewport into a texture before the 2D pass.
+    Viewport(ViewportDraw),
     /// Draws glyphs.
     Glyphs(GlyphRun),
     /// Restricts later commands to this region, within any enclosing clip.
@@ -296,6 +357,11 @@ impl DrawCommand {
                 i.rect = i.rect.offset(offset.x, offset.y);
                 i.opacity *= opacity;
             }
+            Self::Video(v) => {
+                v.rect = v.rect.offset(offset.x, offset.y);
+                v.opacity *= opacity;
+            }
+            Self::Viewport(_) => {}
             Self::Glyphs(run) => {
                 run.color = fade(run.color);
                 let (dx, dy) = (
@@ -406,6 +472,16 @@ impl DisplayList {
     /// Draws an image.
     pub fn image(&mut self, image: ImageDraw) {
         self.push(DrawCommand::Image(image));
+    }
+
+    /// Draws a video frame.
+    pub fn video(&mut self, video: VideoDraw) {
+        self.push(DrawCommand::Video(video));
+    }
+
+    /// Asks the renderer to refresh a 3D viewport texture.
+    pub fn viewport(&mut self, viewport: ViewportDraw) {
+        self.push(DrawCommand::Viewport(viewport));
     }
 
     /// Draws glyphs. Empty runs are dropped.

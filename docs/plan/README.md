@@ -60,8 +60,8 @@ Each has a proposed default so work can proceed.
 
 | Question | Proposed default | Decide by |
 | --- | --- | --- |
-| Should users be able to orbit the camera around a static model? | Yes, as an opt-in control. The model itself stays fixed. | Milestone 6 |
-| Which video backend ships by default? | Each OS's media framework, confirmed by a prototype. | Milestone 7 |
+| Should users be able to orbit the camera around a static model? | Settled: yes, as an opt-in control. See [decision 0009](../decisions/0009-images-and-3d.md). | Milestone 6 |
+| Which video backend ships by default? | Settled: `alhazen-core`. See [decision 0010](../decisions/0010-video-backend.md). | Milestone 7 |
 | Reserve the `vide` crate name on crates.io? | The name was free in December 2026. Reserving it is the owner's call. | Before first release |
 
 Settled questions are recorded in [`docs/decisions/`](../decisions/README.md). Intel Macs and macOS before 26 are [not supported](../decisions/0001-macos-kosmickrisp.md).

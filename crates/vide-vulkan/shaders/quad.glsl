@@ -5,6 +5,7 @@ const uint KIND_QUAD = 0u;
 const uint KIND_SHADOW = 1u;
 const uint KIND_MASK = 2u;
 const uint KIND_IMAGE = 3u;
+const uint KIND_VIDEO = 4u;
 
 const uint FILL_SOLID = 0u;
 const uint FILL_LINEAR = 1u;

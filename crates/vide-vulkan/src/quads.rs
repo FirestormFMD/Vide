@@ -35,6 +35,7 @@ const UPLOADING: State = State {
 /// Shared 2D rendering state for one device.
 pub(crate) struct Shared {
     state: RefCell<Quads>,
+    scene: RefCell<crate::scene3d::Scene3d>,
     pub gpu: Rc<Gpu>,
 }
 
@@ -100,7 +101,9 @@ fn allocate_set(
 impl Shared {
     pub fn new(gpu: Rc<Gpu>, cache_dir: Option<&std::path::Path>) -> Result<Self, VulkanError> {
         let capacity = gpu.texture_slots.min(MAX_TEXTURES);
+        let scene = crate::scene3d::Scene3d::new(gpu.clone())?;
         let shared = Self {
+            scene: RefCell::new(scene),
             state: RefCell::new(Quads {
                 cache: Some(PipelineCache::new(&gpu, cache_dir)?),
                 sampler: vk::Sampler::null(),
@@ -125,6 +128,11 @@ impl Shared {
 
     pub fn capacity(&self) -> u32 {
         self.state.borrow().capacity
+    }
+
+    /// Renders 3D viewport commands into their destination textures.
+    pub fn refresh_viewports(&self, list: &DisplayList) -> Result<(), VulkanError> {
+        self.scene.borrow_mut().refresh(list)
     }
 
     pub fn resident(&self) -> usize {
@@ -356,7 +364,8 @@ impl Quads {
         if !self.textures.contains_key(&id) {
             let format = match texture.format() {
                 TextureFormat::Rgba8 => vk::Format::R8G8B8A8_UNORM,
-                TextureFormat::Alpha8 => vk::Format::R8_UNORM,
+                TextureFormat::Alpha8 | TextureFormat::R8 => vk::Format::R8_UNORM,
+                TextureFormat::Rg8 => vk::Format::R8G8_UNORM,
             };
             let image = Image::new(
                 gpu,
@@ -459,6 +468,11 @@ impl FrameResources {
         };
         frame.set = allocate_set(gpu, pool, shared.state.borrow().frame_layout)?;
         Ok(frame)
+    }
+
+    /// Renders 3D viewports into their destination textures.
+    pub fn refresh_viewports(&self, list: &DisplayList) -> Result<(), VulkanError> {
+        self.shared.refresh_viewports(list)
     }
 
     /// Builds instances and uploads them and any changed textures.

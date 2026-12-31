@@ -18,6 +18,9 @@ allow = [
     "Unicode-3.0",
     # Pulled in by `arboard` on Windows (`clipboard-win`, `error-code`).
     "BSL-1.0",
+    # Pulled in by `alhazen-core` (`rav1d` / `to_method`, `webpki-roots`).
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.9
 
