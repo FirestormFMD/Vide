@@ -16,6 +16,7 @@
 - [Events, focus and shortcuts](events.md)
 - [Layout](layout.md)
 - [Styling and themes](themes.md)
+- [Visual effects](effects.md)
 - [Timers and background work](background.md)
 - [Animation](animation.md)
 - [Images](images.md)

@@ -30,7 +30,7 @@ Change the preference later with `cx.set_theme_preference(...)`.
 
 ## Tokens
 
-`Theme` holds colors, spacing, corner radii, a type scale and motion durations. The dark theme keeps the original palette: background `#12181C`, accent `#19C8BC`. The light theme uses the same spacing with darker text on pale surfaces. OLED uses a true-black background. Win 7 and Win XP are light themes with smaller corners. Pixel uses square corners and a limited high-contrast palette. `theme.motion.fast`, `normal` and `slow` are 120, 180 and 280 milliseconds.
+`Theme` holds colors, spacing, corner radii, a type scale, motion durations and a control look. The dark theme keeps the original palette: background `#12181C`, accent `#19C8BC`. The light theme uses the same spacing with darker text on pale surfaces. OLED uses a true-black background. Win 7 is a light theme with smaller corners, a bevel and a glass shine. Win XP and Pixel use a bevel; Pixel also uses square corners. `theme.motion.fast`, `normal` and `slow` are 120, 180 and 280 milliseconds. See [Visual effects](effects.md) for shadows, glows, bevels and shine.
 
 `Theme::oled()`, `Theme::windows_7()`, `Theme::windows_xp()` and `Theme::pixel()` build those themes. `cx.set_theme(theme)` applies any `Theme`, including one your app builds.
 

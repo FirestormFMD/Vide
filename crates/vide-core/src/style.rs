@@ -4,7 +4,7 @@ use vide_scene::{Brush, Color, Corners, Point, Shadow};
 use vide_text::FontFamily;
 
 use crate::IntoValue;
-use crate::theme::Theme;
+use crate::theme::{ControlLook, Theme};
 
 /// Limits a user-supplied number to a sane range.
 pub(crate) fn sane(v: f32) -> f32 {
@@ -304,6 +304,12 @@ pub struct Style {
     pub corners: Corners,
     /// Optional drop shadow. Its rectangle and corners come from the widget.
     pub shadow: Option<Shadow>,
+    /// Extra shadows, glows and inset effects drawn with [`shadow`](Self::shadow).
+    pub effects: Vec<Shadow>,
+    /// Classic 3D bevel drawn along the edges.
+    pub bevel: Bevel,
+    /// Specular highlight across the top of the widget.
+    pub shine: Shine,
     /// Text color, inherited by descendants.
     pub text_color: Color,
     /// Font size, inherited by descendants.
@@ -351,6 +357,9 @@ impl Default for Style {
             border_color: Color::TRANSPARENT,
             corners: Corners::ZERO,
             shadow: None,
+            effects: Vec::new(),
+            bevel: Bevel::None,
+            shine: Shine::None,
             text_color: palette::TEXT,
             font_size: 14.0,
             font_weight: 400,
@@ -368,6 +377,9 @@ pub(crate) struct StyleOverrides {
     pub border: Option<(f32, Color)>,
     pub corners: Option<Corners>,
     pub shadow: Option<Shadow>,
+    pub effects: Option<Vec<Shadow>>,
+    pub bevel: Option<Bevel>,
+    pub shine: Option<Shine>,
     pub text_color: Option<Color>,
     pub font_size: Option<f32>,
     pub font_weight: Option<u16>,
@@ -385,6 +397,9 @@ impl Default for StyleOverrides {
             border: None,
             corners: None,
             shadow: None,
+            effects: None,
+            bevel: None,
+            shine: None,
             text_color: None,
             font_size: None,
             font_weight: None,
@@ -417,6 +432,15 @@ impl StyleOverrides {
         if let Some(s) = self.shadow {
             style.shadow = Some(s);
         }
+        if let Some(effects) = &self.effects {
+            style.effects = effects.clone();
+        }
+        if let Some(bevel) = self.bevel {
+            style.bevel = bevel;
+        }
+        if let Some(shine) = self.shine {
+            style.shine = shine;
+        }
         if let Some(c) = self.text_color {
             style.text_color = c;
         }
@@ -431,3 +455,45 @@ impl StyleOverrides {
         }
     }
 }
+
+/// Raised or sunken 3D edges, as on classic Windows controls.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Bevel {
+    /// No extra edges.
+    #[default]
+    None,
+    /// Light on the top and left, dark on the bottom and right.
+    Raised,
+    /// Dark on the top and left, light on the bottom and right.
+    Sunken,
+}
+
+/// A highlight band across the top of a control.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Shine {
+    /// No highlight.
+    #[default]
+    None,
+    /// A Windows 7 style glass highlight.
+    Glass,
+}
+
+impl Style {
+    /// Applies the theme's default chrome when the widget has not set its own.
+    pub(crate) fn apply_theme_chrome(&mut self, look: ControlLook, filled: bool) {
+        if !filled {
+            return;
+        }
+        if self.bevel == Bevel::None {
+            self.bevel = match look {
+                ControlLook::Flat => Bevel::None,
+                ControlLook::Bevel | ControlLook::Aero => Bevel::Raised,
+            };
+        }
+        if self.shine == Shine::None && look == ControlLook::Aero {
+            self.shine = Shine::Glass;
+        }
+    }
+}
+
+crate::value_types!(Bevel, Shine);

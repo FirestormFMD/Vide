@@ -329,19 +329,45 @@ impl<F: FnMut(&Texture) -> Result<u32, VulkanError>> Builder<'_, F> {
             return;
         }
         let spread = finite(s.spread * self.scale);
-        let r = caster.inset(-spread).offset(
+        let offset = (
             finite(s.offset.x * self.scale),
             finite(s.offset.y * self.scale),
         );
+        // CSS defines the blur radius as twice the standard deviation.
+        let sigma = (finite(s.blur * self.scale) / 2.0).clamp(0.0, 2048.0);
+        let caster_radii = self.radii(s.corners, caster);
+        if s.inset {
+            // Positive spread shrinks the hole, which thickens the inner shadow.
+            let hole = caster.inset(spread).offset(offset.0, offset.1);
+            if self.culled(caster, 1.0) {
+                return;
+            }
+            let [a, b, c, d] =
+                caster_radii.map(|v| if v > 0.0 { (v - spread).max(0.0) } else { 0.0 });
+            let hole_size = if hole.is_empty() {
+                caster.size()
+            } else {
+                hole.size()
+            };
+            let hole_rect = if hole.is_empty() { caster } else { hole };
+            self.emit(Instance {
+                rect: arr(hole_rect),
+                radii: Corners::new(a, b, c, d).fit(hole_size).to_array(),
+                color: s.color.to_premultiplied_f32(),
+                color2: arr(caster),
+                params: [sigma, 0.0, 0.0, 0.0],
+                params2: caster_radii,
+                ids: [KIND_SHADOW, 1, 0, 0],
+            });
+            return;
+        }
+        let r = caster.inset(-spread).offset(offset.0, offset.1);
         if r.is_empty() {
             return;
         }
-        // CSS defines the blur radius as twice the standard deviation.
-        let sigma = (finite(s.blur * self.scale) / 2.0).clamp(0.0, 2048.0);
         if self.culled(r, sigma * 3.0 + 1.0) {
             return;
         }
-        let caster_radii = self.radii(s.corners, caster);
         let [a, b, c, d] = caster_radii.map(|v| if v > 0.0 { (v + spread).max(0.0) } else { 0.0 });
         self.emit(Instance {
             rect: arr(r),

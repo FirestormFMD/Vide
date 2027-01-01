@@ -85,7 +85,84 @@ fn dropdown_and_dialog_open() {
     assert!(!ui.exists("About Vide"));
 }
 
-#[allow(dead_code)]
-fn _role() {
-    let _ = Role::Dialog;
+#[test]
+fn menu_reopens_on_the_next_click() {
+    let mut ui = TestUi::new(|_| {
+        vide_widgets::menu("File", vec![vide_widgets::MenuItem::new("New", || {})])
+    });
+    ui.click("File");
+    assert!(ui.exists("New"));
+    ui.key(vide_core::Key::Escape);
+    assert!(!ui.exists("New"));
+    ui.click("File");
+    assert!(ui.exists("New"));
+}
+
+#[test]
+fn menu_moves_with_arrow_keys_and_skips_disabled_items() {
+    let chosen = std::rc::Rc::new(std::cell::Cell::new(""));
+    let picked = chosen.clone();
+    let mut ui = TestUi::new(move |_| {
+        let picked = picked.clone();
+        vide_widgets::menu(
+            "File",
+            vec![
+                vide_widgets::MenuItem::new("New", {
+                    let picked = picked.clone();
+                    move || picked.set("New")
+                }),
+                vide_widgets::MenuItem::separator(),
+                vide_widgets::MenuItem::disabled("Recent"),
+                vide_widgets::MenuItem::new("Open", move || picked.set("Open")),
+            ],
+        )
+    });
+    ui.click("File");
+    assert!(ui.exists("New"));
+    assert!(ui.exists("Recent"));
+    ui.key(vide_core::Key::Down);
+    ui.key(vide_core::Key::Enter);
+    assert_eq!(chosen.get(), "Open");
+}
+
+#[test]
+fn dropdown_closes_on_the_next_click() {
+    let mut ui = TestUi::new(|cx| {
+        let theme = cx.signal("Dark");
+        dropdown(theme, ["Light", "Dark"])
+    });
+    let combo = ui.by_role(Role::ComboBox, "Dark");
+    ui.click_on(&combo);
+    assert!(ui.by_role(Role::MenuItem, "Light").bounds.width > 0.0);
+    ui.click_on(&combo);
+    assert!(!ui.exists("Light"));
+}
+
+#[test]
+fn dialog_closes_on_escape() {
+    let mut ui = TestUi::new(|cx| {
+        let open = cx.signal(false);
+        column()
+            .child(vide_widgets::button("About").on_click(move |_| open.set(true)))
+            .child(dialog(open, "About Vide", |_| text("A settings dialog")))
+    });
+    ui.click("About");
+    assert!(ui.exists("About Vide"));
+    ui.key(vide_core::Key::Escape);
+    assert!(!ui.exists("About Vide"));
+}
+
+#[test]
+fn split_pane_keeps_a_narrow_splitter() {
+    let mut ui = TestUi::new(|cx| {
+        let ratio = cx.signal(0.4);
+        vide_widgets::split_pane(ratio, text("Start"), text("End"))
+    });
+    ui.resize(600.0, 400.0);
+    let splitter = ui.by_role(Role::Splitter, "Resize");
+    assert!(
+        splitter.bounds.width < 20.0,
+        "splitter width was {}",
+        splitter.bounds.width
+    );
 }

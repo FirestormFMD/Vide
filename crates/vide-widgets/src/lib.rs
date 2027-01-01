@@ -22,6 +22,7 @@ mod image;
 mod layout;
 mod model;
 mod popups;
+mod shell;
 mod text;
 mod video;
 
@@ -36,6 +37,7 @@ pub use image::{ImageAlign, ImageExt, ImageStatus, ImageView, ObjectFit, image, 
 pub use layout::{ScrollView, Tab, VirtualList, scroll_view, split_pane, tab, tabs, virtual_list};
 pub use model::{ModelExt, ModelProjection, ModelView, model_cube, model_file, model_view};
 pub use popups::{MenuItem, context_menu, dialog, dropdown, menu, tooltip};
+pub use shell::{badge, card, group_box, menu_bar, separator, status_bar, toolbar};
 pub use text::{Text, TextExt, rich_text, text};
 pub use vide_3d::OrthoView;
 pub use video::{Video, VideoExt, video, video_player, video_player_with, video_with};

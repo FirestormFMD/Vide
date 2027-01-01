@@ -200,6 +200,12 @@ impl Widget for TextField {
         };
         style.corners = vide_scene::Corners::all(style.theme.radii.md);
         style.text_color = colors.text;
+        if matches!(
+            style.theme.look,
+            vide_core::ControlLook::Bevel | vide_core::ControlLook::Aero
+        ) {
+            style.bevel = vide_core::Bevel::Sunken;
+        }
     }
 
     fn event(&mut self, cx: &mut EventCx, event: &Event) {

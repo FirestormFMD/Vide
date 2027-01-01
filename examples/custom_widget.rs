@@ -42,9 +42,10 @@ impl Widget for Level {
         let b = cx.bounds();
         let v = self.value.get_untracked();
         let track = Rect::new(b.x, b.center().y - 3.0, b.width, 6.0);
-        cx.quad(Quad::new(track, palette::RAISED).radius(3.0));
+        let colors = cx.style().theme.colors;
+        cx.quad(Quad::new(track, colors.raised).radius(3.0));
         let filled = Rect::new(track.x, track.y, track.width * v, 6.0);
-        cx.quad(Quad::new(filled, palette::ACCENT).radius(3.0));
+        cx.quad(Quad::new(filled, colors.accent).radius(3.0));
         let knob = Rect::new(b.x + (b.width - 16.0) * v, b.center().y - 8.0, 16.0, 16.0);
         cx.quad(Quad::new(knob, Color::WHITE).radius(8.0));
     }
@@ -130,12 +131,16 @@ pub fn mixer(cx: Cx) -> impl IntoElement {
         .gap(16)
         .child(text("Mixer").font_size(24).bold())
         .child(
-            row()
-                .child(text("Volume"))
-                .child(spacer())
-                .child(text(move || format!("{:.0}%", volume.get() * 100.0)).color(palette::MUTED)),
+            row().child(text("Volume")).child(spacer()).child(
+                text(move || format!("{:.0}%", volume.get() * 100.0))
+                    .color(move || Cx::current().theme().colors.muted),
+            ),
         )
         .child(level("Volume", volume))
         .child(row().gap(8).child(analyze).child(mute_button).child(lock))
-        .child(text(status).color(palette::MUTED).id("status"))
+        .child(
+            text(status)
+                .color(move || Cx::current().theme().colors.muted)
+                .id("status"),
+        )
 }

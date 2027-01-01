@@ -12,12 +12,12 @@ The framework owns a tree of long-lived widgets. Each widget keeps its identity,
 - **Dynamic children.** `show(condition, ...)` and `for_each(list, key, ...)` add and remove subtrees while preserving the state of surviving items.
 - **Events.** Capture and bubble phases, pointer capture, hover tracking, keyboard focus with Tab navigation, and shortcuts.
 - **Custom widgets.** A `Widget` trait with hooks for measuring, painting, events and accessibility. Built-in widgets use the same trait.
-- **Current scope.** Milestones 6–8 add images, video, model views, the gallery and packaging. See [decision 0009](../decisions/0009-images-and-3d.md) and [decision 0010](../decisions/0010-video-backend.md).
+- **Current scope.** Milestones 6–8 add images, video, model views, the gallery and packaging. See [decision 0009](../decisions/0009-images-and-3d.md), [decision 0010](../decisions/0010-video-backend.md) and [decision 0011](../decisions/0011-visual-effects-and-classic-chrome.md).
 - **Overlays.** A per-window overlay layer hosts menus, popovers, tooltips and dialogs.
 
 ### Initial widget set
 
-Text, rich text, button, icon button, checkbox, radio group, switch, slider, progress bar, text field, text area, dropdown, menu, context menu, tooltip, dialog, tabs, scroll view, virtualized list, split pane, image, video player, model view and title bar.
+Text, rich text, button, icon button, checkbox, radio group, switch, slider, progress bar, text field, text area, dropdown, menu, menu bar, context menu, tooltip, dialog, tabs, scroll view, virtualized list, split pane, card, group box, badge, separator, toolbar, status bar, image, video player, model view and title bar.
 
 ## Animations
 
@@ -136,6 +136,9 @@ Required behaviors: dragging, double-click to maximize, edge and corner resizing
 
 - Design tokens for color, spacing, typography, radius, elevation and motion.
 - Default light and dark themes with a restrained look and an accent derived from the Vide logo, plus OLED, Win 7, Win XP and Pixel.
+- Drop shadows, inner shadows, outer glow, inner glow, bevel and glass shine. Win 7 applies bevel and shine; Win XP and Pixel apply a bevel.
+- Application-shell widgets: menu bar, toolbar, status bar, card, group box, badge and separator.
+- Menus support separators, disabled items and arrow-key movement.
 - State styles for hover, pressed, focused, disabled and selected.
 - A visible keyboard focus ring and WCAG AA contrast in the default themes.
 - A bundled open-licensed UI font for consistent rendering, with system fonts available.

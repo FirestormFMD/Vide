@@ -141,8 +141,14 @@ void main() {
         color = fill * outer;
     } else if (kind == KIND_SHADOW) {
         float value = shadow(p, inst.rect, inst.radii, inst.params.x);
-        value *= 1.0 - coverage(rounded_rect(p, inst.color2, inst.params2));
-        color = inst.color * value;
+        if (inst.ids.y == 1u) {
+            // Inset: keep the blurred hole inside the caster.
+            float inside = coverage(rounded_rect(p, inst.color2, inst.params2));
+            color = inst.color * inside * (1.0 - value);
+        } else {
+            value *= 1.0 - coverage(rounded_rect(p, inst.color2, inst.params2));
+            color = inst.color * value;
+        }
     } else if (kind == KIND_MASK) {
         ivec2 texel = ivec2(inst.params.xy + floor(p - inst.rect.xy));
         float mask = texelFetch(textures[nonuniformEXT(inst.ids.y)], texel, 0).r;

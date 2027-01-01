@@ -66,10 +66,11 @@ pub use overlay::OverlayId;
 pub use prop::{IntoProp, IntoValue, Prop};
 pub use reactive::{Memo, Signal, untracked};
 pub use style::{
-    Align, Cursor, Insets, Justify, Length, Style, Track, WidgetState, palette, percent,
+    Align, Bevel, Cursor, Insets, Justify, Length, Shine, Style, Track, WidgetState, palette,
+    percent,
 };
 pub use tasks::TaskHandle;
-pub use theme::{Breakpoint, ColorScheme, Motion, Theme, ThemePreference};
+pub use theme::{Breakpoint, ColorScheme, ControlLook, Motion, Theme, ThemePreference};
 pub use tree::{FrameStats, WidgetId};
 pub use ui::{AccessAction, AccessNode, AccessTree, Ui, UiConfig, WidgetInfo};
 pub use vide_anim::{Animatable, Easing, Repeat, Spring, Transform};

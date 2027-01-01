@@ -108,13 +108,21 @@ impl Widget for Button {
             fill = fill.with_alpha(fill.to_f32()[3] * 0.4);
             fg = colors.muted.with_alpha(0.6);
         }
+        if state.selected && !state.disabled {
+            fill = colors.accent;
+            fg = colors.on_accent;
+        }
         style.background = fill.into();
         style.text_color = fg;
         style.font_weight = 550;
         style.corners = Corners::all(style.theme.radii.md);
-        if self.kind == Kind::Normal {
+        if self.kind == Kind::Normal && !state.selected {
             style.border_width = 1.0;
             style.border_color = colors.line;
+        }
+        if state.selected {
+            style.border_width = 1.0;
+            style.border_color = colors.accent;
         }
     }
 

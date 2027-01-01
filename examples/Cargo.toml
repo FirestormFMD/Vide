@@ -68,6 +68,14 @@ name = "chrome"
 path = "chrome.rs"
 
 [[example]]
+name = "effects"
+path = "effects.rs"
+
+[[example]]
+name = "studio"
+path = "studio.rs"
+
+[[example]]
 name = "images"
 path = "images.rs"
 

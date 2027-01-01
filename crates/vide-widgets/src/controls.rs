@@ -107,20 +107,20 @@ impl Widget for CheckBox {
                 ),
         );
         if self.checked {
-            cx.quad(
-                Quad::new(
-                    Rect::new(box_rect.x + 4.0, box_rect.y + 8.0, 4.0, 2.0),
-                    colors.on_accent,
-                )
-                .radius(1.0),
-            );
-            cx.quad(
-                Quad::new(
-                    Rect::new(box_rect.x + 7.0, box_rect.y + 5.0, 7.0, 2.0),
-                    colors.on_accent,
-                )
-                .radius(1.0),
-            );
+            // A short down-stroke and a longer up-stroke form a check mark.
+            let mark = colors.on_accent;
+            for (dx, dy) in [(4.0, 8.0), (5.5, 10.0), (7.0, 12.0)] {
+                cx.quad(
+                    Quad::new(Rect::new(box_rect.x + dx, box_rect.y + dy, 2.2, 2.2), mark)
+                        .radius(1.0),
+                );
+            }
+            for (dx, dy) in [(8.5, 10.0), (10.0, 7.5), (11.5, 5.0), (13.0, 3.0)] {
+                cx.quad(
+                    Quad::new(Rect::new(box_rect.x + dx, box_rect.y + dy, 2.2, 2.2), mark)
+                        .radius(1.0),
+                );
+            }
         }
         paint_label(&self.label, cx, 18.0);
     }

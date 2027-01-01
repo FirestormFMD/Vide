@@ -4,6 +4,12 @@
 
 ### Added
 
+- Drop shadows, inner shadows, outer glow, inner glow, bevel and glass shine, including `Shadow::drop`, `Shadow::glow`, `Shadow::inner` and `Shadow::inner_glow`.
+- Win 7 controls draw a bevel and glass shine. Win XP and Pixel draw a bevel. Text fields use a sunken bevel on those themes.
+- Shell widgets: `menu_bar`, `toolbar`, `status_bar`, `card`, `group_box`, `badge` and `separator`.
+- Menu separators, disabled commands, and Up/Down/Home/End movement. Dropdowns close on a second click.
+- `effects` example and a visual-effects guide chapter.
+- `studio` example: a desktop shell with File, Edit, View, Tools and Help menus, a toolbar, sidebar, fake project cards and dialogs.
 - Image loading for PNG, JPEG, WebP, GIF, BMP and SVG, with fit modes, tinting, a shared cache and background decoding.
 - `image` widget and `images` example.
 - OBJ loading, `ModelView`, perspective and orthographic cameras, and opt-in orbit, pan and zoom.
@@ -11,6 +17,24 @@
 - Video playback through `alhazen-core`, with `video` and `video_player` widgets and a `video` example. Playback opens local files; HTTP and HLS are not enabled. `VideoPlayerHandle::with_backend` plugs in a custom `VideoBackend`.
 - Gallery app, media-browser tutorial, packaging guides and device-loss recovery.
 - Decision records for images/3D and the video backend.
+
+### Fixed
+
+- Menus reopen on the next click after Escape, an outside click or choosing an item.
+- Bound `.glow`, `.inner_shadow`, `.inner_glow` and `.effect` values update in place instead of stacking another copy.
+- Menus and dropdowns open under the control instead of at the pointer.
+- Overlay dismiss layers are groups, so they no longer steal menu-item labels.
+- Dialogs close on Escape, and Close takes focus when a dialog opens.
+- Checked checkboxes draw a check mark.
+- Selected buttons, tabs and sidebar items use the accent fill.
+- `split_pane` keeps a 6-pixel splitter instead of stretching to fill.
+- A non-resizable window is also not maximizable.
+- Milestone 2 examples read theme colors, so they stay readable on a light system theme.
+- A missing Vulkan driver no longer maps a blank window before the error dialog.
+- Older guide pages no longer say that widgets still use the dark `palette` or that text cannot be edited.
+
+### Added
+
 - Named themes: OLED, Win 7, Win XP and Pixel, selectable with `ThemePreference` or `Cx::set_theme`.
 - `themes` example: an interactive settings menu that changes the window theme.
 - Native, integrated and custom window decorations, a default `title_bar`, and drag, resize, minimize, maximize and close.

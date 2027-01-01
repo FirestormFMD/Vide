@@ -81,11 +81,11 @@ See [`examples/text.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples
 - Font sizes above 400 physical pixels are reduced to that limit.
 - Line breaking for Thai, Lao, Khmer and Burmese is limited.
 - Chinese and Japanese wrap between characters. Dictionary word breaks are not enabled yet, and laying out that text currently prints an ICU4X segmentation error to standard error. The glyphs still draw when a system font covers them.
-- Text cannot be selected or edited yet.
+- Text fields and text areas support selection, clipboard shortcuts and IME composition. Canvas text is not editable.
 
 ## Common mistakes
 
-- **Text is invisible**: the default color is white. Set `color` on light backgrounds.
+- **Text is invisible**: canvas text defaults to the current theme color. Set `color` when the background does not contrast with it.
 - **Centered text is not centered**: alignment needs a `max_width` to align within.
 - **A custom font is ignored**: use the family name stored in the font, which can differ from the file name.
 - **`invalid font`**: `App::font` accepts TrueType and OpenType data (`.ttf`, `.otf`, `.ttc`).

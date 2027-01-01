@@ -43,6 +43,7 @@ impl EventHandler for Test {
         let window = cx
             .create_window(&WindowConfig::new("swapchain test"))
             .unwrap();
+        window.set_visible(true);
         let config = RendererConfig {
             validation: if flag("VIDE_REQUIRE_GPU") {
                 Validation::Required
@@ -74,6 +75,7 @@ impl EventHandler for Test {
 
         // A second window shares the device.
         let other = cx.create_window(&WindowConfig::new("second")).unwrap();
+        other.set_visible(true);
         let mut other_target = renderer.create_window_target(&other).unwrap();
         present(&mut other_target, Color::BLACK);
         present(&mut target, Color::BLACK);

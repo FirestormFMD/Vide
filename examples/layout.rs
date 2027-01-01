@@ -19,13 +19,13 @@ fn tile(label: &str) -> Element {
     column()
         .height(72)
         .center()
-        .background(palette::RAISED)
+        .background(|| Cx::current().theme().colors.raised)
         .radius(10)
         .child(text(label))
 }
 
 /// Builds the layout demo.
-pub fn layout(_: Cx) -> impl IntoElement {
+pub fn layout(cx: Cx) -> impl IntoElement {
     // ANCHOR: shell
     row()
         .child(
@@ -33,12 +33,12 @@ pub fn layout(_: Cx) -> impl IntoElement {
                 .width(180)
                 .padding(16)
                 .gap(8)
-                .background(palette::SURFACE)
+                .background(move || cx.theme().colors.surface)
                 .child(text("Library").font_size(18).bold())
-                .child(text("Recent").color(palette::ACCENT))
-                .child(text("Shared").color(palette::MUTED))
+                .child(text("Recent").color(move || Cx::current().theme().colors.accent))
+                .child(text("Shared").color(move || Cx::current().theme().colors.muted))
                 .child(spacer())
-                .child(text("6 items").color(palette::MUTED)),
+                .child(text("6 items").color(move || Cx::current().theme().colors.muted)),
         )
         .child(
             column()
@@ -87,7 +87,7 @@ fn banner() -> impl IntoElement {
                 .padding(Insets::xy(10.0, 4.0))
                 .radius(12)
                 .background(Color::BLACK.with_alpha(0.35))
-                .child(text("Draft")),
+                .child(text("Draft").color(Color::WHITE)),
         )
     // ANCHOR_END: stack
 }

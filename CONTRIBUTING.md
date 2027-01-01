@@ -93,6 +93,17 @@ Then run `cargo run --example themes` and confirm that:
 
 - Choosing Dark, Light, OLED, Win 7, Win XP or Pixel updates the window immediately.
 
+Then run `cargo run --example effects` and confirm that:
+
+- Drop shadows, glows, inner shadows, bevels and shine are visible.
+- Choosing Win 7, Win XP or Pixel restyles the swatches immediately.
+
+Then run `cargo run --example studio` and confirm that:
+
+- File, Edit, View, Tools and Help open under their buttons and reopen on the next click.
+- Library, Timeline, Inspector and Effects switch the main panel.
+- About and Preferences open dialogs that close with Escape or Close.
+
 Then run `cargo run --example chrome` and confirm that:
 
 - The custom title bar moves the window, double-click maximizes, and the edges resize.

@@ -57,12 +57,12 @@ pub use canvas::Canvas;
 pub use error::{Error, Result};
 pub use vide_3d::{Model, Orbit, OrthoView, load_obj};
 pub use vide_core::{
-    Accessibility, Align, Animatable, AnimationHandle, AnyElement, Available, Breakpoint,
-    ChromeCapabilities, ClickEvent, ColorScheme, Container, Cursor, Cx, Decorations, Easing,
-    Element, Event, EventCx, Handle, ImeEvent, Insets, IntoElement, IntoProp, IntoValue,
+    Accessibility, Align, Animatable, AnimationHandle, AnyElement, Available, Bevel, Breakpoint,
+    ChromeCapabilities, ClickEvent, ColorScheme, Container, ControlLook, Cursor, Cx, Decorations,
+    Easing, Element, Event, EventCx, Handle, ImeEvent, Insets, IntoElement, IntoProp, IntoValue,
     Invalidate, Justify, Key, KeyEvent, Length, MeasureCx, Memo, Modifiers, Motion, OverlayId,
-    PaintCx, ParseShortcutError, Phase, PointerButton, PointerEvent, Prop, Repeat, Role, Shortcut,
-    ShortcutConvention, Show, Signal, Spring, Style, TaskHandle, TextInputEvent, Theme,
+    PaintCx, ParseShortcutError, Phase, PointerButton, PointerEvent, Prop, Repeat, Role, Shine,
+    Shortcut, ShortcutConvention, Show, Signal, Spring, Style, TaskHandle, TextInputEvent, Theme,
     ThemePreference, Timeline, Track, Transform, Transition, WheelEvent, Widget, WidgetId,
     WidgetState, WindowChrome, WindowCommand, WindowControl, column, component, empty, for_each,
     grid, palette, percent, row, show, spacer, stack, untracked,
@@ -84,11 +84,12 @@ pub use vide_vulkan::PowerPreference;
 pub use vide_widgets::{
     Button, ButtonExt, CheckBox, ImageExt, ImageView, MenuItem, ModelExt, ModelProjection,
     ModelView, ObjectFit, Progress, Radio, ScrollView, Slider, SliderExt, Switch, Tab, Text,
-    TextExt, TextField, TextFieldExt, TitleBar, Video, VideoExt, VirtualList, button, checkbox,
-    chrome_shell, context_menu, dialog, dropdown, icon_button, image, menu, model_cube, model_file,
-    model_view, progress, radio, radio_group, rich_text, scroll_view, slider, split_pane, switch,
-    tab, tabs, text, text_area, text_field, title_bar, tooltip, video, video_player,
-    video_player_with, video_with, virtual_list,
+    TextExt, TextField, TextFieldExt, TitleBar, Video, VideoExt, VirtualList, badge, button, card,
+    checkbox, chrome_shell, context_menu, dialog, dropdown, group_box, icon_button, image, menu,
+    menu_bar, model_cube, model_file, model_view, progress, radio, radio_group, rich_text,
+    scroll_view, separator, slider, split_pane, status_bar, switch, tab, tabs, text, text_area,
+    text_field, title_bar, toolbar, tooltip, video, video_player, video_player_with, video_with,
+    virtual_list,
 };
 
 /// Everything needed to write a custom widget.
@@ -163,17 +164,18 @@ pub mod test {
 /// The types most applications need, for `use vide::prelude::*;`.
 pub mod prelude {
     pub use crate::{
-        Align, Animatable, AnimationHandle, AnyElement, App, Breakpoint, ButtonExt, Canvas, Color,
-        ColorScheme, Corners, Cx, Decorations, Easing, Element, FontFamily, Gradient, Handle,
-        ImageDraw, ImageExt, ImageSource, Insets, IntoElement, Justify, Key, Length, Memo,
-        MenuItem, ModelExt, ModelProjection, Motion, ObjectFit, OrthoView, Point, PowerPreference,
-        Quad, Rect, Repeat, RichText, Role, Shadow, Shortcut, Signal, Size, SliderExt, Spring, Tab,
-        TextAlign, TextExt, TextFieldExt, TextOptions, TextStyle, Texture, Theme, ThemePreference,
-        Timeline, Track, Transform, Transition, VideoExt, WindowControl, WindowOptions, button,
-        checkbox, column, component, context_menu, dialog, dropdown, empty, for_each, grid,
-        icon_button, image, menu, model_cube, model_file, model_view, palette, percent, progress,
-        radio, radio_group, rich_text, row, scroll_view, show, slider, spacer, split_pane, stack,
-        switch, tab, tabs, text, text_area, text_field, title_bar, tooltip, video, video_player,
+        Align, Animatable, AnimationHandle, AnyElement, App, Bevel, Breakpoint, ButtonExt, Canvas,
+        Color, ColorScheme, ControlLook, Corners, Cx, Decorations, Easing, Element, FontFamily,
+        Gradient, Handle, ImageDraw, ImageExt, ImageSource, Insets, IntoElement, Justify, Key,
+        Length, Memo, MenuItem, ModelExt, ModelProjection, Motion, ObjectFit, OrthoView, Point,
+        PowerPreference, Quad, Rect, Repeat, RichText, Role, Shadow, Shine, Shortcut, Signal, Size,
+        SliderExt, Spring, Tab, TextAlign, TextExt, TextFieldExt, TextOptions, TextStyle, Texture,
+        Theme, ThemePreference, Timeline, Track, Transform, Transition, VideoExt, WindowControl,
+        WindowOptions, badge, button, card, checkbox, column, component, context_menu, dialog,
+        dropdown, empty, for_each, grid, group_box, icon_button, image, menu, menu_bar, model_cube,
+        model_file, model_view, palette, percent, progress, radio, radio_group, rich_text, row,
+        scroll_view, separator, show, slider, spacer, split_pane, stack, status_bar, switch, tab,
+        tabs, text, text_area, text_field, title_bar, toolbar, tooltip, video, video_player,
         virtual_list,
     };
 }

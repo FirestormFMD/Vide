@@ -114,6 +114,8 @@ pub struct Shadow {
     pub blur: f32,
     /// How far the shadow grows beyond the shape on every side.
     pub spread: f32,
+    /// When `true`, the shadow is drawn inside the shape, as in CSS `inset`.
+    pub inset: bool,
 }
 
 impl Shadow {
@@ -126,7 +128,31 @@ impl Shadow {
             offset: Point::new(0.0, 4.0),
             blur: 12.0,
             spread: 0.0,
+            inset: false,
         }
+    }
+
+    /// A drop shadow with the default offset, blur and spread.
+    pub fn drop(rect: Rect, color: Color) -> Self {
+        Self::new(rect, color)
+    }
+
+    /// An outer glow: no offset, a wide blur and a little spread.
+    pub fn glow(rect: Rect, color: Color) -> Self {
+        Self::new(rect, color)
+            .offset(0.0, 0.0)
+            .blur(18.0)
+            .spread(2.0)
+    }
+
+    /// An inner shadow, shifted slightly down.
+    pub fn inner(rect: Rect, color: Color) -> Self {
+        Self::new(rect, color).inset().offset(0.0, 2.0).blur(8.0)
+    }
+
+    /// An inner glow: inset, no offset, a wide blur.
+    pub fn inner_glow(rect: Rect, color: Color) -> Self {
+        Self::new(rect, color).inset().offset(0.0, 0.0).blur(14.0)
     }
 
     /// Sets the corner radii of the casting shape.
@@ -150,6 +176,12 @@ impl Shadow {
     /// Grows the shadow on every side. Negative values shrink it.
     pub fn spread(mut self, spread: f32) -> Self {
         self.spread = spread;
+        self
+    }
+
+    /// Draws the shadow inside the shape instead of behind it.
+    pub fn inset(mut self) -> Self {
+        self.inset = true;
         self
     }
 }
