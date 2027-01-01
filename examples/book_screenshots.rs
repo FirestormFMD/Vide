@@ -388,7 +388,11 @@ fn widget_screenshots_match_examples() {
         ),
         (
             "video",
-            vide::test::window(&video::options(), video::video_demo),
+            // Decoders differ between platforms and deliver frames on their own
+            // schedule, so the screenshot uses a fixed frame.
+            vide::test::window(&video::options(), |cx| {
+                video::video_demo_with(cx, FixedBackend::handle())
+            }),
         ),
         (
             "gallery",
@@ -409,4 +413,67 @@ fn widget_screenshots_match_examples() {
         assert_matches_reference(&image, book_image(name), Tolerance::default());
     }
     harness.finish();
+}
+
+/// A backend that shows one fixed frame per position.
+struct FixedBackend {
+    state: vide::PlaybackState,
+    position: std::time::Duration,
+}
+
+impl FixedBackend {
+    fn handle() -> vide::VideoPlayerHandle {
+        vide::VideoPlayerHandle::with_backend(Self {
+            state: vide::PlaybackState::Idle,
+            position: std::time::Duration::ZERO,
+        })
+    }
+}
+
+impl vide::VideoBackend for FixedBackend {
+    fn open(&mut self, _: &std::path::Path) -> Result<(), vide::VideoError> {
+        self.state = vide::PlaybackState::Paused;
+        Ok(())
+    }
+    fn play(&mut self) {
+        self.state = vide::PlaybackState::Playing;
+    }
+    fn pause(&mut self) {
+        self.state = vide::PlaybackState::Paused;
+    }
+    fn seek(&mut self, position: std::time::Duration) -> Result<(), vide::VideoError> {
+        self.position = position;
+        Ok(())
+    }
+    fn set_volume(&mut self, _: f32) {}
+    fn set_muted(&mut self, _: bool) {}
+    fn set_rate(&mut self, _: f32) {}
+    fn set_looping(&mut self, _: bool) {}
+    fn position(&self) -> std::time::Duration {
+        self.position
+    }
+    fn duration(&self) -> Option<std::time::Duration> {
+        Some(std::time::Duration::from_secs(2))
+    }
+    fn state(&self) -> vide::PlaybackState {
+        self.state
+    }
+    fn current_frame(&mut self) -> Option<vide::VideoFrameData> {
+        let (size, luma) = {
+            let frame =
+                vide_test::Image::from_png(include_bytes!("reference/video_frame.png")).unwrap();
+            (frame.size(), frame.pixels().to_vec())
+        };
+        Some(vide::VideoFrameData {
+            size,
+            pts: self.position,
+            luma,
+            chroma: None,
+            limited_range: false,
+            bt709: true,
+        })
+    }
+    fn close(&mut self) {
+        self.state = vide::PlaybackState::Idle;
+    }
 }

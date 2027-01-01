@@ -22,6 +22,8 @@ Run `cargo run --example video`. The example plays `examples/assets/clip.webm`.
 
 `video_player` wires those to buttons and sliders. Dropping the last handle releases the decoder.
 
+To keep a handle of your own, pass it to `video_with` or `video_player_with`. `VideoPlayerHandle::with_backend` accepts a custom `VideoBackend`, which is useful for another decoder or for fixed frames in tests.
+
 ## Realistic example
 
 The [gallery](../../../examples/gallery.rs) puts a player on its Video tab.
@@ -41,6 +43,6 @@ The [gallery](../../../examples/gallery.rs) puts a player on its Video tab.
 
 ## See also
 
-- API reference: `video`, `video_player`, `VideoPlayerHandle`
+- API reference: `video`, `video_player`, `VideoPlayerHandle`, `VideoBackend`
 - [Images](images.md)
 - [Decision 0010](../../decisions/0010-video-backend.md)

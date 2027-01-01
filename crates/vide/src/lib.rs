@@ -68,7 +68,8 @@ pub use vide_core::{
     grid, palette, percent, row, show, spacer, stack, untracked,
 };
 pub use vide_media::{
-    ImageCache, ImageLimits, ImageSource, PlaybackState, VideoPlayerHandle, decode_path,
+    ImageCache, ImageLimits, ImageSource, PlaybackState, VideoBackend, VideoCapabilities,
+    VideoError, VideoFrameData, VideoPlayerHandle, decode_path,
 };
 pub use vide_scene::{
     Border, Brush, Camera, Color, Corners, Gradient, GradientKind, GradientStop, ImageDraw,
@@ -86,7 +87,8 @@ pub use vide_widgets::{
     TextExt, TextField, TextFieldExt, TitleBar, Video, VideoExt, VirtualList, button, checkbox,
     chrome_shell, context_menu, dialog, dropdown, icon_button, image, menu, model_cube, model_file,
     model_view, progress, radio, radio_group, rich_text, scroll_view, slider, split_pane, switch,
-    tab, tabs, text, text_area, text_field, title_bar, tooltip, video, video_player, virtual_list,
+    tab, tabs, text, text_area, text_field, title_bar, tooltip, video, video_player,
+    video_player_with, video_with, virtual_list,
 };
 
 /// Everything needed to write a custom widget.

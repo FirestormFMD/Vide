@@ -108,16 +108,31 @@ struct Player {
     backend: Box<dyn VideoBackend>,
     looping: bool,
     path: Option<PathBuf>,
+    failed: bool,
+    volume: Option<f32>,
+    muted: Option<bool>,
+    rate: Option<f32>,
 }
 
 impl VideoPlayerHandle {
     /// Creates a player using the default backend.
     pub fn new() -> Self {
+        Self::with_backend(default_backend())
+    }
+
+    /// Creates a player that decodes through a custom [`VideoBackend`].
+    ///
+    /// Pass the handle to `video_with` or `video_player_with` to show its frames.
+    pub fn with_backend(backend: impl VideoBackend + 'static) -> Self {
         Self {
             inner: Arc::new(std::sync::Mutex::new(Player {
-                backend: default_backend(),
+                backend: Box::new(backend),
                 looping: false,
                 path: None,
+                failed: false,
+                volume: None,
+                muted: None,
+                rate: None,
             })),
         }
     }
@@ -135,7 +150,21 @@ impl VideoPlayerHandle {
     pub fn open(&self, path: impl AsRef<Path>) -> Result<(), VideoError> {
         let path = path.as_ref().to_path_buf();
         let mut player = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        player.backend.open(&path)?;
+        let player = &mut *player;
+        let result = player.backend.open(&path);
+        player.failed = result.is_err();
+        result?;
+        // Settings chosen before the file opened still apply.
+        if let Some(volume) = player.volume {
+            player.backend.set_volume(volume);
+        }
+        if let Some(muted) = player.muted {
+            player.backend.set_muted(muted);
+        }
+        if let Some(rate) = player.rate {
+            player.backend.set_rate(rate);
+        }
+        player.backend.set_looping(player.looping);
         player.path = Some(path);
         Ok(())
     }
@@ -169,29 +198,25 @@ impl VideoPlayerHandle {
 
     /// Sets volume.
     pub fn set_volume(&self, volume: f32) {
-        self.inner
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .backend
-            .set_volume(volume.clamp(0.0, 1.0));
+        let volume = volume.clamp(0.0, 1.0);
+        let mut player = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        player.volume = Some(volume);
+        player.backend.set_volume(volume);
     }
 
     /// Sets mute.
     pub fn set_muted(&self, muted: bool) {
-        self.inner
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .backend
-            .set_muted(muted);
+        let mut player = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        player.muted = Some(muted);
+        player.backend.set_muted(muted);
     }
 
     /// Sets playback rate.
     pub fn set_rate(&self, rate: f32) {
-        self.inner
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .backend
-            .set_rate(rate.clamp(0.25, 4.0));
+        let rate = rate.clamp(0.25, 4.0);
+        let mut player = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        player.rate = Some(rate);
+        player.backend.set_rate(rate);
     }
 
     /// Sets looping.
@@ -221,11 +246,11 @@ impl VideoPlayerHandle {
 
     /// Playback state.
     pub fn state(&self) -> PlaybackState {
-        self.inner
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .backend
-            .state()
+        let player = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if player.failed {
+            return PlaybackState::Failed;
+        }
+        player.backend.state()
     }
 
     /// Uploads the current frame into `luma` and `chroma`, creating textures as needed.
@@ -253,11 +278,9 @@ impl VideoPlayerHandle {
 
     /// Closes the current file and releases decoder resources.
     pub fn close(&self) {
-        self.inner
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .backend
-            .close();
+        let mut player = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        player.failed = false;
+        player.backend.close();
     }
 }
 
@@ -297,8 +320,8 @@ fn ensure_plane(
     }
 }
 
-fn default_backend() -> Box<dyn VideoBackend> {
-    Box::new(AlhazenBackend::default())
+fn default_backend() -> AlhazenBackend {
+    AlhazenBackend::default()
 }
 
 #[derive(Default)]
@@ -311,11 +334,7 @@ struct AlhazenBackend {
 impl VideoBackend for AlhazenBackend {
     fn open(&mut self, path: &Path) -> Result<(), VideoError> {
         self.close();
-        let source =
-            alhazen_core::Source::parse(&path.to_string_lossy()).map_err(|e| VideoError::Open {
-                path: path.to_path_buf(),
-                reason: e.to_string(),
-            })?;
+        let source = alhazen_core::Source::File(path.to_path_buf());
         let config = alhazen_core::PlayerConfig {
             frame_formats: vec![
                 alhazen_core::FrameFormat::Yuv,
@@ -399,6 +418,11 @@ impl VideoBackend for AlhazenBackend {
     fn current_frame(&mut self) -> Option<VideoFrameData> {
         let player = self.player.as_ref()?;
         let frame = player.current_frame()?;
+        if let Some(last) = &self.last
+            && last.pts == frame.pts()
+        {
+            return Some(last.clone());
+        }
         let converted = convert_frame(frame)?;
         self.last = Some(converted.clone());
         Some(converted)
@@ -412,6 +436,16 @@ impl VideoBackend for AlhazenBackend {
 
 fn convert_frame(frame: alhazen_core::VideoFrame) -> Option<VideoFrameData> {
     match frame {
+        alhazen_core::VideoFrame::Yuv(yuv)
+            if yuv.layout != alhazen_core::decode::PixelLayout::I420
+                || yuv.color.transfer.is_hdr()
+                || yuv.color.matrix == alhazen_core::color::ColorMatrix::Bt2020 =>
+        {
+            // The shader handles SDR 4:2:0 only, so convert anything else here.
+            let mut bgra = Vec::new();
+            alhazen_core::convert::frame_to_bgra(&yuv, &mut bgra).ok()?;
+            Some(rgba_frame(yuv.width, yuv.height, yuv.pts, bgra))
+        }
         alhazen_core::VideoFrame::Yuv(yuv) => {
             let planes = yuv.u8_planes()?;
             let width = yuv.width;
@@ -440,21 +474,22 @@ fn convert_frame(frame: alhazen_core::VideoFrame) -> Option<VideoFrameData> {
             height,
             bgra,
             pts,
-        } => {
-            let mut rgba = bgra.to_vec();
-            for px in rgba.as_chunks_mut::<4>().0 {
-                px.swap(0, 2);
-            }
-            Some(VideoFrameData {
-                size: PhysicalSize::new(width, height),
-                pts,
-                luma: rgba,
-                chroma: None,
-                limited_range: false,
-                bt709: true,
-            })
-        }
+        } => Some(rgba_frame(width, height, pts, bgra.to_vec())),
         _ => None,
+    }
+}
+
+fn rgba_frame(width: u32, height: u32, pts: Duration, mut pixels: Vec<u8>) -> VideoFrameData {
+    for px in pixels.as_chunks_mut::<4>().0 {
+        px.swap(0, 2);
+    }
+    VideoFrameData {
+        size: PhysicalSize::new(width, height),
+        pts,
+        luma: pixels,
+        chroma: None,
+        limited_range: false,
+        bt709: true,
     }
 }
 

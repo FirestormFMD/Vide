@@ -38,7 +38,7 @@ pub use model::{ModelExt, ModelProjection, ModelView, model_cube, model_file, mo
 pub use popups::{MenuItem, context_menu, dialog, dropdown, menu, tooltip};
 pub use text::{Text, TextExt, rich_text, text};
 pub use vide_3d::OrthoView;
-pub use video::{Video, VideoExt, video, video_player, video_with};
+pub use video::{Video, VideoExt, video, video_player, video_player_with, video_with};
 
 /// Corner radius for a painted control.
 ///

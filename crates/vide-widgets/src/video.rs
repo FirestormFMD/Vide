@@ -28,11 +28,37 @@ pub struct Video {
     tick: Signal<u64>,
     cx: Cx,
     armed: Rc<Cell<bool>>,
+    /// Repaints left while a paused player waits for a frame.
+    settle: Rc<Cell<u32>>,
 }
+
+/// About two seconds of repaints for a frame that arrives while paused.
+const SETTLE_TICKS: u32 = 125;
 
 /// Plays `path`.
 pub fn video(path: impl AsRef<Path>) -> Element<Video> {
     video_with(path, VideoPlayerHandle::new(), true)
+}
+
+/// Link from the transport controls to the picture they drive.
+#[derive(Clone)]
+struct Refresh {
+    tick: Signal<u64>,
+    settle: Rc<Cell<u32>>,
+}
+
+impl Refresh {
+    fn new(cx: &Cx) -> Self {
+        Self {
+            tick: cx.signal(0),
+            settle: Rc::new(Cell::new(SETTLE_TICKS)),
+        }
+    }
+
+    fn now(&self) {
+        self.settle.set(SETTLE_TICKS);
+        self.tick.update(|n| *n += 1);
+    }
 }
 
 /// Plays `path` through an existing player handle.
@@ -41,9 +67,19 @@ pub fn video_with(
     player: VideoPlayerHandle,
     autoplay: bool,
 ) -> Element<Video> {
+    let refresh = Refresh::new(&Cx::current());
+    surface(path, player, autoplay, refresh)
+}
+
+fn surface(
+    path: impl AsRef<Path>,
+    player: VideoPlayerHandle,
+    autoplay: bool,
+    refresh: Refresh,
+) -> Element<Video> {
     let path = path.as_ref().to_path_buf();
     let cx = Cx::current();
-    let tick = cx.signal(0);
+    let Refresh { tick, settle } = refresh;
     let open_player = player.clone();
     let open_path = path.clone();
     cx.spawn(move || open_player.open(&open_path), {
@@ -70,6 +106,7 @@ pub fn video_with(
         tick,
         cx,
         armed: Rc::new(Cell::new(false)),
+        settle,
     })
     .size(320, 180)
     .role(Role::Video)
@@ -81,27 +118,25 @@ pub fn video_with(
 }
 
 impl Video {
-    fn arm_if_playing(&self) {
-        if !matches!(
-            self.player.state(),
-            PlaybackState::Playing | PlaybackState::Opening
-        ) {
-            return;
+    fn arm_if_needed(&self) {
+        match self.player.state() {
+            PlaybackState::Playing | PlaybackState::Opening => {}
+            PlaybackState::Paused if self.settle.get() > 0 => {
+                if !self.armed.get() {
+                    self.settle.set(self.settle.get() - 1);
+                }
+            }
+            _ => return,
         }
         if self.armed.replace(true) {
             return;
         }
         let armed = self.armed.clone();
-        let player = self.player.clone();
         let tick = self.tick;
+        // Repaint once more even after playback stops, so the last frame shows.
         self.cx.after(Duration::from_millis(16), move || {
             armed.set(false);
-            if matches!(
-                player.state(),
-                PlaybackState::Playing | PlaybackState::Opening
-            ) {
-                tick.update(|n| *n += 1);
-            }
+            tick.update(|n| *n += 1);
         });
     }
 }
@@ -129,6 +164,7 @@ impl Widget for Video {
         {
             self.limited_range = limited;
             self.bt709 = bt709;
+            self.settle.set(0);
         }
         match (&self.luma, &self.chroma) {
             (Some(luma), Some(chroma)) => {
@@ -144,7 +180,7 @@ impl Widget for Video {
                 cx.fill_rect(bounds, cx.style().theme.colors.raised);
             }
         }
-        self.arm_if_playing();
+        self.arm_if_needed();
     }
 
     fn accessibility(&self, info: &mut Accessibility) {
@@ -172,6 +208,11 @@ impl VideoExt for Element<Video> {
 
 /// Video with standard transport controls.
 pub fn video_player(path: impl AsRef<Path>) -> AnyElement {
+    video_player_with(path, VideoPlayerHandle::new())
+}
+
+/// Video with standard transport controls, driven by an existing player handle.
+pub fn video_player_with(path: impl AsRef<Path>, player: VideoPlayerHandle) -> AnyElement {
     let path = path.as_ref().to_path_buf();
     component(move |cx| {
         let playing = cx.signal(true);
@@ -180,7 +221,7 @@ pub fn video_player(path: impl AsRef<Path>) -> AnyElement {
         let volume = cx.signal(1.0_f32);
         let position = cx.signal(0.0_f32);
         let status = cx.signal(String::from("Opening"));
-        let player = VideoPlayerHandle::new();
+        let refresh = Refresh::new(&cx);
         schedule_controls(cx.clone(), player.clone(), position, status, playing);
         cx.effect({
             let player = player.clone();
@@ -196,6 +237,7 @@ pub fn video_player(path: impl AsRef<Path>) -> AnyElement {
         });
         cx.effect({
             let player = player.clone();
+            let refresh = refresh.clone();
             move || {
                 let t = position.get();
                 let Some(duration) = player.duration() else {
@@ -204,6 +246,7 @@ pub fn video_player(path: impl AsRef<Path>) -> AnyElement {
                 let target = duration.mul_f32(t);
                 if player.position().abs_diff(target) > Duration::from_millis(400) {
                     let _ = player.seek(target);
+                    vide_core::untracked(|| refresh.now());
                 }
             }
         });
@@ -212,15 +255,17 @@ pub fn video_player(path: impl AsRef<Path>) -> AnyElement {
         let rate_player = player.clone();
         let play_cx = cx.clone();
         let play_controls = player.clone();
+        let play_refresh = refresh.clone();
         column()
             .gap(8)
-            .child(video_with(&path, player, true).alt("Video"))
+            .child(surface(&path, player, true, refresh).alt("Video"))
             .child(slider(position).range(0.0, 1.0).label("Seek"))
             .child(
                 row()
                     .gap(8)
                     .child(button("Play").on_click(move |_| {
                         play_player.play();
+                        play_refresh.now();
                         playing.set(true);
                         schedule_controls(
                             play_cx.clone(),
@@ -260,9 +305,15 @@ fn schedule_controls(
             }
             status.set(format!("{} {:.1}s", state_name(player.state()), pos));
             playing.set_if_changed(player.state() == PlaybackState::Playing);
+            let state = player.state();
+            if state == PlaybackState::Idle {
+                // The file is still opening in the background.
+                status.set(String::from("Opening"));
+                playing.set_if_changed(true);
+            }
             if matches!(
-                player.state(),
-                PlaybackState::Playing | PlaybackState::Opening
+                state,
+                PlaybackState::Playing | PlaybackState::Opening | PlaybackState::Idle
             ) {
                 schedule_controls(cx, player, position, status, playing);
             }

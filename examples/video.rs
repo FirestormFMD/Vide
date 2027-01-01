@@ -22,11 +22,16 @@ pub fn options() -> WindowOptions {
 }
 
 /// Builds the video demo. Vide calls this once.
-pub fn video_demo(_cx: Cx) -> impl IntoElement {
+pub fn video_demo(cx: Cx) -> impl IntoElement {
+    video_demo_with(cx, vide::VideoPlayerHandle::new())
+}
+
+/// Builds the same demo around a given player, so tests can supply fixed frames.
+pub fn video_demo_with(_cx: Cx, player: vide::VideoPlayerHandle) -> impl IntoElement {
     column()
         .fill()
         .padding(24)
         .gap(12)
         .child(text("Video").font_size(24))
-        .child(video_player(asset("clip.webm")))
+        .child(vide::video_player_with(asset("clip.webm"), player))
 }
