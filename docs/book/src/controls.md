@@ -1,6 +1,6 @@
-# Widgets
+# Built-in widgets
 
-Vide includes the controls a settings-style app needs: choices, text editing, menus, dialogs, scrolling and lists. Use them the same way as `text` and `button`: create the widget, bind it to a signal, and add it to a container.
+Vide includes the controls a settings-style app needs: choices, text editing, menus, dialogs, scrolling and lists. Use them the same way as `text` and `button`: create the widget, bind it to a signal, and add it to a container. Layout containers and the shared `Element` methods are covered in [Widgets and handles](widgets.md).
 
 ## Smallest example
 

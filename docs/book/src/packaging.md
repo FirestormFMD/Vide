@@ -42,5 +42,6 @@ Video playback that falls back to FFmpeg needs `ffmpeg` on the user's `PATH` for
 ## See also
 
 - [Installation](installation.md)
+- [Start a new project](new-project.md)
 - [Platform differences](platforms.md)
 - [Troubleshooting](troubleshooting.md)

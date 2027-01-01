@@ -11,7 +11,7 @@ Install the Visual Studio C++ build tools when rustup asks for them. Current gra
 Vide needs an Apple Silicon Mac running macOS 26 or newer. macOS has no built-in Vulkan, so Vide uses **KosmicKrisp**, a driver that implements Vulkan on top of Metal.
 
 1. Install the Xcode command line tools: `xcode-select --install`.
-2. Install the [Vulkan SDK for macOS](https://vulkan.lunarg.com/sdk/home#mac), version 1.4.363.1 or newer. KosmicKrisp is included.
+2. Install the [Vulkan SDK for macOS](https://vulkan.lunarg.com/sdk/home#mac), version 1.4.370.0 or newer. KosmicKrisp is included.
 3. Before running your app, load the SDK environment:
 
 ```sh
@@ -55,9 +55,15 @@ cargo run -p vide-vulkan --example gpu_info
 
 ## Add Vide to your project
 
-Vide is not on crates.io yet. Depend on it from Git or a local checkout:
+Vide is not on crates.io yet. Depend on it from Git or a local checkout, then follow [Start a new project](new-project.md):
 
 ```toml
 [dependencies]
 vide = { git = "https://github.com/FirestormFMD/Vide" }
 ```
+
+## See also
+
+- [Start a new project](new-project.md)
+- [How Vide works](how-it-works.md)
+- [Troubleshooting](troubleshooting.md)

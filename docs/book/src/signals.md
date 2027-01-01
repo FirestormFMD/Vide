@@ -61,7 +61,7 @@ A signal lives as long as the part of the tree whose `cx` created it. Signals fr
 ## Platform differences and limitations
 
 - Signals belong to the UI thread. Use [`cx.spawn`](background.md) to bring in results from other threads.
-- `for_each` builds every item. Long lists will get a virtualized list in a later milestone.
+- `for_each` builds every item. Use [`virtual_list`](controls.md) for thousands of rows.
 
 ## Common mistakes
 

@@ -1,10 +1,16 @@
 # Contributing to Vide
 
-Read the [project plan](docs/plan/README.md) and the [working rules](AGENTS.md) before starting. Work follows the order in the [roadmap](docs/plan/roadmap.md).
+Read the [documentation index](docs/README.md), the [architecture](docs/architecture.md) and the [working rules](AGENTS.md) before changing the framework.
 
 ## Setup
 
 Follow the [installation guide](docs/book/src/installation.md). For development, also install the Vulkan validation layer. It ships with the Vulkan SDK on Windows and macOS, and as `vulkan-validationlayers` on Debian and Ubuntu.
+
+mdBook and a Markdown link checker are needed for the documentation checks:
+
+```sh
+cargo install mdbook lychee --locked
+```
 
 ## Checks
 
@@ -49,9 +55,7 @@ Run the full suite as CI does:
 VIDE_REQUIRE_GPU=1 VIDE_WINDOW_TESTS=1 cargo test --workspace
 ```
 
-CI runs this on Linux (X11 and Wayland) and Windows using lavapipe. GitHub-hosted macOS runners have no KosmicKrisp device, so run the command above on a real Mac before closing a milestone.
-
-Recorded test runs live in [`docs/testing/`](docs/testing/README.md).
+CI runs this on Linux (X11 and Wayland) and Windows using lavapipe. GitHub-hosted macOS runners have no KosmicKrisp device, so run the command above on a real Mac before treating a GPU change as verified.
 
 ## Manual checklist
 
@@ -119,4 +123,27 @@ Then run `cargo run --example gallery` and `cargo run --example media_browser` a
 
 ## Documentation
 
-Every change to public behavior updates rustdoc, the relevant page in `docs/book`, an example in `examples/` and `CHANGELOG.md`. Rust snippets in the book are included from `examples/` with mdBook anchors. Record design changes in [`docs/decisions/`](docs/decisions/README.md).
+Every change to public behavior updates rustdoc, the relevant page in `docs/book`, an example in `examples/` and `CHANGELOG.md`. Rust snippets in the book are included from `examples/` with mdBook anchors. Record design changes in [`docs/decisions/`](docs/decisions/README.md) and update [`docs/architecture.md`](docs/architecture.md) when the implementation story changes.
+
+### Guide pages
+
+Each feature page contains:
+
+1. One paragraph on what the feature does and when to use it.
+2. The smallest complete working example, with a screenshot when one exists.
+3. An explanation of the main options.
+4. A realistic example.
+5. Platform differences and limitations.
+6. Common mistakes and how to fix them.
+7. Links to the API reference and related pages.
+
+Write in plain language, define terms on first use, and show the code before the theory.
+
+### rustdoc
+
+- Every public item is documented, enforced with `#![deny(missing_docs)]`.
+- The first line is a one-sentence summary.
+- Every widget and major type has a runnable example.
+- Document errors (`# Errors`), panics (`# Panics`), defaults and platform-specific behavior.
+- Cross-link related items with intra-doc links.
+- Crate-level docs give an overview and a quick start.

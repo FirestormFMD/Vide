@@ -74,9 +74,9 @@ The full source is in [`examples/mock_interface.rs`](https://github.com/Firestor
 
 - Drawing looks the same on Windows, macOS and Linux.
 - Canvas content is static. It does not respond to the mouse or keyboard.
-- A texture can be at most 4096 pixels on each side. Loading image files is not built in yet.
+- A texture can be at most 4096 pixels on each side. Use the [`image` widget](images.md) to load PNG, JPEG, WebP, GIF, BMP and SVG files.
 - Corner radii are limited to half the shorter side of the rectangle.
-- Rotation, group opacity, blur effects and free-form paths are not supported yet.
+- Canvas drawing supports rectangles, gradients, shadows, glows, images and text. Rotation, group opacity, backdrop blur and free-form paths are not supported.
 - Vide caches compiled GPU programs on disk to start faster. Turn this off with `App::pipeline_cache(false)`.
 
 ## Common mistakes

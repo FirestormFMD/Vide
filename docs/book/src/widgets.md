@@ -1,6 +1,6 @@
 # Widgets and handles
 
-Vide keeps your widgets alive between frames in a **retained tree**. Each widget remembers its own state, position and drawing. This page covers the built-in widgets, how to reuse pieces of interface, and how to reach a widget later through a handle.
+Vide keeps your widgets alive between frames in a **retained tree**. Each widget remembers its own state, position and drawing. This page covers the core widgets and containers, how to reuse pieces of interface, and how to reach a widget later through a handle.
 
 ## Built-in widgets
 
@@ -12,7 +12,7 @@ Vide keeps your widgets alive between frames in a **retained tree**. Each widget
 | `row()`, `column()`, `grid()`, `stack()` | Containers, described in [Layout](layout.md) |
 | `empty()` | Nothing |
 
-The rest of the control set is listed on the [Widgets](controls.md) page.
+The rest of the control set is listed on the [Built-in widgets](controls.md) page.
 
 ```rust,ignore
 {{#include ../../../examples/task_list.rs:text}}
