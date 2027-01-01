@@ -2,26 +2,27 @@
 
 Vide is a desktop UI framework for Rust. You describe your interface in plain Rust, Vide keeps that interface alive between frames, and it draws everything directly with Vulkan.
 
-Vide is built for Windows, macOS and Linux. The goal is an interface toolkit that is pleasant to write, uses almost no power while idle, and handles the details that make a desktop app feel native.
+Vide 1.0 runs on Windows, macOS and Linux. An idle window uses almost no CPU. Windows snap, resize, handle high-DPI scaling, accept IME input and work with screen readers.
 
-## What works today
+## What you can build
 
 You can:
 
-- Open one or more windows.
-- Build interfaces from text, buttons, fields and the other built-in controls.
+- Open one or more windows, including custom title bars and borders.
+- Build interfaces from the built-in controls and your own widgets.
 - Connect state to the interface with signals.
 - Arrange content with flexbox and grid layout, and adapt to window width.
-- Handle pointer input, keyboard focus, text editing and shortcuts.
-- Follow the system theme, or choose Dark, Light, OLED, Win 7, Win XP or Pixel.
-- Draw a custom title bar and window border.
-- Test interfaces without opening a window.
-- Draw shapes, gradients, shadows, images and text.
 - Animate properties with tweens, springs and timelines.
 - Show images, play local video and inspect static OBJ models.
+- Test interfaces without opening a window.
 
-The [roadmap](https://github.com/FirestormFMD/Vide/blob/main/docs/plan/roadmap.md) lists remaining verification. Expect small API changes until 1.0 is published.
+Vide does not target mobile or the web, does not include a markup language, and is not a general 3D engine.
 
 ## Where to go next
 
-Start with [Installation](installation.md), open [your first window](first-window.md), and build [your first app](first-app.md).
+1. [Install the prerequisites](installation.md).
+2. [Start a new project](new-project.md), or clone this repository and run the examples.
+3. Read [How Vide works](how-it-works.md).
+4. Open [your first window](first-window.md) and build [your first app](first-app.md).
+
+The repository [documentation index](../../README.md) lists the guide, architecture notes, examples and contributor docs.

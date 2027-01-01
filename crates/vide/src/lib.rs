@@ -4,6 +4,12 @@
 //! [`button`]. Keep state in [`Signal`]s and bind properties to them; Vide
 //! updates and redraws only what changed.
 //!
+//! To install the framework and create a project, start with the
+//! [documentation index](https://github.com/FirestormFMD/Vide/blob/main/docs/README.md)
+//! and the [Vide Book](https://github.com/FirestormFMD/Vide/blob/main/docs/book/src/SUMMARY.md).
+//! [Architecture](https://github.com/FirestormFMD/Vide/blob/main/docs/architecture.md)
+//! describes the crates, frame loop and Vulkan renderer.
+//!
 //! # Quick start
 //!
 //! ```no_run

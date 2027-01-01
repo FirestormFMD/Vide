@@ -58,6 +58,7 @@ Call `.window` once for each window. All windows share one GPU device, and the a
 ## See also
 
 - API reference: run `cargo doc -p vide --open` and look at `App`, `WindowOptions` and `Color`.
+- [How Vide works](how-it-works.md)
 - [Your first app](first-app.md)
 - [Drawing shapes](drawing.md)
 - [Platform differences](platforms.md)

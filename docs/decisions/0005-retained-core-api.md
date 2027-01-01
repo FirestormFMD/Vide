@@ -4,7 +4,7 @@ Status: Accepted, 2026-12-30
 
 ## Context
 
-Milestone 2 settles the public API sketched in the [architecture plan](../plan/architecture.md). The API was tried on three small apps, now the `counter`, `task_list` and `custom_widget` examples, plus the `layout` example.
+Milestone 2 settles the public API sketched during design. The current crate layout and public API are described in [architecture](../architecture.md). The API was tried on three small apps, now the `counter`, `task_list` and `custom_widget` examples, plus the `layout` example.
 
 ## Decisions
 

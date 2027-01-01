@@ -4,7 +4,7 @@ Vide redraws only when something changes. An idle window should sleep. These not
 
 ## Targets
 
-The plan aims for these numbers on a mid-range laptop with integrated graphics:
+These are the 1.0 targets on a mid-range laptop with integrated graphics:
 
 | Metric | Target |
 | --- | --- |
@@ -12,8 +12,6 @@ The plan aims for these numbers on a mid-range laptop with integrated graphics:
 | Frame time with 2,000 visible widgets | Under 8 ms |
 | Cold start to first frame | Under 300 ms |
 | Memory for a simple window | Under 100 MB |
-
-Hardware measurement on each platform is part of the post-milestone-8 verification pass.
 
 ## What already helps
 

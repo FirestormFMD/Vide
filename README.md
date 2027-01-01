@@ -4,17 +4,26 @@
 
 <h1 align="center">Vide</h1>
 
-<p align="center">Vulkan UI framework for Rust</p>
+<p align="center">Retained-mode desktop UI framework for Rust, rendered with Vulkan</p>
 
-## Status
+Vide keeps a tree of widgets alive between frames and redraws only when something changes. Application code is ordinary Rust: you build the interface once, keep state in signals, and bind properties to that state. Vide 1.0 runs on Windows, macOS and Linux.
 
-Vide is approaching 1.0. It has a retained widget tree, layout, widgets, animation, custom chrome, images, video, 3D model views and a headless test harness. Rendering goes through Vulkan 1.3. Full hardware verification on each platform follows milestone 8. Publishing 1.0 is the owner's call. Read the [project plan](docs/plan/README.md) and the [roadmap](docs/plan/roadmap.md).
+## Start here
+
+| You want to | Open |
+| --- | --- |
+| Use Vide in an app | [Documentation index](docs/README.md) → [Installation](docs/book/src/installation.md) → [Start a new project](docs/book/src/new-project.md) |
+| Understand how Vide works | [How Vide works](docs/book/src/how-it-works.md) and [Architecture](docs/architecture.md) |
+| Browse runnable programs | [Examples](examples/README.md) |
+| Change the framework | [Contributing](CONTRIBUTING.md) and [agent guide](AGENTS.md) |
 
 ## Quick start
 
-After [installing the prerequisites](docs/book/src/installation.md), run:
+Install the [prerequisites](docs/book/src/installation.md), then clone this repository and run the counter:
 
 ```sh
+git clone https://github.com/FirestormFMD/Vide.git
+cd Vide
 cargo run --example counter
 ```
 
@@ -38,23 +47,29 @@ fn main() -> vide::Result<()> {
 }
 ```
 
-- [The Vide Book](docs/book/src/SUMMARY.md)
-- [Examples](examples/README.md)
-- [Contributing](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
+To add Vide to your own crate, depend on this repository and follow [Start a new project](docs/book/src/new-project.md):
 
-## Features
+```toml
+[dependencies]
+vide = { git = "https://github.com/FirestormFMD/Vide" }
+```
 
-Available now:
+## What 1.0 includes
 
-- Retained-mode widget tree with reactive state
-- Flexbox and grid layout
-- Tweens, springs, timelines and enter or exit fades
-- Named themes, including OLED, Win 7, Win XP and Pixel
-- Custom title bars and window borders
-- Images, SVG icons, video playback and static OBJ model views
-- Windows, macOS and Linux support
-- Guides, examples and API documentation
+- Retained widget tree with reactive signals, handles, focus and shortcuts
+- Flexbox and grid layout, plus breakpoints for narrow and wide windows
+- Built-in controls, menus, dialogs, scrolling and virtualized lists
+- Six themes, visual effects, and native, integrated or custom window chrome
+- Animation with transitions, tweens, springs and timelines
+- Images, SVG, local video playback and static OBJ model views
+- Headless tests through `vide::test`
+- Guide, examples and rustdoc
+
+## Requirements
+
+- Rust 1.96 or newer
+- A Vulkan 1.3 driver
+- Apple Silicon Mac running macOS 26 or newer, with KosmicKrisp
 
 ## License
 

@@ -76,7 +76,7 @@ On the settings example, Appearance still offers System, Light and Dark. The den
 
 - API reference: run `cargo doc -p vide --open` and look at `Theme`, `ThemePreference` and `Breakpoint`.
 - [Layout](layout.md)
-- [Widgets](controls.md)
+- [Built-in widgets](controls.md)
 - [`examples/themes.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples/themes.rs)
 - [`examples/settings.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples/settings.rs)
 - [Window chrome](chrome.md)

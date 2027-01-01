@@ -34,7 +34,7 @@ Inside `event`, call `cx.request_paint()`, `cx.request_layout()` or `cx.request_
 ## Platform differences and limitations
 
 - Drawing is limited to rectangles, rounded rectangles, gradients, shadows, images and text.
-- `accessibility` information is used by tests today. Screen reader support comes later.
+- Set a role and a label in `accessibility` so tests and screen readers can find the widget. See [Accessibility](accessibility.md).
 
 ## Common mistakes
 

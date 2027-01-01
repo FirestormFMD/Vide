@@ -50,8 +50,8 @@ Almost every property accepts a plain value, a signal or a closure. The Reset bu
 
 ## Platform differences and limitations
 
-- The counter looks and behaves the same on Windows, macOS and Linux.
-- The built-in widgets are currently `text`, `rich_text` and `button`. More are planned, and you can [write your own](custom-widgets.md).
+- The same counter runs on Windows, macOS and Linux.
+- Built-in controls beyond text and buttons are listed in [Built-in widgets](controls.md). You can also [write your own](custom-widgets.md).
 
 ## Common mistakes
 
@@ -62,5 +62,7 @@ Almost every property accepts a plain value, a signal or a closure. The Reset bu
 ## See also
 
 - API reference: run `cargo doc -p vide --open` and look at `App::window`, `Signal` and `Element`.
+- [How Vide works](how-it-works.md)
 - [State and signals](signals.md)
+- [Built-in widgets](controls.md)
 - [Layout](layout.md)

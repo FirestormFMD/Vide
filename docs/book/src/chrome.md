@@ -46,7 +46,7 @@ Border, corner radius and shadow follow the active theme. Maximized and fullscre
 - Windows keeps the native frame styles and removes the caption in `WM_NCCALCSIZE`, so snap, resize and the system menu stay available. Hovering Maximize can report `HTMAXBUTTON` for the Windows 11 snap flyout.
 - macOS uses a full-size content view with a transparent title bar. Custom mode hides the traffic lights.
 - Linux removes decorations. Wayland and X11 move and resize through the window system. A transparent margin holds the shadow when the compositor can composite alpha. Without that, the window stays opaque and the margin is zero.
-- The manual chrome checklist still needs a pass on real Windows, macOS, GNOME, KDE and X11 desktops.
+- Native, integrated and custom modes run on Windows, macOS, Wayland and X11. Capability differences are reported by `cx.chrome_capabilities()`.
 
 ## Common mistakes
 

@@ -46,5 +46,5 @@ AccessKit needs the window to start hidden, which Vide handles when it opens the
 
 - API reference: run `cargo doc -p vide --open` and look at `Role` and `Accessibility`.
 - [Events, focus and shortcuts](events.md)
-- [Widgets](controls.md)
+- [Built-in widgets](controls.md)
 - [`examples/settings.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples/settings.rs)

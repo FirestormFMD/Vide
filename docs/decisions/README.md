@@ -1,6 +1,8 @@
 # Decision records
 
-Each record explains one design decision. Add a new numbered file when a decision in the plan is settled or changed. Supersede old records instead of rewriting them.
+Each record explains one design decision behind Vide 1.0. Add a new numbered file when a later decision is settled or changed. Supersede old records instead of rewriting them.
+
+These records describe why the framework works this way. Current behavior lives in the [book](../book/src/SUMMARY.md) and [architecture](../architecture.md).
 
 | # | Decision | Status |
 | --- | --- | --- |

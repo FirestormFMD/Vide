@@ -58,4 +58,5 @@ Click each library entry. The right-hand pane should switch without rebuilding t
 ## See also
 
 - [Images](images.md), [Video](video.md), [3D models](models.md)
+- [Examples](../../../examples/README.md)
 - [The gallery](../../../examples/gallery.rs)

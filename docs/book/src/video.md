@@ -33,7 +33,7 @@ The [gallery](../../../examples/gallery.rs) puts a player on its Video tab.
 - Playback uses `alhazen-core`, which prefers each OS decoder when one is available and otherwise uses its built-in codecs.
 - H.264 and HEVC need `ffmpeg` on the `PATH` when the platform decoder cannot open the file. VP9, AV1 and many WebM files play without FFmpeg.
 - Linux audio needs the system ALSA or PulseAudio libraries at build time.
-- Full 1080p sync testing on real Windows, macOS and Linux machines happens after milestone 8.
+- Playback is local-file only. HTTP and HLS streams are not enabled.
 
 ## Common mistakes
 
