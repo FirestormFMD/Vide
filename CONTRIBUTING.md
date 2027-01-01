@@ -120,6 +120,12 @@ Then run `cargo run --example images`, `cargo run --example model_browser` and `
 - The model orbits, pans and zooms, and switching projection keeps a similar size.
 - The sample clip plays, pauses, seeks and stops using CPU when paused.
 
+Then run `cargo run --example data_table` and confirm that:
+
+- The table opens at once, scrolls smoothly and its scrollbar can be dragged.
+- Selecting a row and then sorting keeps that row selected.
+- Amounts line up on the right, and typing in the filter narrows the rows.
+
 Then run `cargo run --example gallery` and `cargo run --example media_browser` and confirm that every tab and library entry opens.
 
 Then run `cargo run --example dashboard` and `cargo run --example browser` and confirm that:
@@ -127,12 +133,6 @@ Then run `cargo run --example dashboard` and `cargo run --example browser` and c
 - Clicking a table header sorts the rows, and clicking a row selects it.
 - Line and bar charts appear beside the table.
 - The browser opens the sample page, and Go loads another address.
-
-Then run `cargo run --example data_table` and confirm that:
-
-- The table opens at once, scrolls smoothly and its scrollbar can be dragged.
-- Selecting a row and then sorting keeps that row selected.
-- Amounts line up on the right, and typing in the filter narrows the rows.
 
 ## Documentation
 
