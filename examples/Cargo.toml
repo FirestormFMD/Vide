@@ -111,6 +111,14 @@ path = "browser.rs"
 name = "data_table"
 path = "data_table.rs"
 
+[[example]]
+name = "palette_tester"
+path = "palette_tester.rs"
+
+[[test]]
+name = "palette_tester_tests"
+path = "palette_tester/tests.rs"
+
 [lints]
 workspace = true
 

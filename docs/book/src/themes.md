@@ -62,6 +62,19 @@ Run `cargo run --example themes`.
 
 On the settings example, Appearance still offers System, Light and Dark. The density dropdown is a separate preference and does not change the theme.
 
+## Trying out a palette
+
+Run `cargo run --example palette_tester` to experiment with your own colors before writing a theme. The example shows a mock finance page beside an editor for separate light and dark palettes.
+
+![A mock finance page beside the palette editor](images/palette_tester.png)
+
+- Pick a color in the list, then drag in the picker or type a hex value such as `#1F5FBF` or `#1F5FBF80`.
+- **Derived** holds colors computed from the main ones. Edit one to override it and choose **Use auto** to undo that. `problem` (errors) and `danger` (irreversible actions) come from `loss`, `success` (finished actions) from `gain`, `item-mark` and `item-mark-text` from `accent` and `on-accent`, and `unknown-item` from `muted`. `warning` marks things that need attention.
+- **Contrast** lists WCAG ratios. Text needs 4.5:1, and focus rings, progress bars and chart lines need 3:1.
+- **Copy JSON** copies every color of both palettes.
+
+The editor keeps its own fixed theme. The preview gets its theme from a custom widget that sets `style.theme` in `Widget::style`, which built-in controls inside it inherit.
+
 ## Platform differences and limitations
 
 - Windows, macOS and Linux report the system scheme when the desktop provides one. If the scheme is unknown, System falls back to dark.
@@ -78,6 +91,7 @@ On the settings example, Appearance still offers System, Light and Dark. The den
 - [Layout](layout.md)
 - [Built-in widgets](controls.md)
 - [`examples/themes.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples/themes.rs)
+- [`examples/palette_tester.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples/palette_tester.rs)
 - [`examples/settings.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples/settings.rs)
 - [Window chrome](chrome.md)
 - [Charts](charts.md)

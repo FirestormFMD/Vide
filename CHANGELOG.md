@@ -4,6 +4,7 @@
 
 ### Added
 
+- A `palette_tester` example for trying light and dark palettes and checking their contrast.
 - Charts draw axis labels, a zero line, a legend and a readout of the values under the pointer. `ChartExt` adds `labels`, `format_label`, `format_value`, `format_tick`, `axes`, `zero_line`, `include_zero`, `legend`, `tooltip` and `hovered`.
 - `ChartExt` is part of the prelude.
 - Tables with sorting, selection and keyboard movement.
