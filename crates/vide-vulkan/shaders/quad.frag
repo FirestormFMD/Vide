@@ -147,6 +147,32 @@ void main() {
         ivec2 texel = ivec2(inst.params.xy + floor(p - inst.rect.xy));
         float mask = texelFetch(textures[nonuniformEXT(inst.ids.y)], texel, 0).r;
         color = inst.color * mask;
+    } else if (kind == KIND_VIDEO) {
+        vec2 local = (p - inst.rect.xy) / inst.rect.zw;
+        vec2 y_uv = clamp(local, vec2(0.0), vec2(1.0));
+        float y = textureLod(textures[nonuniformEXT(inst.ids.y)], y_uv, 0.0).r;
+        vec2 chroma = textureLod(textures[nonuniformEXT(inst.ids.z)], y_uv, 0.0).rg;
+        if (inst.params2.x > 0.5) {
+            y = (y - 16.0 / 255.0) * (255.0 / 219.0);
+            chroma = (chroma - 128.0 / 255.0) * (255.0 / 224.0);
+        } else {
+            chroma -= 0.5;
+        }
+        vec3 rgb;
+        if (inst.params2.y > 0.5) {
+            rgb = vec3(
+                y + 1.5748 * chroma.y,
+                y - 0.1873 * chroma.x - 0.4681 * chroma.y,
+                y + 1.8556 * chroma.x);
+        } else {
+            rgb = vec3(
+                y + 1.4020 * chroma.y,
+                y - 0.3441 * chroma.x - 0.7141 * chroma.y,
+                y + 1.7720 * chroma.x);
+        }
+        color = vec4(clamp(rgb, 0.0, 1.0), 1.0) * inst.color.a;
+        color.rgb *= color.a;
+        color *= coverage(rounded_rect(p, inst.rect, inst.radii));
     } else {
         vec2 size = vec2(textureSize(textures[nonuniformEXT(inst.ids.y)], 0));
         vec2 local = (p - inst.rect.xy) / inst.rect.zw;

@@ -12,3 +12,5 @@ Each record explains one design decision. Add a new numbered file when a decisio
 | [0006](0006-widgets-styling-and-accessibility.md) | Widgets, themes and accessibility | Accepted |
 | [0007](0007-animation.md) | Animation | Accepted |
 | [0008](0008-window-chrome-and-themes.md) | Window chrome and named themes | Accepted |
+| [0009](0009-images-and-3d.md) | Images, SVG and 3D model views | Accepted |
+| [0010](0010-video-backend.md) | Video backend | Accepted |

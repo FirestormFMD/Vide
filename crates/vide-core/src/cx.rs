@@ -83,6 +83,16 @@ impl Cx {
         reactive::in_scope(scope, || build(Cx::current()).into_element())
     }
 
+    /// Context for a widget that is already mounted.
+    pub(crate) fn for_node(scope: ScopeKey, group: u64) -> Self {
+        Self {
+            scope,
+            group,
+            _owned: None,
+            _marker: PhantomData,
+        }
+    }
+
     /// Creates a [`Signal`] holding `value`.
     pub fn signal<T: 'static>(&self, value: T) -> Signal<T> {
         reactive::in_scope(self.scope, || Signal::new(value))

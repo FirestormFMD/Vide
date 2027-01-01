@@ -17,6 +17,10 @@ env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
   RUSTDOCFLAGS: -D warnings
+  # Full debug info makes every example binary large enough to fill a runner disk
+  # once the video codecs are linked in.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
   VULKAN_SDK_VERSION: 1.4.370.0
 
 jobs:
@@ -33,12 +37,19 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/powershell /opt/hostedtoolcache/CodeQL
+          df -h /
       - name: Install Vulkan, lavapipe and display servers
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libvulkan1 mesa-vulkan-drivers vulkan-validationlayers \
-            xvfb xauth weston libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6 libwayland-client0
+            xvfb xauth weston libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6 libwayland-client0 \
+            pkg-config libasound2-dev libpulse-dev nasm ffmpeg
           icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n1)
           echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
           echo "VIDE_SNAPSHOT_OUTPUT=$RUNNER_TEMP/snapshots" >> "$GITHUB_ENV"
@@ -78,7 +89,7 @@ jobs:
   windows:
     name: Windows
     runs-on: windows-2025
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       VIDE_REQUIRE_GPU: "1"
       VIDE_WINDOW_TESTS: "1"
@@ -88,6 +99,8 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Install NASM for video codecs
+        run: choco install nasm -y
       - name: Install the Vulkan loader and validation layer
         uses: jakoch/install-vulkan-sdk-action@v1.8.4
         with:
@@ -195,6 +208,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Install audio and codec build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libpulse-dev nasm
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-deny,mdbook,lychee

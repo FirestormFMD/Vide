@@ -55,6 +55,7 @@ mod runner;
 pub use app::{App, WindowOptions};
 pub use canvas::Canvas;
 pub use error::{Error, Result};
+pub use vide_3d::{Model, Orbit, OrthoView, load_obj};
 pub use vide_core::{
     Accessibility, Align, Animatable, AnimationHandle, AnyElement, Available, Breakpoint,
     ChromeCapabilities, ClickEvent, ColorScheme, Container, Cursor, Cx, Decorations, Easing,
@@ -66,21 +67,28 @@ pub use vide_core::{
     WidgetState, WindowChrome, WindowCommand, WindowControl, column, component, empty, for_each,
     grid, palette, percent, row, show, spacer, stack, untracked,
 };
+pub use vide_media::{
+    ImageCache, ImageLimits, ImageSource, PlaybackState, VideoBackend, VideoCapabilities,
+    VideoError, VideoFrameData, VideoPlayerHandle, decode_path,
+};
 pub use vide_scene::{
-    Border, Brush, Color, Corners, Gradient, GradientKind, GradientStop, ImageDraw,
-    MAX_GRADIENT_STOPS, MAX_TEXTURE_SIZE, ParseColorError, PhysicalSize, PixelRect, Point, Quad,
-    Rect, Shadow, Size, Texture, TextureError,
+    Border, Brush, Camera, Color, Corners, Gradient, GradientKind, GradientStop, ImageDraw,
+    Lighting, MAX_GRADIENT_STOPS, MAX_TEXTURE_SIZE, ParseColorError, PhysicalSize, PixelRect,
+    Point, Projection, Quad, Rect, SceneModel, ShadeMode, Shadow, Size, Texture, TextureError,
+    VideoDraw, ViewportDraw,
 };
 pub use vide_text::{
     FontFamily, LineInfo, RichText, TextAlign, TextLayout, TextOptions, TextStyle,
 };
 pub use vide_vulkan::PowerPreference;
 pub use vide_widgets::{
-    Button, ButtonExt, CheckBox, MenuItem, Progress, Radio, ScrollView, Slider, SliderExt, Switch,
-    Tab, Text, TextExt, TextField, TextFieldExt, TitleBar, VirtualList, button, checkbox,
-    chrome_shell, context_menu, dialog, dropdown, icon_button, menu, progress, radio, radio_group,
-    rich_text, scroll_view, slider, split_pane, switch, tab, tabs, text, text_area, text_field,
-    title_bar, tooltip, virtual_list,
+    Button, ButtonExt, CheckBox, ImageExt, ImageView, MenuItem, ModelExt, ModelProjection,
+    ModelView, ObjectFit, Progress, Radio, ScrollView, Slider, SliderExt, Switch, Tab, Text,
+    TextExt, TextField, TextFieldExt, TitleBar, Video, VideoExt, VirtualList, button, checkbox,
+    chrome_shell, context_menu, dialog, dropdown, icon_button, image, menu, model_cube, model_file,
+    model_view, progress, radio, radio_group, rich_text, scroll_view, slider, split_pane, switch,
+    tab, tabs, text, text_area, text_field, title_bar, tooltip, video, video_player,
+    video_player_with, video_with, virtual_list,
 };
 
 /// Everything needed to write a custom widget.
@@ -157,14 +165,16 @@ pub mod prelude {
     pub use crate::{
         Align, Animatable, AnimationHandle, AnyElement, App, Breakpoint, ButtonExt, Canvas, Color,
         ColorScheme, Corners, Cx, Decorations, Easing, Element, FontFamily, Gradient, Handle,
-        ImageDraw, Insets, IntoElement, Justify, Key, Length, Memo, MenuItem, Motion, Point,
-        PowerPreference, Quad, Rect, Repeat, RichText, Role, Shadow, Shortcut, Signal, Size,
-        SliderExt, Spring, Tab, TextAlign, TextExt, TextFieldExt, TextOptions, TextStyle, Texture,
-        Theme, ThemePreference, Timeline, Track, Transform, Transition, WindowControl,
-        WindowOptions, button, checkbox, column, component, context_menu, dialog, dropdown, empty,
-        for_each, grid, icon_button, menu, palette, percent, progress, radio, radio_group,
-        rich_text, row, scroll_view, show, slider, spacer, split_pane, stack, switch, tab, tabs,
-        text, text_area, text_field, title_bar, tooltip, virtual_list,
+        ImageDraw, ImageExt, ImageSource, Insets, IntoElement, Justify, Key, Length, Memo,
+        MenuItem, ModelExt, ModelProjection, Motion, ObjectFit, OrthoView, Point, PowerPreference,
+        Quad, Rect, Repeat, RichText, Role, Shadow, Shortcut, Signal, Size, SliderExt, Spring, Tab,
+        TextAlign, TextExt, TextFieldExt, TextOptions, TextStyle, Texture, Theme, ThemePreference,
+        Timeline, Track, Transform, Transition, VideoExt, WindowControl, WindowOptions, button,
+        checkbox, column, component, context_menu, dialog, dropdown, empty, for_each, grid,
+        icon_button, image, menu, model_cube, model_file, model_view, palette, percent, progress,
+        radio, radio_group, rich_text, row, scroll_view, show, slider, spacer, split_pane, stack,
+        switch, tab, tabs, text, text_area, text_field, title_bar, tooltip, video, video_player,
+        virtual_list,
     };
 }
 

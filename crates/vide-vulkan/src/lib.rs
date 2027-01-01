@@ -29,6 +29,7 @@ mod offscreen;
 mod quads;
 mod render;
 mod resources;
+mod scene3d;
 mod swapchain;
 
 use std::fmt;

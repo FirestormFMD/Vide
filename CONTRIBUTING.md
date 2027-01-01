@@ -98,6 +98,14 @@ Then run `cargo run --example chrome` and confirm that:
 - The custom title bar moves the window, double-click maximizes, and the edges resize.
 - Minimize, maximize and close work, and the frame loses its shadow when maximized.
 
+Then run `cargo run --example images`, `cargo run --example model_browser` and `cargo run --example video` and confirm that:
+
+- Images appear, the SVG tints, and a missing file shows an error state.
+- The model orbits, pans and zooms, and switching projection keeps a similar size.
+- The sample clip plays, pauses, seeks and stops using CPU when paused.
+
+Then run `cargo run --example gallery` and `cargo run --example media_browser` and confirm that every tab and library entry opens.
+
 ## Documentation
 
 Every change to public behavior updates rustdoc, the relevant page in `docs/book`, an example in `examples/` and `CHANGELOG.md`. Rust snippets in the book are included from `examples/` with mdBook anchors. Record design changes in [`docs/decisions/`](docs/decisions/README.md).

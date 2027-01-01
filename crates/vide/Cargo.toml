@@ -23,6 +23,8 @@ vide-scene.workspace = true
 vide-text.workspace = true
 vide-platform.workspace = true
 vide-vulkan.workspace = true
+vide-media = { workspace = true, features = ["images", "video"] }
+vide-3d.workspace = true
 tracing.workspace = true
 thiserror.workspace = true
 

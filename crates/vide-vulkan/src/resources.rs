@@ -77,11 +77,24 @@ pub(crate) fn create_view(
     image: vk::Image,
     format: vk::Format,
 ) -> Result<vk::ImageView, VulkanError> {
+    create_view_aspect(gpu, image, format, vk::ImageAspectFlags::COLOR)
+}
+
+pub(crate) fn create_view_aspect(
+    gpu: &Gpu,
+    image: vk::Image,
+    format: vk::Format,
+    aspect: vk::ImageAspectFlags,
+) -> Result<vk::ImageView, VulkanError> {
+    let range = vk::ImageSubresourceRange {
+        aspect_mask: aspect,
+        ..COLOR_RANGE
+    };
     let info = vk::ImageViewCreateInfo::default()
         .image(image)
         .view_type(vk::ImageViewType::TYPE_2D)
         .format(format)
-        .subresource_range(COLOR_RANGE);
+        .subresource_range(range);
     // SAFETY: `image` is a live 2D color image of `format` on this device.
     unsafe { gpu.raw.create_image_view(&info, None) }.ctx("vkCreateImageView")
 }
@@ -100,6 +113,17 @@ impl Image {
         size: PhysicalSize,
         format: vk::Format,
         usage: vk::ImageUsageFlags,
+    ) -> Result<Self, VulkanError> {
+        Self::new_aspect(gpu, size, format, usage, vk::ImageAspectFlags::COLOR)
+    }
+
+    /// Creates an image whose view uses `aspect`.
+    pub fn new_aspect(
+        gpu: &Rc<Gpu>,
+        size: PhysicalSize,
+        format: vk::Format,
+        usage: vk::ImageUsageFlags,
+        aspect: vk::ImageAspectFlags,
     ) -> Result<Self, VulkanError> {
         let info = vk::ImageCreateInfo::default()
             .image_type(vk::ImageType::TYPE_2D)
@@ -141,7 +165,7 @@ impl Image {
                 .bind_image_memory(handle, image.allocation.memory(), image.allocation.offset())
         }
         .ctx("vkBindImageMemory")?;
-        image.view = create_view(gpu, handle, format)?;
+        image.view = create_view_aspect(gpu, handle, format, aspect)?;
         Ok(image)
     }
 }

@@ -12,7 +12,7 @@ The framework owns a tree of long-lived widgets. Each widget keeps its identity,
 - **Dynamic children.** `show(condition, ...)` and `for_each(list, key, ...)` add and remove subtrees while preserving the state of surviving items.
 - **Events.** Capture and bubble phases, pointer capture, hover tracking, keyboard focus with Tab navigation, and shortcuts.
 - **Custom widgets.** A `Widget` trait with hooks for measuring, painting, events and accessibility. Built-in widgets use the same trait.
-- **Current scope.** Milestone 5 adds native, integrated and custom window chrome. Image, video and model widgets follow later. See [decision 0008](../decisions/0008-window-chrome-and-themes.md).
+- **Current scope.** Milestones 6–8 add images, video, model views, the gallery and packaging. See [decision 0009](../decisions/0009-images-and-3d.md) and [decision 0010](../decisions/0010-video-backend.md).
 - **Overlays.** A per-window overlay layer hosts menus, popovers, tooltips and dialogs.
 
 ### Initial widget set
@@ -70,15 +70,7 @@ The `Video` widget plays local files with play, pause, seek, loop, volume, mute 
 
 Decoding sits behind a `VideoBackend` trait so the choice can change without affecting apps.
 
-The proposed default uses each platform's media framework, which already handles demuxing, seeking, audio output and synchronization:
-
-| Platform | Backend |
-| --- | --- |
-| Windows | Media Foundation |
-| macOS | AVFoundation |
-| Linux | GStreamer, loaded from the system |
-
-This avoids bundling codecs on Windows and macOS and relies on codecs the OS licenses. The cost is three implementations. At the start of milestone 7, prototype playback and compare this with one cross-platform GStreamer backend and with newer Rust media engines such as `alhazen-core`. Record the outcome as a decision record.
+The default backend is [`alhazen-core`](../decisions/0010-video-backend.md), chosen after comparing platform media frameworks, GStreamer and newer Rust media engines. It uses OS decoders when they are available and built-in codecs otherwise. Vide enables local-file playback; HTTP and HLS stay off.
 
 An FFmpeg backend may be offered as an opt-in feature. FFmpeg and GStreamer are LGPL (some FFmpeg builds are GPL), so they must be dynamically linked and documented for distributors.
 

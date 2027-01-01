@@ -28,8 +28,20 @@ mod counter;
 #[path = "custom_widget.rs"]
 mod custom_widget;
 #[allow(dead_code)]
+#[path = "gallery.rs"]
+mod gallery;
+#[allow(dead_code)]
+#[path = "images.rs"]
+mod images;
+#[allow(dead_code)]
 #[path = "layout.rs"]
 mod layout;
+#[allow(dead_code)]
+#[path = "media_browser.rs"]
+mod media_browser;
+#[allow(dead_code)]
+#[path = "model_browser.rs"]
+mod model_browser;
 #[allow(dead_code)]
 #[path = "settings.rs"]
 mod settings;
@@ -39,6 +51,9 @@ mod task_list;
 #[allow(dead_code)]
 #[path = "themes.rs"]
 mod themes;
+#[allow(dead_code)]
+#[path = "video.rs"]
+mod video;
 
 use vide::prelude::*;
 use vide_scene::{DisplayList, PhysicalSize};
@@ -254,6 +269,63 @@ fn chrome_example_exposes_window_buttons() {
 }
 
 #[test]
+fn images_example_loads_named_pictures() {
+    let mut ui = vide::test::window(&images::options(), images::images);
+    ui.wait_for_tasks();
+    assert_eq!(ui.get("Checker").accessibility.role, Role::Image);
+    assert_eq!(ui.get("Icon").accessibility.role, Role::Image);
+}
+
+#[test]
+fn model_browser_switches_projection() {
+    let mut ui = vide::test::window(&model_browser::options(), model_browser::models);
+    assert_eq!(
+        ui.get("Perspective cube").accessibility.value.as_deref(),
+        Some("Perspective")
+    );
+    ui.click("Orthographic");
+    assert_eq!(
+        ui.get("Orthographic cube").accessibility.value.as_deref(),
+        Some("Orthographic")
+    );
+    ui.click("Front");
+    assert!(ui.exists("Orthographic cube"));
+}
+
+#[test]
+fn video_example_has_transport_controls() {
+    let mut ui = vide::test::window(&video::options(), video::video_demo);
+    assert!(ui.exists("Play"));
+    assert!(ui.exists("Pause"));
+}
+
+#[test]
+fn gallery_example_switches_tabs() {
+    let mut ui = vide::test::window(&gallery::options(), gallery::gallery);
+    assert!(ui.exists("Wi-Fi"));
+    ui.click("Images");
+    assert!(ui.exists("Gallery checker"));
+    ui.click("Models");
+    assert!(ui.exists("Gallery cube"));
+    ui.click("Themes");
+    ui.click("OLED");
+    assert_eq!(ui.ui().theme(), vide::Theme::oled());
+}
+
+#[test]
+fn media_browser_example_opens_each_item() {
+    let mut ui = vide::test::window(&media_browser::options(), media_browser::media_browser);
+    ui.wait_for_tasks();
+    assert!(ui.exists("Checker"));
+    ui.click("Icon");
+    assert!(ui.exists("Icon"));
+    ui.click("Cube");
+    assert!(ui.exists("Cube"));
+    ui.click("Clip");
+    assert!(ui.exists("Play"));
+}
+
+#[test]
 fn settings_example_adapts_to_width() {
     let mut ui = vide::test::window(&settings::options(), settings::settings);
     assert!(ui.exists("General"));
@@ -306,14 +378,102 @@ fn widget_screenshots_match_examples() {
             "chrome",
             vide::test::window(&chrome::options(), chrome::chrome),
         ),
+        (
+            "images",
+            vide::test::window(&images::options(), images::images),
+        ),
+        (
+            "model_browser",
+            vide::test::window(&model_browser::options(), model_browser::models),
+        ),
+        (
+            "video",
+            // Decoders differ between platforms and deliver frames on their own
+            // schedule, so the screenshot uses a fixed frame.
+            vide::test::window(&video::options(), |cx| {
+                video::video_demo_with(cx, FixedBackend::handle())
+            }),
+        ),
+        (
+            "gallery",
+            vide::test::window(&gallery::options(), gallery::gallery),
+        ),
+        (
+            "media_browser",
+            vide::test::window(&media_browser::options(), media_browser::media_browser),
+        ),
     ];
     let mut compact = vide::test::window(&settings::options(), settings::settings);
     compact.resize(420.0, 520.0);
     let image = compact.screenshot(&harness).unwrap();
     assert_matches_reference(&image, book_image("settings_compact"), Tolerance::default());
     for (name, mut ui) in shots {
+        ui.wait_for_tasks();
         let image = ui.screenshot(&harness).unwrap();
         assert_matches_reference(&image, book_image(name), Tolerance::default());
     }
     harness.finish();
+}
+
+/// A backend that shows one fixed frame per position.
+struct FixedBackend {
+    state: vide::PlaybackState,
+    position: std::time::Duration,
+}
+
+impl FixedBackend {
+    fn handle() -> vide::VideoPlayerHandle {
+        vide::VideoPlayerHandle::with_backend(Self {
+            state: vide::PlaybackState::Idle,
+            position: std::time::Duration::ZERO,
+        })
+    }
+}
+
+impl vide::VideoBackend for FixedBackend {
+    fn open(&mut self, _: &std::path::Path) -> Result<(), vide::VideoError> {
+        self.state = vide::PlaybackState::Paused;
+        Ok(())
+    }
+    fn play(&mut self) {
+        self.state = vide::PlaybackState::Playing;
+    }
+    fn pause(&mut self) {
+        self.state = vide::PlaybackState::Paused;
+    }
+    fn seek(&mut self, position: std::time::Duration) -> Result<(), vide::VideoError> {
+        self.position = position;
+        Ok(())
+    }
+    fn set_volume(&mut self, _: f32) {}
+    fn set_muted(&mut self, _: bool) {}
+    fn set_rate(&mut self, _: f32) {}
+    fn set_looping(&mut self, _: bool) {}
+    fn position(&self) -> std::time::Duration {
+        self.position
+    }
+    fn duration(&self) -> Option<std::time::Duration> {
+        Some(std::time::Duration::from_secs(2))
+    }
+    fn state(&self) -> vide::PlaybackState {
+        self.state
+    }
+    fn current_frame(&mut self) -> Option<vide::VideoFrameData> {
+        let (size, luma) = {
+            let frame =
+                vide_test::Image::from_png(include_bytes!("reference/video_frame.png")).unwrap();
+            (frame.size(), frame.pixels().to_vec())
+        };
+        Some(vide::VideoFrameData {
+            size,
+            pts: self.position,
+            luma,
+            chroma: None,
+            limited_range: false,
+            bt709: true,
+        })
+    }
+    fn close(&mut self) {
+        self.state = vide::PlaybackState::Idle;
+    }
 }
