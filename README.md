@@ -4,7 +4,7 @@
 
 <h1 align="center">Vide</h1>
 
-<p align="center">Retained-mode desktop UI framework for Rust, rendered with Vulkan</p>
+<p align="center">Vulkan based UI framework for Rust. Created with Grok Build.</p>
 
 Vide keeps a tree of widgets alive between frames and redraws only when something changes. Application code is ordinary Rust: you build the interface once, keep state in signals, and bind properties to that state. Vide 1.0 runs on Windows, macOS and Linux.
 
