@@ -7,6 +7,7 @@
 - [Installation](installation.md)
 - [Your first window](first-window.md)
 - [Your first app](first-app.md)
+- [Tutorial: a media browser](tutorial.md)
 
 # Concepts
 
@@ -18,6 +19,9 @@
 - [Visual effects](effects.md)
 - [Timers and background work](background.md)
 - [Animation](animation.md)
+- [Images](images.md)
+- [Video](video.md)
+- [3D models](models.md)
 - [Window chrome](chrome.md)
 
 # Features
@@ -35,4 +39,6 @@
 # Reference
 
 - [Platform differences](platforms.md)
+- [Packaging](packaging.md)
+- [Performance and debugging](performance.md)
 - [Troubleshooting](troubleshooting.md)

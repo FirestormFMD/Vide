@@ -2,7 +2,7 @@
 
 use vide_scene::{
     Brush, Clip, Color, Corners, DisplayList, DrawCommand, GlyphRun, GradientKind, ImageDraw,
-    PhysicalSize, PixelRect, Quad, Rect, Shadow, Texture, TextureFormat,
+    PhysicalSize, PixelRect, Quad, Rect, Shadow, Texture, TextureFormat, VideoDraw,
 };
 
 use crate::VulkanError;
@@ -11,6 +11,7 @@ const KIND_QUAD: u32 = 0;
 const KIND_SHADOW: u32 = 1;
 const KIND_MASK: u32 = 2;
 const KIND_IMAGE: u32 = 3;
+const KIND_VIDEO: u32 = 4;
 
 const FILL_SOLID: u32 = 0;
 const FILL_LINEAR: u32 = 1;
@@ -147,6 +148,7 @@ impl FrameData {
                 DrawCommand::Quad(q) => b.quad(q),
                 DrawCommand::Shadow(s) => b.shadow(s),
                 DrawCommand::Image(i) => b.image(i)?,
+                DrawCommand::Video(v) => b.video(v)?,
                 DrawCommand::Glyphs(g) => b.glyphs(g)?,
                 _ => {}
             }
@@ -387,10 +389,12 @@ impl<F: FnMut(&Texture) -> Result<u32, VulkanError>> Builder<'_, F> {
             return Ok(());
         }
         let slot = (self.slot)(&i.texture)?;
+        let mut tint = i.tint;
+        tint = tint.with_alpha(tint.to_f32()[3] * opacity);
         let mut inst = Instance {
             rect: arr(r),
             radii: self.radii(i.corners, r),
-            color: [opacity; 4],
+            color: tint.to_premultiplied_f32(),
             params: texels(i.source),
             ids: [KIND_IMAGE, slot, 0, 0],
             ..Default::default()
@@ -403,6 +407,45 @@ impl<F: FnMut(&Texture) -> Result<u32, VulkanError>> Builder<'_, F> {
         Ok(())
     }
 
+    fn video(&mut self, v: &VideoDraw) -> Result<(), VulkanError> {
+        let Some(r) = self.snap(v.rect) else {
+            return Ok(());
+        };
+        let opacity = finite(v.opacity).clamp(0.0, 1.0);
+        if opacity == 0.0 || self.culled(r, 1.0) {
+            return Ok(());
+        }
+        if v.luma.format() == TextureFormat::Rgba8 {
+            return self.image(
+                &ImageDraw::new(&v.luma, v.rect)
+                    .radius(v.corners)
+                    .opacity(opacity),
+            );
+        }
+        let luma = (self.slot)(&v.luma)?;
+        let chroma = (self.slot)(&v.chroma)?;
+        self.emit(Instance {
+            rect: arr(r),
+            radii: self.radii(v.corners, r),
+            color: [opacity; 4],
+            params: [
+                v.luma.size().width as f32,
+                v.luma.size().height as f32,
+                v.chroma.size().width as f32,
+                v.chroma.size().height as f32,
+            ],
+            params2: [
+                if v.limited_range { 1.0 } else { 0.0 },
+                if v.bt709 { 1.0 } else { 0.0 },
+                0.0,
+                0.0,
+            ],
+            ids: [KIND_VIDEO, luma, chroma, 0],
+            ..Default::default()
+        });
+        Ok(())
+    }
+
     fn glyphs(&mut self, g: &GlyphRun) -> Result<(), VulkanError> {
         if !visible(g.color) || g.glyphs.is_empty() {
             return Ok(());
@@ -410,6 +453,7 @@ impl<F: FnMut(&Texture) -> Result<u32, VulkanError>> Builder<'_, F> {
         let (kind, color) = match g.atlas.format() {
             TextureFormat::Alpha8 => (KIND_MASK, g.color.to_premultiplied_f32()),
             TextureFormat::Rgba8 => (KIND_IMAGE, [g.color.to_f32()[3]; 4]),
+            TextureFormat::R8 | TextureFormat::Rg8 => return Ok(()),
         };
         let mut slot = None;
         for glyph in &g.glyphs {

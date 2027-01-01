@@ -21,6 +21,10 @@ pub enum TextureFormat {
     Rgba8,
     /// One byte of coverage per texel, used for glyphs and masks.
     Alpha8,
+    /// One byte per texel, used for a video luma plane.
+    R8,
+    /// Two bytes per texel, used for interleaved video chroma.
+    Rg8,
 }
 
 impl TextureFormat {
@@ -28,7 +32,8 @@ impl TextureFormat {
     pub const fn bytes_per_pixel(self) -> usize {
         match self {
             Self::Rgba8 => 4,
-            Self::Alpha8 => 1,
+            Self::Alpha8 | Self::R8 => 1,
+            Self::Rg8 => 2,
         }
     }
 }

@@ -75,6 +75,26 @@ path = "effects.rs"
 name = "studio"
 path = "studio.rs"
 
+[[example]]
+name = "images"
+path = "images.rs"
+
+[[example]]
+name = "model_browser"
+path = "model_browser.rs"
+
+[[example]]
+name = "video"
+path = "video.rs"
+
+[[example]]
+name = "gallery"
+path = "gallery.rs"
+
+[[example]]
+name = "media_browser"
+path = "media_browser.rs"
+
 [lints]
 workspace = true
 

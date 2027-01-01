@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use vide_scene::{
     Brush, Color, Corners, DisplayList, DrawCommand, ImageDraw, Point, Quad, Rect, Shadow, Size,
+    VideoDraw, ViewportDraw,
 };
 use vide_text::{RichText, TextLayout, TextOptions, TextStyle, TextSystem};
 
@@ -110,6 +111,12 @@ pub trait Widget: Any {
     /// Called after layout with the widget's bounds. Scroll views use this
     /// to record content size.
     fn after_layout(&mut self, _cx: &mut LayoutCx<'_>) {}
+
+    /// Called once after the widget is mounted.
+    ///
+    /// `cx` belongs to this widget, so timers and background work started
+    /// here stop when the widget is removed.
+    fn mounted(&mut self, _cx: &crate::Cx) {}
 }
 
 /// Context for [`Widget::after_layout`].
@@ -212,6 +219,10 @@ pub enum Role {
     Splitter,
     /// A tooltip.
     Tooltip,
+    /// A video surface.
+    Video,
+    /// A 3D model view.
+    Model,
 }
 
 /// Semantic information about a widget.
@@ -426,6 +437,16 @@ impl PaintCx<'_> {
     /// Draws an image.
     pub fn image(&mut self, image: ImageDraw) {
         self.list.image(image);
+    }
+
+    /// Draws a video frame.
+    pub fn video(&mut self, video: VideoDraw) {
+        self.list.video(video);
+    }
+
+    /// Asks the renderer to refresh a 3D viewport texture.
+    pub fn viewport(&mut self, viewport: ViewportDraw) {
+        self.list.viewport(viewport);
     }
 
     /// Runs `draw` clipped to a rounded rectangle.

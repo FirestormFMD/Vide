@@ -1078,6 +1078,19 @@ fn mount_with(
     if let Some(m) = mount_fn {
         m(tree.clone(), id, scope_key);
     }
+    let mut widget = tree
+        .borrow_mut()
+        .nodes
+        .get_mut(id.key)
+        .and_then(|n| n.widget.take());
+    if let Some(w) = widget.as_mut() {
+        let group = tree.borrow().id;
+        let cx = crate::Cx::for_node(scope_key, group);
+        crate::reactive::in_scope(scope_key, || w.mounted(&cx));
+    }
+    if let Some(node) = tree.borrow_mut().nodes.get_mut(id.key) {
+        node.widget = widget;
+    }
     Some(id.key)
 }
 

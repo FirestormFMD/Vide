@@ -9,6 +9,8 @@ members = [
     "crates/vide-widgets",
     "crates/vide-platform",
     "crates/vide-vulkan",
+    "crates/vide-media",
+    "crates/vide-3d",
     "crates/vide-test",
     "examples",
 ]
@@ -31,6 +33,8 @@ vide-widgets = { path = "crates/vide-widgets", version = "0.1.0" }
 vide-platform = { path = "crates/vide-platform", version = "0.1.0" }
 vide-vulkan = { path = "crates/vide-vulkan", version = "0.1.0" }
 vide-test = { path = "crates/vide-test", version = "0.1.0" }
+vide-media = { path = "crates/vide-media", version = "0.1.0" }
+vide-3d = { path = "crates/vide-3d", version = "0.1.0" }
 
 ash = "0.38"
 ash-window = "0.13"
@@ -48,6 +52,7 @@ slotmap = "1.1"
 tracing = "0.1"
 thiserror = "2"
 png = "0.18"
+glam = "0.30"
 
 [workspace.lints.rust]
 missing_docs = "deny"

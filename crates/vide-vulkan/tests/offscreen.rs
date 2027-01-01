@@ -389,3 +389,68 @@ mod drawing {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
+
+#[test]
+fn still_viewport_does_not_rewrite_its_texture() {
+    use std::sync::Arc;
+    use vide_scene::{
+        Camera, ImageDraw, Lighting, Projection, Rect, SceneModel, ShadeMode, Texture, Vertex,
+        ViewportDraw,
+    };
+
+    let Some(renderer) = renderer() else { return };
+    let log = renderer.validation_log();
+    let mut target = renderer
+        .create_offscreen_target(PhysicalSize::new(32, 32))
+        .unwrap();
+    let model = Arc::new(SceneModel::new(
+        [
+            Vertex {
+                position: [-0.5, -0.5, 0.0],
+                normal: [0.0, 0.0, 1.0],
+                uv: [0.0, 0.0],
+            },
+            Vertex {
+                position: [0.5, -0.5, 0.0],
+                normal: [0.0, 0.0, 1.0],
+                uv: [1.0, 0.0],
+            },
+            Vertex {
+                position: [0.0, 0.5, 0.0],
+                normal: [0.0, 0.0, 1.0],
+                uv: [0.5, 1.0],
+            },
+        ],
+        [0, 1, 2],
+        Color::hex(0x3DCCC7),
+        None,
+    ));
+    let texture =
+        Texture::transparent(PhysicalSize::new(32, 32), vide_scene::TextureFormat::Rgba8).unwrap();
+    let mut list = DisplayList::new(Color::BLACK);
+    list.viewport(ViewportDraw {
+        texture: texture.clone(),
+        model,
+        camera: Camera {
+            eye: [0.0, 0.0, 2.0],
+            target: [0.0, 0.0, 0.0],
+            up: [0.0, 1.0, 0.0],
+            projection: Projection::Perspective {
+                fov_y: 45_f32.to_radians(),
+                near: 0.1,
+                far: 10.0,
+            },
+        },
+        lighting: Lighting::default(),
+        mode: ShadeMode::Lit,
+        background: Color::hex(0x12181C),
+    });
+    list.image(ImageDraw::new(&texture, Rect::new(0.0, 0.0, 32.0, 32.0)));
+    target.render(&list).unwrap();
+    let version = texture.version();
+    assert!(version > 0);
+    target.render(&list).unwrap();
+    assert_eq!(texture.version(), version);
+    drop((target, renderer));
+    assert_eq!(log.errors(), Vec::<String>::new());
+}

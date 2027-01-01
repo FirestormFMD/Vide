@@ -13,6 +13,11 @@ Run an example with `cargo run --example <name>`.
 | [`chrome`](chrome.rs) | A custom title bar, drag region and window buttons |
 | [`effects`](effects.rs) | Drop shadows, glows, bevels and glass shine |
 | [`studio`](studio.rs) | A full desktop shell with menus, a toolbar and fake project data |
+| [`images`](images.rs) | PNG, SVG, fit modes and tinting |
+| [`model_browser`](model_browser.rs) | OBJ viewing, thumbnails and projection switching |
+| [`video`](video.rs) | Local video playback with transport controls |
+| [`gallery`](gallery.rs) | A gallery of widgets, images, models and video |
+| [`media_browser`](media_browser.rs) | Tutorial app that browses images, a model and a clip |
 | [`animation`](animation.rs) | Transitions, springs, enter and exit, and layout motion |
 | [`hello_window`](hello_window.rs) | The smallest Vide program |
 | [`two_windows`](two_windows.rs) | Several windows, size limits and a parsed CSS color |

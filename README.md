@@ -4,11 +4,11 @@
 
 <h1 align="center">Vide</h1>
 
-<p align="center">A retained-mode desktop UI framework for Rust, rendered with Vulkan.</p>
+<p align="center">Vulkan UI framework for Rust</p>
 
 ## Status
 
-Vide is in early development. It has a retained widget tree with reactive state, flexbox and grid layout, a core widget set, input handling, animation and a headless test harness. Rendering goes through Vulkan 1.3. Read the [project plan](docs/plan/README.md) for the design and the [roadmap](docs/plan/roadmap.md) for what comes next.
+Vide is approaching 1.0. It has a retained widget tree, layout, widgets, animation, custom chrome, images, video, 3D model views and a headless test harness. Rendering goes through Vulkan 1.3. Full hardware verification on each platform follows milestone 8. Publishing 1.0 is the owner's call. Read the [project plan](docs/plan/README.md) and the [roadmap](docs/plan/roadmap.md).
 
 ## Quick start
 
@@ -52,13 +52,9 @@ Available now:
 - Tweens, springs, timelines and enter or exit fades
 - Named themes, including OLED, Win 7, Win XP and Pixel
 - Custom title bars and window borders
+- Images, SVG icons, video playback and static OBJ model views
 - Windows, macOS and Linux support
 - Guides, examples and API documentation
-
-Planned:
-
-- Static 3D model viewing for OBJ files, with perspective and orthographic cameras
-- Images and video playback
 
 ## License
 

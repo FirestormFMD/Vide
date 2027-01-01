@@ -40,6 +40,7 @@ pub(crate) fn run(app: App, self_test: bool) -> Result<LifecycleReport> {
         log: None,
         test: self_test.then(SelfTest::new),
         epoch: Instant::now(),
+        recoveries: 0,
     };
     vide_platform::run(&mut runner)?;
     runner.shutdown();
@@ -56,7 +57,7 @@ pub(crate) fn run(app: App, self_test: bool) -> Result<LifecycleReport> {
 
 struct OpenWindow {
     // The target is declared first so it is dropped before the window.
-    target: WindowTarget,
+    target: Option<WindowTarget>,
     window: Window,
     list: DisplayList,
     painter: Option<Painter>,
@@ -84,6 +85,7 @@ struct Runner {
     log: Option<ValidationLog>,
     test: Option<SelfTest>,
     epoch: Instant,
+    recoveries: u32,
 }
 
 impl OpenWindow {
@@ -186,7 +188,7 @@ impl Runner {
             window.set_visible(true);
             window.request_redraw();
             self.windows.push(OpenWindow {
-                target,
+                target: Some(target),
                 requested: window.inner_size(),
                 window,
                 list: DisplayList::new(options.background),
@@ -239,10 +241,13 @@ impl Runner {
                 open.painted = Some(key);
             }
         }
-        match open.target.render(&open.list)? {
+        let Some(target) = open.target.as_mut() else {
+            return Ok(());
+        };
+        match target.render(&open.list)? {
             FrameStatus::Presented => {
                 if let Some(test) = &mut self.test {
-                    test.presented(index, open.target.size());
+                    test.presented(index, target.size());
                 }
             }
             FrameStatus::Retry => open.window.request_redraw(),
@@ -263,7 +268,9 @@ impl Runner {
                 }
             }
             WindowEvent::Resized(size) => {
-                self.windows[index].target.resize(size);
+                if let Some(target) = self.windows[index].target.as_mut() {
+                    target.resize(size);
+                }
                 self.windows[index].requested = size;
                 // Draw now: some platforms hold back redraw events during a
                 // live resize.
@@ -280,7 +287,9 @@ impl Runner {
             WindowEvent::ScaleFactorChanged(_) => {
                 let open = &mut self.windows[index];
                 open.requested = open.window.inner_size();
-                open.target.resize(open.requested);
+                if let Some(target) = open.target.as_mut() {
+                    target.resize(open.requested);
+                }
                 open.sync_ui();
                 self.sync_chrome(index);
                 self.windows[index].window.request_redraw();
@@ -354,7 +363,7 @@ impl Runner {
             open.decorations,
             Decorations::Integrated | Decorations::Custom
         ) && cfg!(all(unix, not(target_os = "macos")))
-            && open.target.transparent()
+            && open.target.as_ref().is_some_and(WindowTarget::transparent)
             && !maximized
             && !fullscreen;
         ui.set_chrome(WindowChrome {
@@ -481,7 +490,53 @@ impl Runner {
         Ok(())
     }
 
+    fn recover_device(&mut self) -> Result<()> {
+        if self.recoveries >= 3 {
+            return Err(Error::DeviceLost);
+        }
+        self.recoveries += 1;
+        tracing::warn!("the GPU device was lost; rebuilding renderer resources");
+        for open in &mut self.windows {
+            open.target = None;
+        }
+        self.renderer = None;
+        let Some(first) = self.windows.first() else {
+            return Ok(());
+        };
+        let mut config = RendererConfig {
+            app_name: self.app.name.clone(),
+            power_preference: self.app.power_preference,
+            validation: Validation::default(),
+            pipeline_cache_dir: if self.app.pipeline_cache {
+                vide_platform::cache_dir(&self.app.name)
+            } else {
+                None
+            },
+        };
+        if self.test.is_some() {
+            let required =
+                std::env::var("VIDE_REQUIRE_GPU").is_ok_and(|v| !v.is_empty() && v != "0");
+            config.validation = if required {
+                Validation::Required
+            } else {
+                Validation::IfAvailable
+            };
+        }
+        let renderer = Renderer::new_for_window(&config, &first.window)?;
+        self.log = Some(renderer.validation_log());
+        for open in &mut self.windows {
+            open.target = Some(renderer.create_window_target(&open.window)?);
+            open.painted = None;
+            open.window.request_redraw();
+        }
+        self.renderer = Some(renderer);
+        Ok(())
+    }
+
     fn fail(&mut self, cx: &EventContext<'_>, error: Error) {
+        if error == Error::DeviceLost && self.recover_device().is_ok() {
+            return;
+        }
         tracing::error!("{error}");
         self.shutdown();
         if self.app.error_dialog
@@ -520,13 +575,19 @@ impl Runner {
         match test.stage {
             Stage::Opening if test.seen.iter().all(|&s| s) && !test.seen.is_empty() => {
                 test.stage = Stage::Resizing;
-                test.initial = first.target.size();
+                test.initial = first
+                    .target
+                    .as_ref()
+                    .map(WindowTarget::size)
+                    .unwrap_or_default();
                 let config = &self.app.windows[0].config;
                 if let Some(size) = first
                     .window
                     .request_inner_size(config.width + 120, config.height + 80)
                 {
-                    first.target.resize(size);
+                    if let Some(target) = first.target.as_mut() {
+                        target.resize(size);
+                    }
                     first.requested = size;
                 }
                 first.window.request_redraw();

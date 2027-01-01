@@ -215,6 +215,7 @@ impl WindowTarget {
             return Ok(FrameStatus::Hidden);
         };
         // Prepare before acquiring, so a failure leaves no image acquired.
+        resources.refresh_viewports(list)?;
         resources.prepare(list, swapchain.size, swapchain.format)?;
 
         // SAFETY: The swapchain is alive and `acquired` is unsignaled because

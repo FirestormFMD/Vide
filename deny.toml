@@ -18,6 +18,8 @@ allow = [
     "Unicode-3.0",
     # Pulled in by `arboard` on Windows (`clipboard-win`, `error-code`).
     "BSL-1.0",
+    # Pulled in by `alhazen-core` (`rav1d` / `to_method`).
+    "CC0-1.0",
 ]
 confidence-threshold = 0.9
 

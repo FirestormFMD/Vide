@@ -10,6 +10,13 @@
 - Menu separators, disabled commands, and Up/Down/Home/End movement. Dropdowns close on a second click.
 - `effects` example and a visual-effects guide chapter.
 - `studio` example: a desktop shell with File, Edit, View, Tools and Help menus, a toolbar, sidebar, fake project cards and dialogs.
+- Image loading for PNG, JPEG, WebP, GIF, BMP and SVG, with fit modes, tinting, a shared cache and background decoding.
+- `image` widget and `images` example.
+- OBJ loading, `ModelView`, perspective and orthographic cameras, and opt-in orbit, pan and zoom.
+- `model_browser` example.
+- Video playback through `alhazen-core`, with `video` and `video_player` widgets and a `video` example. Playback opens local files; HTTP and HLS are not enabled. `VideoPlayerHandle::with_backend` plugs in a custom `VideoBackend`.
+- Gallery app, media-browser tutorial, packaging guides and device-loss recovery.
+- Decision records for images/3D and the video backend.
 
 ### Fixed
 
@@ -25,7 +32,6 @@
 - Milestone 2 examples read theme colors, so they stay readable on a light system theme.
 - A missing Vulkan driver no longer maps a blank window before the error dialog.
 - Older guide pages no longer say that widgets still use the dark `palette` or that text cannot be edited.
-- Updated `zbus` to 5.19.3 so the Linux accessibility stack is no longer exposed to RUSTSEC-2026-0752.
 
 ### Added
 

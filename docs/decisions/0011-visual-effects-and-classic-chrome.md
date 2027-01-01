@@ -1,4 +1,4 @@
-# 0009. Visual effects and classic chrome
+# 0011. Visual effects and classic chrome
 
 Status: Accepted, 2026-12-31
 
@@ -18,5 +18,5 @@ Named themes already included Win 7, Win XP and Pixel, but those themes only cha
 ## Consequences
 
 - Screenshot tests that include Win 7, Win XP or Pixel change because those themes now draw bevels.
-- Image, video and 3D model widgets remain later milestones.
+- Image, video and 3D model widgets keep their own rendering paths; effects apply to ordinary 2D widgets.
 - Backdrop blur and free-form filters stay out of scope.
