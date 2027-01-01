@@ -22,6 +22,9 @@ mod animation;
 #[path = "browser.rs"]
 mod browser;
 #[allow(dead_code)]
+#[path = "charts.rs"]
+mod charts;
+#[allow(dead_code)]
 #[path = "chrome.rs"]
 mod chrome;
 #[allow(dead_code)]
@@ -369,6 +372,29 @@ fn dashboard_example_shows_table_and_charts() {
     assert!(ui.exists("January 2027"));
     ui.click("Name");
     assert!(ui.exists("Grace"));
+}
+
+#[test]
+fn charts_example_reads_values_and_switches_theme() {
+    let mut ui = vide::test::window(&charts::options(), charts::charts);
+    ui.hover("Monthly profit");
+    let chart = ui.by_role(Role::Chart, "Monthly profit");
+    assert!(chart.accessibility.value.unwrap().contains("This year: $"));
+    ui.click("Light");
+    assert_eq!(ui.ui().theme().scheme, vide::ColorScheme::Light);
+}
+
+#[test]
+fn charts_screenshot_matches_example() {
+    let Some(harness) = ScreenshotHarness::new_or_skip() else {
+        return;
+    };
+    let mut ui = vide::test::window(&charts::options(), charts::charts);
+    let chart = ui.by_role(Role::Chart, "Monthly profit");
+    ui.click_on(&chart);
+    let image = ui.screenshot(&harness).unwrap();
+    assert_matches_reference(&image, book_image("charts"), Tolerance::default());
+    harness.finish();
 }
 
 #[test]

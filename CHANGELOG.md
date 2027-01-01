@@ -4,6 +4,8 @@
 
 ### Added
 
+- Charts draw axis labels, a zero line, a legend and a readout of the values under the pointer. `ChartExt` adds `labels`, `format_label`, `format_value`, `format_tick`, `axes`, `zero_line`, `include_zero`, `legend`, `tooltip` and `hovered`.
+- `ChartExt` is part of the prelude.
 - Tables with sorting, selection and keyboard movement.
 - Line, bar and pie charts.
 - `html_view` and `browser` for HTML documents drawn with Vide widgets.
@@ -16,6 +18,11 @@
 
 ### Changed
 
+- Chart axes snap to round values, series share one horizontal scale, and default series colors follow the light or dark theme.
+
+### Fixed
+
+- Charts on screen now repaint when the theme changes.
 - Effects are building blocks: `Shadow`, opacity, blur and backdrop blur. Named glow, inner-shadow, inner-glow and glass-shine helpers are gone.
 - Classic themes apply a bevel only. Win 7 no longer paints a glass shine.
 - Opacity fades a widget and its descendants as one group, so overlapping shapes no longer show through each other.

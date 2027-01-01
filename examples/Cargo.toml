@@ -100,6 +100,10 @@ name = "dashboard"
 path = "dashboard.rs"
 
 [[example]]
+name = "charts"
+path = "charts.rs"
+
+[[example]]
 name = "browser"
 path = "browser.rs"
 

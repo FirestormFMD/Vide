@@ -142,6 +142,8 @@ Most UI is drawn as instanced quads: rounded rectangles, gradients, borders, sha
 
 `vide-html` fetches `http`, `https` and local files and parses HTML into headings, paragraphs, lists, tables and images. `vide-widgets` draws that document. Scripts are ignored. See [decision 0013](decisions/0013-html-document-renderer.md).
 
+Charts in `vide-widgets` rasterize lines, bars and slices on the CPU into a texture. The texture is cached by size, scale, data and theme, so a theme change redraws it. Axis labels, the legend and the hover readout are ordinary text and quads drawn over the texture, and moving the pointer does not redraw it.
+
 Windows, chrome modes and packaging details are in [Platform differences](book/src/platforms.md) and [Packaging](book/src/packaging.md).
 
 ## Out of scope for 1.0
