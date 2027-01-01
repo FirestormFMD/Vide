@@ -178,8 +178,8 @@ pub mod test {
 pub mod prelude {
     pub use crate::{
         Align, Animatable, AnimationHandle, AnyElement, App, Bevel, Breakpoint, ButtonExt, Canvas,
-        ChartSeries, Color, ColorScheme, ControlLook, Corners, Cx, Date, Decorations, Easing,
-        Element, FontFamily, Gradient, Handle, ImageDraw, ImageExt, ImageSource, Insets,
+        ChartExt, ChartSeries, Color, ColorScheme, ControlLook, Corners, Cx, Date, Decorations,
+        Easing, Element, FontFamily, Gradient, Handle, ImageDraw, ImageExt, ImageSource, Insets,
         IntoElement, Justify, Key, Layer, Length, Memo, MenuItem, ModelExt, ModelProjection,
         Motion, ObjectFit, OrthoView, Point, PowerPreference, Quad, Rect, Repeat, RichText, Role,
         Shadow, Shortcut, Signal, Size, SliderExt, Spring, Tab, TableColumn, TextAlign, TextExt,

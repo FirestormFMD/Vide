@@ -80,3 +80,4 @@ On the settings example, Appearance still offers System, Light and Dark. The den
 - [`examples/themes.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples/themes.rs)
 - [`examples/settings.rs`](https://github.com/FirestormFMD/Vide/blob/main/examples/settings.rs)
 - [Window chrome](chrome.md)
+- [Charts](charts.md)
