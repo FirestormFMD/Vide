@@ -4,7 +4,7 @@
 
 <h1 align="center">Vide</h1>
 
-<p align="center">A retained-mode desktop UI framework for Rust, rendered with Vulkan.</p>
+<p align="center">Vulkan UI framework for Rust</p>
 
 ## Status
 
