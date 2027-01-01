@@ -29,7 +29,7 @@ Every widget is an `Element` and shares the same methods.
 - **Behavior**: `enabled`, `hidden`, `cursor`, `clip`.
 - **Meaning**: `role` and `label` describe a widget for tests and screen readers. `id` names it for tests.
 
-`text` adds `text_align`, `max_lines`, `truncate`, `italic`, `underline`, `strikethrough` and `line_height`. `button` adds `primary` for the main action and `subtle` for a quieter one.
+`text` adds `text_align`, `max_lines`, `truncate`, `italic`, `underline`, `strikethrough`, `line_height` and `tabular_numbers`. `button` adds `primary` for the main action and `subtle` for a quieter one.
 
 Built-in widgets read colors from the active theme. `palette` still holds the dark-theme constants for custom drawing.
 

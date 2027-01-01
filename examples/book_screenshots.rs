@@ -34,6 +34,9 @@ mod custom_widget;
 #[path = "dashboard.rs"]
 mod dashboard;
 #[allow(dead_code)]
+#[path = "data_table.rs"]
+mod data_table;
+#[allow(dead_code)]
 #[path = "effects.rs"]
 mod effects;
 #[allow(dead_code)]
@@ -369,6 +372,21 @@ fn dashboard_example_shows_table_and_charts() {
     assert!(ui.exists("January 2027"));
     ui.click("Name");
     assert!(ui.exists("Grace"));
+}
+
+#[test]
+fn data_table_example_sorts_and_selects() {
+    let mut ui = vide::test::window(&data_table::options(), data_table::ledger);
+    assert!(ui.exists("10000 entries"));
+    ui.click("Amount");
+    assert!(ui.exists("Amount ↑"));
+    let row = ui.all(Role::TableRow)[1].clone();
+    ui.click_on(&row);
+    assert!(
+        ui.labels(Role::Label)
+            .iter()
+            .any(|l| l.ends_with("selected"))
+    );
 }
 
 #[test]

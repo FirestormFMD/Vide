@@ -112,6 +112,7 @@ Widgets live in an arena and are addressed by generational handles. Using a hand
 - Events travel in capture and bubble phases. Focus moves with Tab. Shortcuts can sit on a widget or on the window root.
 - Custom widgets implement the `Widget` trait. Built-in widgets use the same trait.
 - Menus, tooltips and dialogs mount in a per-window overlay layer.
+- Tables in `vide-widgets` build only visible rows of a fixed height and sort an index over borrowed rows. See [decision 0014](decisions/0014-virtualized-tables.md).
 
 ## Vulkan renderer
 

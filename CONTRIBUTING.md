@@ -128,6 +128,12 @@ Then run `cargo run --example dashboard` and `cargo run --example browser` and c
 - Line and bar charts appear beside the table.
 - The browser opens the sample page, and Go loads another address.
 
+Then run `cargo run --example data_table` and confirm that:
+
+- The table opens at once, scrolls smoothly and its scrollbar can be dragged.
+- Selecting a row and then sorting keeps that row selected.
+- Amounts line up on the right, and typing in the filter narrows the rows.
+
 ## Documentation
 
 Every change to public behavior updates rustdoc, the relevant page in `docs/book`, an example in `examples/` and `CHANGELOG.md`. Rust snippets in the book are included from `examples/` with mdBook anchors. Record design changes in [`docs/decisions/`](docs/decisions/README.md) and update [`docs/architecture.md`](docs/architecture.md) when the implementation story changes.

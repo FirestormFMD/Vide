@@ -9,7 +9,7 @@ use crate::field::{TextFieldExt, text_field};
 use crate::image::{ImageExt, image};
 use crate::layout::scroll_view;
 use crate::shell::separator;
-use crate::table::{TableColumn, table};
+use crate::table::{TableColumn, document_table};
 use crate::text::text;
 
 /// Status of a browser load.
@@ -256,7 +256,7 @@ fn render_node(
             };
             let data = cx.signal(rows.clone());
             let selected = cx.signal(None);
-            table(data, columns, selected)
+            document_table(data, columns, selected)
         }),
         vide_html::Node::Image { src, alt } => {
             let url = vide_html::resolve_url(&base, &src).unwrap_or(src);

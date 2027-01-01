@@ -4,6 +4,8 @@
 
 ### Added
 
+- `data_table` and `DataColumn` for tables over any row type, with sorting by value, aligned columns, custom cells and selection by key.
+- `tabular_numbers` on text and `TextOptions` for equal-width digits.
 - Tables with sorting, selection and keyboard movement.
 - Line, bar and pie charts.
 - `html_view` and `browser` for HTML documents drawn with Vide widgets.
@@ -16,10 +18,19 @@
 
 ### Changed
 
+- Tables build only the rows near the visible area. Rows have a fixed height and long text ends with an ellipsis.
+- The selection of `table` is the index in `rows`, so it stays on the same row after sorting.
+- Tables follow keyboard selection by scrolling, respond to Page Up and Page Down, and have a draggable scrollbar.
 - Effects are building blocks: `Shadow`, opacity, blur and backdrop blur. Named glow, inner-shadow, inner-glow and glass-shine helpers are gone.
 - Classic themes apply a bevel only. Win 7 no longer paints a glass shine.
 - Opacity fades a widget and its descendants as one group, so overlapping shapes no longer show through each other.
 - The `vide-3d` manifest no longer disables workspace default features, so Cargo 1.96 can load the workspace.
+
+### Fixed
+
+- Clicking a table header now reorders the rows, and changing `rows` updates them.
+- Table columns line up across rows.
+- Sorting a column that mixes numbers and text no longer risks a panic.
 
 ### Documentation
 

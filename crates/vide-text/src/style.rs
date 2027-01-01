@@ -212,6 +212,8 @@ pub struct TextOptions {
     pub align: TextAlign,
     /// Most lines to show. Overflowing text ends with an ellipsis.
     pub max_lines: Option<usize>,
+    /// Whether digits all take the same width, so columns of numbers line up.
+    pub tabular_numbers: bool,
 }
 
 impl TextOptions {
@@ -235,6 +237,13 @@ impl TextOptions {
     /// Limits the number of lines and ends truncated text with `…`.
     pub fn max_lines(mut self, lines: usize) -> Self {
         self.max_lines = Some(lines);
+        self
+    }
+
+    /// Turns equal-width digits on or off. Fonts without them keep their
+    /// usual digits. Defaults to `false`.
+    pub fn tabular_numbers(mut self, on: bool) -> Self {
+        self.tabular_numbers = on;
         self
     }
 }

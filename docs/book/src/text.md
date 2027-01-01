@@ -51,7 +51,7 @@ Pass `TextOptions` to `canvas.text_with`:
 {{#include ../../../examples/text.rs:truncate}}
 ```
 
-`TextAlign::Start` and `TextAlign::End` follow the writing direction. `max_lines` ends cut-off text with an ellipsis. To learn the size of text before drawing it, call `canvas.measure`.
+`TextAlign::Start` and `TextAlign::End` follow the writing direction. `max_lines` ends cut-off text with an ellipsis. `tabular_numbers(true)` gives every digit the same width. To learn the size of text before drawing it, call `canvas.measure`.
 
 ### Mixed styles
 
