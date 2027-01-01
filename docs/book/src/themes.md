@@ -69,7 +69,7 @@ Run `cargo run --example palette_tester` to experiment with your own colors befo
 ![A mock finance page beside the palette editor](images/palette_tester.png)
 
 - Pick a color in the list, then drag in the picker or type a hex value such as `#1F5FBF` or `#1F5FBF80`.
-- **Derived** holds colors computed from the main ones. Edit one to override it and choose **Use auto** to undo that.
+- **Derived** holds colors computed from the main ones. Edit one to override it and choose **Use auto** to undo that. `problem` (errors) and `danger` (irreversible actions) come from `loss`, `success` (finished actions) from `gain`, `item-mark` and `item-mark-text` from `accent` and `on-accent`, and `unknown-item` from `muted`. `warning` marks things that need attention.
 - **Contrast** lists WCAG ratios. Text needs 4.5:1, and focus rings, progress bars and chart lines need 3:1.
 - **Copy JSON** copies every color of both palettes.
 

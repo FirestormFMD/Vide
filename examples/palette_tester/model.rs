@@ -258,12 +258,6 @@ impl Choices {
 
         let grounds = |p: &Palette| [p.ground(Background), p.ground(Surface), p.ground(Raised)];
         let pages = |p: &Palette| [p.ground(Background), p.ground(Surface)];
-        let tinted = |p: &Palette, c: Color| {
-            let s = p.ground(Surface);
-            let first = ensure(c, &pages(p), 4.6);
-            ensure(first, &[s, over(first.with_alpha(TINT), s)], 4.6)
-        };
-
         put(Muted, &|p| {
             ensure(mix(p[Text], p[Surface], 0.4), &grounds(p), 4.6)
         });
@@ -296,16 +290,12 @@ impl Choices {
             }
         });
         put(Neutral, &|p| ensure(p[Muted], &grounds(p), 4.6));
-        put(Problem, &|p| tinted(p, mix(p[Warning], p[Loss], 0.5)));
-        put(Danger, &|p| tinted(p, p[Loss]));
-        put(Success, &|p| tinted(p, p[Gain]));
-        put(ItemMark, &|p| mix(p[Surface], p[Accent], 0.25));
-        put(ItemMarkText, &|p| {
-            ensure(p[Accent], &[p.ground(ItemMark)], 4.6)
-        });
-        put(UnknownItem, &|p| {
-            ensure(mix(p[Muted], p[Warning], 0.3), &pages(p), 4.6)
-        });
+        put(Problem, &|p| p[Loss]);
+        put(Danger, &|p| p[Loss]);
+        put(Success, &|p| p[Gain]);
+        put(ItemMark, &|p| p[Accent]);
+        put(ItemMarkText, &|p| p[OnAccent]);
+        put(UnknownItem, &|p| p[Muted]);
         p
     }
 }
@@ -437,6 +427,7 @@ impl Palette {
         for (fg, bg) in text {
             add(fg, bg, bg.name().into(), self.ground(bg), 4.5);
         }
+        add(Danger, Surface, "surface".into(), self.ground(Surface), 4.5);
         for fg in [Warning, Problem, Danger, Success] {
             let ground = over(self.tint(fg), self.ground(Surface));
             add(fg, Surface, "its tint on surface".into(), ground, 4.5);

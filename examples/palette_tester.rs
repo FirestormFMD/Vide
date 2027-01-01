@@ -485,7 +485,7 @@ fn holdings(e: Editor) -> Element {
                 e,
                 Some("NW"),
                 "Northwind Index Fund",
-                ("✓ On track", Success),
+                ("✓ Saved", Success),
                 "$8,420",
                 31250,
             )
@@ -496,7 +496,7 @@ fn holdings(e: Editor) -> Element {
             e,
             Some("CB"),
             "Cedar Bond Fund",
-            ("! Overdue", Problem),
+            ("! Overdue", Warning),
             "$3,150",
             -4820,
         ))
@@ -505,7 +505,7 @@ fn holdings(e: Editor) -> Element {
             e,
             Some("SV"),
             "Savings account",
-            ("✓ On track", Success),
+            ("✓ Synced", Success),
             "$5,000",
             0,
         ))
@@ -514,7 +514,7 @@ fn holdings(e: Editor) -> Element {
             e,
             None,
             "Unknown holding",
-            ("× Failed", Danger),
+            ("× Failed", Problem),
             "$240",
             -1205,
         ))
@@ -583,7 +583,7 @@ fn preview(cx: &Cx, e: Editor) -> Element<Themed> {
             row()
                 .gap(12)
                 .child(notice(e, "⚠ Warning", "Budget is 90% used.", Warning))
-                .child(notice(e, "× Error", "Bank sync failed.", Danger)),
+                .child(notice(e, "× Error", "Sign-in failed.", Problem)),
         )
         .child(
             card(e)
@@ -635,7 +635,7 @@ fn preview(cx: &Cx, e: Editor) -> Element<Themed> {
                                 .border(1, fill(e, Danger))
                                 .hover_background(move || e.palette.with(|p| p.tint(Danger)))
                                 .on_click(|_| {})
-                                .child(text("× Cancel goal").color(fill(e, Danger))),
+                                .child(text("× Wipe savings data").color(fill(e, Danger))),
                         ),
                 ),
         )
@@ -688,6 +688,20 @@ fn preview(cx: &Cx, e: Editor) -> Element<Themed> {
 }
 
 // ---- settings ----
+
+/// What a color is for, shown in the editor.
+fn purpose(t: Token) -> &'static str {
+    match t {
+        Warning => "Needs attention, such as something overdue.",
+        Problem => "Errors, such as a failed sign-in. From loss.",
+        Danger => "Irreversible actions, such as wiping data. From loss.",
+        Success => "Finished actions. From gain.",
+        ItemMark => "Item tile. From accent.",
+        ItemMarkText => "Text on an item tile. From on-accent.",
+        UnknownItem => "Unknown items. From muted.",
+        _ => "",
+    }
+}
 
 const PANEL: Theme = Theme::dark();
 const PASS: Color = Color::hex(0x5FD39A);
@@ -869,6 +883,10 @@ fn inspector(e: Editor) -> Element {
                 .font_size(12)
                 .color(FAIL)
                 .hidden(move || e.hex.with(|h| parse_hex(h).is_some())),
+        )
+        .child(
+            hint_live(move || purpose(e.token.get()).to_owned())
+                .hidden(move || purpose(e.token.get()).is_empty()),
         )
         .child(picker(e, Part::Field, "Saturation and brightness", 110.0))
         .child(picker(e, Part::Hue, "Hue", 14.0))

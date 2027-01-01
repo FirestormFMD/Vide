@@ -95,6 +95,39 @@ fn derived_colors_follow_unless_overridden() {
 }
 
 #[test]
+fn semantic_colors_derive_from_their_sources() {
+    for scheme in [ColorScheme::Light, ColorScheme::Dark] {
+        let mut c = Choices::defaults(scheme);
+        c.set(Token::Loss, Color::hex(0xD04050));
+        c.set(Token::Gain, Color::hex(0x30A060));
+        c.set(Token::Accent, Color::hex(0x8060E0));
+        c.set(Token::OnAccent, Color::hex(0xFAFAFA));
+        c.set(Token::Muted, Color::hex(0x909090));
+        let p = c.resolve();
+        assert_eq!(p[Token::Problem], p[Token::Loss]);
+        assert_eq!(p[Token::Danger], p[Token::Loss]);
+        assert_eq!(p[Token::Success], p[Token::Gain]);
+        assert_eq!(p[Token::ItemMark], p[Token::Accent]);
+        assert_eq!(p[Token::ItemMarkText], p[Token::OnAccent]);
+        assert_eq!(p[Token::UnknownItem], p[Token::Muted]);
+    }
+}
+
+#[test]
+fn editor_explains_semantic_colors() {
+    let mut ui = open();
+    assert!(ui.exists("! Overdue") && ui.exists("Sign-in failed."));
+    assert!(ui.exists("× Wipe savings data"));
+    select(&mut ui, "warning");
+    assert!(ui.exists("Needs attention, such as something overdue."));
+    ui.click("Derived");
+    select(&mut ui, "muted");
+    ui.scroll((0.0, 600.0));
+    select(&mut ui, "danger");
+    assert!(ui.exists("Irreversible actions, such as wiping data. From loss."));
+}
+
+#[test]
 fn export_holds_both_palettes() {
     let json = model::export(
         &Choices::defaults(ColorScheme::Light),
