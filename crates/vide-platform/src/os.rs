@@ -93,7 +93,7 @@ pub fn graphics_driver_hint() -> &'static str {
     if cfg!(windows) {
         "Update the graphics driver from your GPU vendor (Intel, AMD or NVIDIA). Vulkan 1.3 or newer is required."
     } else if cfg!(target_os = "macos") {
-        "Vulkan on macOS needs an Apple Silicon Mac running macOS 26 or newer, with the KosmicKrisp driver bundled in the app or installed through the Vulkan SDK."
+        "Vulkan on macOS needs an Apple Silicon Mac running macOS 26 or newer, with Metal 4 and the KosmicKrisp driver bundled in the app or installed through the Vulkan SDK. Many macOS virtual machines expose only a paravirtual GPU that KosmicKrisp cannot use."
     } else {
         "Install the Vulkan loader and a Vulkan 1.3 driver for your GPU, such as Mesa's Vulkan drivers or the NVIDIA driver."
     }

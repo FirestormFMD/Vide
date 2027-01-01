@@ -35,6 +35,8 @@ Start with `hello_window`, then `counter`, then `task_list`. The [Vide Book](../
 | [`video`](video.rs) | Local video playback with transport controls |
 | [`gallery`](gallery.rs) | Widgets, images, models and video in one app |
 | [`media_browser`](media_browser.rs) | Tutorial app that browses images, a model and a clip |
+| [`dashboard`](dashboard.rs) | Tables, charts, a tree, a date picker and pagination |
+| [`browser`](browser.rs) | Address bar and an HTML document drawn with Vide widgets |
 
 ## Drawing
 

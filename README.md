@@ -58,7 +58,7 @@ vide = { git = "https://github.com/FirestormFMD/Vide" }
 
 - Retained widget tree with reactive signals, handles, focus and shortcuts
 - Flexbox and grid layout, plus breakpoints for narrow and wide windows
-- Built-in controls, menus, dialogs, scrolling and virtualized lists
+- Built-in controls, menus, dialogs, scrolling, tables, charts and an HTML document view
 - Six themes, visual effects, and native, integrated or custom window chrome
 - Animation with transitions, tweens, springs and timelines
 - Images, SVG, local video playback and static OBJ model views

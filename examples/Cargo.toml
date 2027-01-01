@@ -95,6 +95,14 @@ path = "gallery.rs"
 name = "media_browser"
 path = "media_browser.rs"
 
+[[example]]
+name = "dashboard"
+path = "dashboard.rs"
+
+[[example]]
+name = "browser"
+path = "browser.rs"
+
 [lints]
 workspace = true
 

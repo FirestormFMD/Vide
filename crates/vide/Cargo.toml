@@ -25,6 +25,7 @@ vide-platform.workspace = true
 vide-vulkan.workspace = true
 vide-media = { workspace = true, features = ["images", "video"] }
 vide-3d.workspace = true
+vide-html.workspace = true
 tracing.workspace = true
 thiserror.workspace = true
 

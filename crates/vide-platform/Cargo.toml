@@ -20,6 +20,7 @@ thiserror.workspace = true
 accesskit = "0.25"
 accesskit_winit = "0.34"
 arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+rfd = "0.18"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
@@ -31,5 +32,6 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-app-kit = { version = "0.2.2", features = ["NSAlert", "NSApplication", "NSResponder", "NSWorkspace"] }
+objc2 = "0.5"
+objc2-app-kit = { version = "0.2.2", features = ["NSAlert", "NSApplication", "NSMenu", "NSMenuItem", "NSResponder", "NSWorkspace"] }
 objc2-foundation = { version = "0.2.2", features = ["NSString", "NSThread"] }

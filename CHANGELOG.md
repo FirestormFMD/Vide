@@ -4,6 +4,12 @@
 
 ### Added
 
+- Tables with sorting, selection and keyboard movement.
+- Line, bar and pie charts.
+- `html_view` and `browser` for HTML documents drawn with Vide widgets.
+- Tree views, date pickers, toasts, spinners, breadcrumbs, accordions, banners, combo boxes, pagination, number fields, password fields and file-drop targets.
+- Native file dialogs, window file drops, and a standard macOS application menu.
+- Clearer Vulkan diagnostics when a macOS virtual machine has no KosmicKrisp-capable GPU.
 - Group opacity, content blur and backdrop blur as compositing layers.
 - Backdrop blur samples through faded or blurred ancestors, and group opacity fades the frost with the layer.
 - A custom frame and title bar on the studio example.

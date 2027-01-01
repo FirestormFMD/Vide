@@ -514,6 +514,10 @@ pub(crate) fn dispatch(tree: &Shared, input: InputEvent) {
                 t.modifiers = Modifiers::NONE;
             }
         }
+        InputEvent::FilesDropped(paths) => {
+            let root = tree.borrow().root;
+            propagate(tree, root, |_| Event::FilesDropped(paths.clone()));
+        }
     }
 }
 

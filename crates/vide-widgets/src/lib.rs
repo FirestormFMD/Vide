@@ -14,23 +14,33 @@
 
 #![forbid(unsafe_code)]
 
+mod browser;
 mod button;
+mod chart;
 mod chrome;
 mod controls;
+mod extras;
 mod field;
 mod image;
 mod layout;
 mod model;
 mod popups;
 mod shell;
+mod table;
 mod text;
 mod video;
 
+pub use browser::{BrowserStatus, browser, html_view};
 pub use button::{Button, ButtonExt, button};
+pub use chart::{Chart, ChartExt, ChartKind, ChartSeries, bar_chart, line_chart, pie_chart};
 pub use chrome::{TitleBar, chrome_shell, title_bar};
 pub use controls::{
     CheckBox, Progress, Radio, Slider, SliderExt, Switch, checkbox, icon_button, progress, radio,
     radio_group, slider, switch,
+};
+pub use extras::{
+    Date, TreeNode, accordion, banner, breadcrumbs, combo_box, date_picker, drop_target,
+    number_field, pagination, spinner, toast, tree_view,
 };
 pub use field::{TextField, TextFieldExt, text_area, text_field};
 pub use image::{ImageAlign, ImageExt, ImageStatus, ImageView, ObjectFit, image, load_image};
@@ -38,6 +48,7 @@ pub use layout::{ScrollView, Tab, VirtualList, scroll_view, split_pane, tab, tab
 pub use model::{ModelExt, ModelProjection, ModelView, model_cube, model_file, model_view};
 pub use popups::{MenuItem, context_menu, dialog, dropdown, menu, tooltip};
 pub use shell::{badge, card, group_box, menu_bar, separator, status_bar, toolbar};
+pub use table::{TableColumn, TableSort, table};
 pub use text::{Text, TextExt, rich_text, text};
 pub use vide_3d::OrthoView;
 pub use video::{Video, VideoExt, video, video_player, video_player_with, video_with};

@@ -223,6 +223,28 @@ pub enum Role {
     Video,
     /// A 3D model view.
     Model,
+    /// A data table.
+    Table,
+    /// One row in a table.
+    TableRow,
+    /// One cell in a table.
+    TableCell,
+    /// A column header in a table.
+    ColumnHeader,
+    /// A hierarchical tree.
+    Tree,
+    /// One item in a tree.
+    TreeItem,
+    /// A chart.
+    Chart,
+    /// A web document or browser view.
+    WebView,
+    /// A date picker.
+    DatePicker,
+    /// A transient notification.
+    Toast,
+    /// An indeterminate busy indicator.
+    Spinner,
 }
 
 /// Semantic information about a widget.

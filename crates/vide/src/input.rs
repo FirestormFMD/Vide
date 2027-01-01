@@ -55,6 +55,7 @@ pub(crate) fn translate(event: WindowEvent) -> Option<InputEvent> {
             cursor: None,
             commit: false,
         }),
+        WindowEvent::FilesDropped(paths) => InputEvent::FilesDropped(paths),
         WindowEvent::Key {
             key,
             pressed,

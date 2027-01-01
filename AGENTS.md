@@ -13,6 +13,7 @@ Start with [`docs/README.md`](docs/README.md). Application setup is in the book.
 | Architecture and crate layout | [`docs/architecture.md`](docs/architecture.md) |
 | Decision records | [`docs/decisions/`](docs/decisions/README.md) |
 | Crates | `crates/` |
+| HTML documents | `crates/vide-html/` |
 | Examples | [`examples/`](examples/README.md) |
 | Build and test commands | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | Official logo (PNG) | [`assets/branding/vide.png`](assets/branding/vide.png) |

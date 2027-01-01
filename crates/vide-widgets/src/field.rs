@@ -13,6 +13,8 @@ pub struct TextField {
     editor: TextEditor,
     placeholder: String,
     multiline: bool,
+    password: bool,
+    display: TextEditor,
     scroll: Point,
     ime: Option<Rect>,
     origin: Point,
@@ -68,6 +70,8 @@ fn field(value: Signal<String>, multiline: bool) -> Element<TextField> {
         editor: TextEditor::new(),
         placeholder: String::new(),
         multiline,
+        password: false,
+        display: TextEditor::new(),
         scroll: Point::ZERO,
         ime: None,
         origin: Point::ZERO,
@@ -92,6 +96,11 @@ fn field(value: Signal<String>, multiline: bool) -> Element<TextField> {
 pub trait TextFieldExt: Sized {
     /// Hint shown while the field is empty.
     fn placeholder<M>(self, text: impl IntoProp<String, M>) -> Self;
+    /// Hides the typed characters behind bullets.
+    ///
+    /// Copy and cut still work for the person who typed the password.
+    /// Screen readers hear the field label, not the secret.
+    fn password(self) -> Self;
 }
 
 impl TextFieldExt for Element<TextField> {
@@ -100,6 +109,16 @@ impl TextFieldExt for Element<TextField> {
             f.placeholder = v;
         })
     }
+
+    fn password(self) -> Self {
+        self.bind(vide_core::Prop::Fixed(true), Invalidate::Layout, |f, v| {
+            f.password = v;
+        })
+    }
+}
+
+fn masked(text: &str) -> String {
+    "•".repeat(text.chars().count())
 }
 
 impl TextField {
@@ -118,6 +137,48 @@ impl TextField {
         if self.value.get() != text {
             self.value.set(text);
         }
+    }
+
+    fn caret_rect(&self) -> Option<Rect> {
+        let caret = self.editor.caret()?;
+        if !self.password {
+            return Some(caret);
+        }
+        let scale = self.mask_scale();
+        Some(Rect::new(
+            caret.x * scale,
+            caret.y,
+            caret.width,
+            caret.height,
+        ))
+    }
+
+    fn selection_rects(&self) -> Vec<Rect> {
+        let rects = self.editor.selection_rects();
+        if !self.password {
+            return rects;
+        }
+        let scale = self.mask_scale();
+        rects
+            .into_iter()
+            .map(|rect| Rect::new(rect.x * scale, rect.y, rect.width * scale, rect.height))
+            .collect()
+    }
+
+    fn mask_scale(&self) -> f32 {
+        let real = self.editor.size().width.max(1.0);
+        let shown = self.display.size().width.max(1.0);
+        shown / real
+    }
+
+    fn pointer_in_text(&self, position: Point) -> Point {
+        let mut local = Point::new(position.x + self.scroll.x, position.y + self.scroll.y);
+        if self.password {
+            let real = self.editor.size().width.max(1.0);
+            let shown = self.display.size().width.max(1.0);
+            local.x *= real / shown;
+        }
+        local
     }
 
     fn primary(modifiers: Modifiers) -> bool {
@@ -180,7 +241,16 @@ impl Widget for TextField {
         let scale = cx.scale();
         self.editor
             .prepare(cx.text_system(), &style, width, scale, self.multiline);
-        let size = self.editor.size();
+        if self.password {
+            self.display.set_text(&masked(&self.editor.text()));
+            self.display
+                .prepare(cx.text_system(), &style, width, scale, false);
+        }
+        let size = if self.password {
+            self.display.size()
+        } else {
+            self.editor.size()
+        };
         let height = if self.multiline {
             size.height.max(style.font_size * 1.4)
         } else {
@@ -213,14 +283,14 @@ impl Widget for TextField {
             Event::PointerDown(PointerEvent { position, .. }) => {
                 cx.request_focus();
                 cx.capture_pointer();
-                let local = Point::new(position.x + self.scroll.x, position.y + self.scroll.y);
+                let local = self.pointer_in_text(*position);
                 cx.with_text(|t| {
                     self.editor.move_to_point(t, local.x, local.y, false);
                 });
                 cx.request_paint();
             }
             Event::PointerMove(PointerEvent { position, .. }) if cx.state().pressed => {
-                let local = Point::new(position.x + self.scroll.x, position.y + self.scroll.y);
+                let local = self.pointer_in_text(*position);
                 cx.with_text(|t| self.editor.move_to_point(t, local.x, local.y, true));
                 cx.request_paint();
             }
@@ -271,7 +341,12 @@ impl Widget for TextField {
             scale,
             self.multiline,
         );
-        if let Some(caret) = self.editor.caret() {
+        if self.password {
+            self.display.set_text(&masked(&self.editor.text()));
+            self.display
+                .prepare(cx.text_system(), &style, Some(content.width), scale, false);
+        }
+        if let Some(caret) = self.caret_rect() {
             if caret.x < self.scroll.x {
                 self.scroll.x = caret.x;
             } else if caret.x + caret.width > self.scroll.x + content.width {
@@ -292,7 +367,7 @@ impl Widget for TextField {
         let focused = cx.state().focused;
         cx.clip(content, 0.0, |cx| {
             if focused {
-                for rect in self.editor.selection_rects() {
+                for rect in self.selection_rects() {
                     cx.fill_rect(
                         Rect::new(
                             self.origin.x + rect.x,
@@ -315,10 +390,12 @@ impl Widget for TextField {
                     &vide_text::TextOptions::new(),
                 );
                 cx.draw_text(&layout, self.origin);
+            } else if self.password {
+                cx.draw_editor(&mut self.display, self.origin, colors.text);
             } else {
                 cx.draw_editor(&mut self.editor, self.origin, colors.text);
             }
-            if focused && let Some(caret) = self.editor.caret() {
+            if focused && let Some(caret) = self.caret_rect() {
                 cx.fill_rect(
                     Rect::new(
                         self.origin.x + caret.x,
@@ -330,7 +407,7 @@ impl Widget for TextField {
                 );
             }
         });
-        self.ime = self.editor.caret().map(|caret| {
+        self.ime = self.caret_rect().map(|caret| {
             Rect::new(
                 self.origin.x + caret.x,
                 self.origin.y + caret.y,
@@ -346,7 +423,11 @@ impl Widget for TextField {
         } else {
             Role::TextInput
         };
-        info.value = Some(self.editor.text());
+        info.value = if self.password {
+            Some("Password".into())
+        } else {
+            Some(self.editor.text())
+        };
     }
 
     fn focusable(&self) -> bool {

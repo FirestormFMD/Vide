@@ -20,6 +20,8 @@ allow = [
     "BSL-1.0",
     # Pulled in by `alhazen-core` (`rav1d` / `to_method`).
     "CC0-1.0",
+    # Mozilla CA bundle used by `ureq`/`rustls` for HTTPS document fetches.
+    "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.9
 
