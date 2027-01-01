@@ -66,8 +66,7 @@ pub use overlay::OverlayId;
 pub use prop::{IntoProp, IntoValue, Prop};
 pub use reactive::{Memo, Signal, untracked};
 pub use style::{
-    Align, Bevel, Cursor, Insets, Justify, Length, Shine, Style, Track, WidgetState, palette,
-    percent,
+    Align, Bevel, Cursor, Insets, Justify, Length, Style, Track, WidgetState, palette, percent,
 };
 pub use tasks::TaskHandle;
 pub use theme::{Breakpoint, ColorScheme, ControlLook, Motion, Theme, ThemePreference};

@@ -3,8 +3,8 @@ use std::fmt;
 use std::rc::Rc;
 
 use vide_scene::{
-    Brush, Color, Corners, DisplayList, ImageDraw, PhysicalSize, Point, Quad, Rect, Shadow, Size,
-    Texture,
+    Brush, Color, Corners, DisplayList, ImageDraw, Layer, PhysicalSize, Point, Quad, Rect, Shadow,
+    Size, Texture,
 };
 use vide_text::{RichText, TextLayout, TextOptions, TextStyle, TextSystem};
 
@@ -112,24 +112,16 @@ impl Canvas {
     }
 
     /// Draws a soft shadow. Call this before drawing the shape that casts it.
+    /// Use [`Shadow::inset`](Shadow::inset) after the fill for an inner shadow.
     pub fn shadow(&mut self, shadow: Shadow) {
         self.list.shadow(shadow);
     }
 
-    /// Draws an outer glow around `rect`. Call this before the shape.
-    pub fn glow(&mut self, rect: Rect, color: Color, corners: impl Into<Corners>) {
-        self.list.shadow(Shadow::glow(rect, color).radius(corners));
-    }
-
-    /// Draws an inner shadow clipped to `rect`. Call this after the fill.
-    pub fn inner_shadow(&mut self, rect: Rect, color: Color, corners: impl Into<Corners>) {
-        self.list.shadow(Shadow::inner(rect, color).radius(corners));
-    }
-
-    /// Draws an inner glow clipped to `rect`. Call this after the fill.
-    pub fn inner_glow(&mut self, rect: Rect, color: Color, corners: impl Into<Corners>) {
-        self.list
-            .shadow(Shadow::inner_glow(rect, color).radius(corners));
+    /// Runs `draw` into an offscreen group, then composites it.
+    pub fn layer(&mut self, layer: Layer, draw: impl FnOnce(&mut Self)) {
+        self.list.push_layer(layer);
+        draw(self);
+        self.list.pop_layer();
     }
 
     /// Draws `texture` stretched to fill `rect`.

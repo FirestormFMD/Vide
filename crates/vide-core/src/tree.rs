@@ -628,16 +628,8 @@ impl Tree {
                 node.style.apply(&mut style, node.state);
                 let filled = !matches!(style.background, Brush::Solid(c) if c.to_f32()[3] <= 0.0)
                     || style.border_width > 0.0;
-                if node.style.bevel.is_none() || node.style.shine.is_none() {
-                    let look = style.theme.look;
-                    if node.style.bevel.is_none() {
-                        style.apply_theme_chrome(look, filled);
-                    } else if node.style.shine.is_none()
-                        && filled
-                        && look == crate::theme::ControlLook::Aero
-                    {
-                        style.shine = crate::style::Shine::Glass;
-                    }
+                if node.style.bevel.is_none() {
+                    style.apply_theme_chrome(style.theme.look, filled);
                 }
                 if node.state.pressed && style.bevel == crate::style::Bevel::Raised {
                     style.bevel = crate::style::Bevel::Sunken;
@@ -736,11 +728,32 @@ impl Tree {
     ) {
         let scale = self.scale;
         let is_root = key == self.root;
-        let node = &mut self.nodes[key];
-        if node.layout.hidden || (!node.fragment && node.opacity <= 0.0) {
-            return;
+        {
+            let node = &self.nodes[key];
+            if node.layout.hidden || (!node.fragment && node.opacity <= 0.0) {
+                return;
+            }
         }
-        if !node.fragment && !is_root {
+        let layered = {
+            let node = &self.nodes[key];
+            !node.fragment
+                && (node.style.opacity < 1.0
+                    || node.resolved.blur > 0.0
+                    || node.resolved.backdrop_blur > 0.0)
+        };
+        if layered {
+            let node = &self.nodes[key];
+            list.push_layer(
+                vide_scene::Layer::new(node.rect)
+                    .radius(node.resolved.corners)
+                    .opacity(node.style.opacity)
+                    .blur(node.resolved.blur)
+                    .backdrop_blur(node.resolved.backdrop_blur),
+            );
+        }
+        let fragment = self.nodes[key].fragment;
+        if !fragment && !is_root {
+            let node = &mut self.nodes[key];
             if node.dirty & PAINT != 0 {
                 node.dirty &= !PAINT;
                 let mut scratch = vide_scene::DisplayList::new(Color::TRANSPARENT);
@@ -755,11 +768,13 @@ impl Tree {
                 node.rect.x - node.painted_at.x,
                 node.rect.y - node.painted_at.y,
             );
+            // Opacity is applied by compositing layers, so cached commands
+            // stay fully opaque and overlapping shapes fade as a group.
             for c in &node.painted {
-                if delta == Point::ZERO && node.opacity >= 1.0 {
+                if delta == Point::ZERO {
                     list.push(c.clone());
                 } else {
-                    list.push(c.transformed(delta, node.opacity, scale));
+                    list.push(c.transformed(delta, 1.0, scale));
                 }
             }
         }
@@ -774,6 +789,9 @@ impl Tree {
         }
         if clip {
             list.pop_clip();
+        }
+        if layered {
+            list.pop_layer();
         }
     }
 }
@@ -808,7 +826,6 @@ fn paint_widget(
         list.quad(quad);
     }
     if filled {
-        paint_shine(style, rect, list);
         paint_bevel(style, rect, list);
         for mut shadow in style.effects.iter().copied() {
             if !shadow.inset {
@@ -855,30 +872,6 @@ fn paint_widget(
                 .border(2.0, style.theme.colors.focus),
         );
     }
-}
-
-fn paint_shine(style: &Style, rect: Rect, list: &mut vide_scene::DisplayList) {
-    if style.shine != crate::style::Shine::Glass || rect.height < 6.0 {
-        return;
-    }
-    let glass = vide_scene::Gradient::linear_stops(
-        180.0,
-        [
-            (0.0, Color::WHITE.with_alpha(0.55)),
-            (0.42, Color::WHITE.with_alpha(0.12)),
-            (0.5, Color::TRANSPARENT),
-            (1.0, Color::TRANSPARENT),
-        ],
-    );
-    list.push_clip(rect, style.corners);
-    list.quad(
-        Quad::new(
-            Rect::new(rect.x, rect.y, rect.width, rect.height * 0.55),
-            glass,
-        )
-        .radius(style.corners),
-    );
-    list.pop_clip();
 }
 
 fn paint_bevel(style: &Style, rect: Rect, list: &mut vide_scene::DisplayList) {

@@ -23,6 +23,7 @@
 mod adapter;
 mod batch;
 mod cache;
+mod compose;
 mod device;
 mod instance;
 mod offscreen;

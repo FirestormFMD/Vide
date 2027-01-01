@@ -1,4 +1,4 @@
-//! Drop shadows, inner shadows, glows, bevels and glass shine.
+//! Shadows, group opacity, blur and backdrop blur.
 //!
 //! Run with `cargo run --example effects`.
 
@@ -11,14 +11,14 @@ fn main() -> vide::Result<()> {
 /// Settings for the example window.
 pub fn options() -> WindowOptions {
     WindowOptions::new("Effects")
-        .size(760, 420)
-        .min_size(520, 320)
+        .size(760, 520)
+        .min_size(520, 360)
 }
 
 fn swatch(title: &'static str) -> Element {
     column()
-        .width(150)
-        .height(96)
+        .width(140)
+        .height(88)
         .padding(12)
         .center()
         .radius(12)
@@ -68,27 +68,58 @@ pub fn effects(cx: Cx) -> impl IntoElement {
                     Color::BLACK.with_alpha(0.45),
                 )))
                 .child(
-                    swatch("Outer glow")
-                        .glow(move || Cx::current().theme().colors.accent.with_alpha(0.85)),
+                    swatch("Soft shadow").shadow(
+                        Shadow::new(Rect::new(0.0, 0.0, 0.0, 0.0), Color::BLACK.with_alpha(0.4))
+                            .offset(0.0, 0.0)
+                            .blur(18.0)
+                            .spread(2.0),
+                    ),
                 )
-                .child(swatch("Inner shadow").inner_shadow(Color::BLACK.with_alpha(0.45)))
                 .child(
-                    swatch("Inner glow")
-                        .inner_glow(move || Cx::current().theme().colors.accent.with_alpha(0.7)),
+                    swatch("Inset shadow").shadow(
+                        Shadow::new(Rect::new(0.0, 0.0, 0.0, 0.0), Color::BLACK.with_alpha(0.45))
+                            .inset()
+                            .offset(0.0, 2.0)
+                            .blur(8.0),
+                    ),
                 )
+                .child(swatch("Group opacity").opacity(0.55))
+                .child(swatch("Content blur").blur(6.0))
                 .child(swatch("Raised bevel").bevel(Bevel::Raised))
-                .child(swatch("Sunken bevel").bevel(Bevel::Sunken))
+                .child(swatch("Sunken bevel").bevel(Bevel::Sunken)),
+        )
+        .child(
+            stack()
+                .height(140)
+                .radius(12)
+                .clip()
                 .child(
-                    swatch("Glass shine")
-                        .shine(Shine::Glass)
-                        .bevel(Bevel::Raised),
+                    row()
+                        .fill()
+                        .child(
+                            column()
+                                .grow(1)
+                                .background(|| Cx::current().theme().colors.accent),
+                        )
+                        .child(
+                            column()
+                                .grow(1)
+                                .background(|| Cx::current().theme().colors.raised),
+                        ),
+                )
+                .child(
+                    row().fill().center().child(
+                        swatch("Glass")
+                            .width(200)
+                            .height(88)
+                            .background(|| Cx::current().theme().colors.surface.with_alpha(0.35))
+                            .backdrop_blur(20.0)
+                            .border(1.0, || Cx::current().theme().colors.line),
+                    ),
                 ),
         )
         .child(
-            text(
-                "Win 7 applies bevel and shine to filled controls. Win XP and Pixel apply a bevel.",
-            )
-            .color({
+            text("Win 7, Win XP and Pixel apply a bevel to filled controls.").color({
                 let cx = cx.clone();
                 move || cx.theme().colors.muted
             }),

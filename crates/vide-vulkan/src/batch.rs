@@ -1,8 +1,8 @@
 //! Turns a display list into GPU instances and scissored draw batches.
 
 use vide_scene::{
-    Brush, Clip, Color, Corners, DisplayList, DrawCommand, GlyphRun, GradientKind, ImageDraw,
-    PhysicalSize, PixelRect, Quad, Rect, Shadow, Texture, TextureFormat, VideoDraw,
+    Brush, Clip, Color, Corners, DrawCommand, GlyphRun, GradientKind, ImageDraw, PhysicalSize,
+    PixelRect, Quad, Rect, Shadow, Texture, TextureFormat, VideoDraw,
 };
 
 use crate::VulkanError;
@@ -111,12 +111,11 @@ impl FrameData {
         self.instance_count
     }
 
-    /// Rebuilds the frame data from `list`.
-    ///
-    /// `slot` returns the descriptor index for a texture.
-    pub fn build(
+    /// Rebuilds the frame data from a flat command slice.
+    pub fn build_commands(
         &mut self,
-        list: &DisplayList,
+        commands: &[DrawCommand],
+        scale: f32,
         target: PhysicalSize,
         slot: impl FnMut(&Texture) -> Result<u32, VulkanError>,
     ) -> Result<(), VulkanError> {
@@ -130,7 +129,7 @@ impl FrameData {
 
         let mut b = Builder {
             data: self,
-            scale: list.scale().min(64.0),
+            scale: scale.min(64.0),
             stack: Vec::new(),
             root: ClipState {
                 scissor: [0, 0, target.width, target.height],
@@ -138,7 +137,7 @@ impl FrameData {
             },
             slot,
         };
-        for command in list.commands() {
+        for command in commands {
             match command {
                 DrawCommand::PushClip(clip) => b.push_clip(*clip),
                 DrawCommand::PopClip => {
@@ -484,12 +483,17 @@ impl<F: FnMut(&Texture) -> Result<u32, VulkanError>> Builder<'_, F> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vide_scene::Gradient;
+    use vide_scene::{DisplayList, Gradient};
 
     fn build(list: &DisplayList) -> FrameData {
         let mut data = FrameData::default();
-        data.build(list, PhysicalSize::new(100, 100), |_| Ok(0))
-            .unwrap();
+        data.build_commands(
+            list.commands(),
+            list.scale(),
+            PhysicalSize::new(100, 100),
+            |_| Ok(0),
+        )
+        .unwrap();
         data
     }
 

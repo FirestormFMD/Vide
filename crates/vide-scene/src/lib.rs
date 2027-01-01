@@ -334,6 +334,71 @@ pub struct Clip {
     pub corners: Corners,
 }
 
+/// An offscreen group used for opacity, content blur and backdrop blur.
+///
+/// Commands between [`DrawCommand::PushLayer`] and [`DrawCommand::PopLayer`]
+/// are drawn together, then composited. [`opacity`](Self::opacity) fades the
+/// group as a whole, so overlapping shapes do not show through each other.
+///
+/// ```
+/// use vide_scene::{Layer, Rect};
+///
+/// let glass = Layer::new(Rect::new(16.0, 16.0, 240.0, 120.0))
+///     .radius(12.0)
+///     .backdrop_blur(20.0);
+/// assert_eq!(glass.backdrop_blur, 20.0);
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Layer {
+    /// Bounds of the group. Backdrop blur is clipped to this rectangle.
+    pub rect: Rect,
+    /// Corner radii used when clipping backdrop blur.
+    pub corners: Corners,
+    /// Group opacity from `0.0` to `1.0`.
+    pub opacity: f32,
+    /// Blur radius of the group's own pixels, in logical pixels.
+    pub blur: f32,
+    /// Blur radius of the backdrop behind [`rect`](Self::rect), in logical pixels.
+    pub backdrop_blur: f32,
+}
+
+impl Layer {
+    /// Creates an opaque layer with no blur.
+    pub fn new(rect: Rect) -> Self {
+        Self {
+            rect,
+            corners: Corners::ZERO,
+            opacity: 1.0,
+            blur: 0.0,
+            backdrop_blur: 0.0,
+        }
+    }
+
+    /// Rounds the backdrop clip.
+    pub fn radius(mut self, corners: impl Into<Corners>) -> Self {
+        self.corners = corners.into();
+        self
+    }
+
+    /// Sets group opacity.
+    pub fn opacity(mut self, opacity: f32) -> Self {
+        self.opacity = opacity;
+        self
+    }
+
+    /// Blurs the layer contents.
+    pub fn blur(mut self, blur: f32) -> Self {
+        self.blur = blur;
+        self
+    }
+
+    /// Blurs the backdrop behind the layer.
+    pub fn backdrop_blur(mut self, blur: f32) -> Self {
+        self.backdrop_blur = blur;
+        self
+    }
+}
+
 /// One entry in a [`DisplayList`].
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
@@ -354,6 +419,10 @@ pub enum DrawCommand {
     PushClip(Clip),
     /// Ends the most recent clip.
     PopClip,
+    /// Starts an offscreen group.
+    PushLayer(Layer),
+    /// Ends the most recent group and composites it.
+    PopLayer,
 }
 
 impl DrawCommand {
@@ -407,6 +476,11 @@ impl DrawCommand {
             }
             Self::PushClip(c) => c.rect = c.rect.offset(offset.x, offset.y),
             Self::PopClip => {}
+            Self::PushLayer(layer) => {
+                layer.rect = layer.rect.offset(offset.x, offset.y);
+                layer.opacity *= opacity;
+            }
+            Self::PopLayer => {}
         }
         out
     }
@@ -534,6 +608,23 @@ impl DisplayList {
     /// Ends the most recent clip. Does nothing if no clip is active.
     pub fn pop_clip(&mut self) {
         self.push(DrawCommand::PopClip);
+    }
+
+    /// Starts a compositing group.
+    pub fn push_layer(&mut self, layer: Layer) {
+        self.push(DrawCommand::PushLayer(layer));
+    }
+
+    /// Ends the most recent compositing group.
+    pub fn pop_layer(&mut self) {
+        self.push(DrawCommand::PopLayer);
+    }
+
+    /// Visits every command, including those nested inside layers.
+    pub fn for_each_command(&self, mut visit: impl FnMut(&DrawCommand)) {
+        for command in &self.commands {
+            visit(command);
+        }
     }
 }
 

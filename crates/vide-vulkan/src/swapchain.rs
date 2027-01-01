@@ -6,6 +6,7 @@ use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use vide_platform::Window;
 use vide_scene::{DisplayList, PhysicalSize};
 
+use crate::compose::Compositor;
 use crate::device::Gpu;
 use crate::instance::Instance;
 use crate::quads::{FrameResources, Shared};
@@ -79,6 +80,7 @@ struct Frame {
     acquired: vk::Semaphore,
     submitted: u64,
     resources: Option<FrameResources>,
+    compositor: Option<Compositor>,
 }
 
 struct SwapImage {
@@ -162,6 +164,7 @@ impl WindowTarget {
                     acquired: vk::Semaphore::null(),
                     submitted: 0,
                     resources: None,
+                    compositor: None,
                 })
                 .collect(),
             next_frame: 0,
@@ -175,6 +178,7 @@ impl WindowTarget {
         for frame in &mut target.frames {
             frame.acquired = create_semaphore(&target.gpu)?;
             frame.resources = Some(FrameResources::new(&target.shared)?);
+            frame.compositor = Some(Compositor::new(target.shared.clone())?);
         }
         target.rebuild()?;
         Ok(target)
@@ -214,9 +218,12 @@ impl WindowTarget {
         let Some(resources) = frame.resources.as_mut() else {
             return Ok(FrameStatus::Hidden);
         };
+        let Some(compositor) = frame.compositor.as_mut() else {
+            return Ok(FrameStatus::Hidden);
+        };
         // Prepare before acquiring, so a failure leaves no image acquired.
         resources.refresh_viewports(list)?;
-        resources.prepare(list, swapchain.size, swapchain.format)?;
+        compositor.prepare(list, swapchain.size, resources, true)?;
 
         // SAFETY: The swapchain is alive and `acquired` is unsignaled because
         // this frame slot's previous submission has completed.
@@ -251,16 +258,26 @@ impl WindowTarget {
         };
         render::begin(&self.gpu, cmd)?;
         resources.record_uploads(cmd);
+        let Some((compose_image, compose_view)) = compositor.compose_image() else {
+            return Err(VulkanError::Allocation(
+                "the compose image is missing".into(),
+            ));
+        };
+        compositor.draw(
+            cmd,
+            compose_image,
+            compose_view,
+            swapchain.size,
+            list.background(),
+        )?;
         render::transition(&self.gpu, cmd, image.image, discard, ATTACHMENT);
-        render::draw(
-            &self.gpu,
+        compositor.present(
             cmd,
             image.view,
             swapchain.size,
-            list,
+            swapchain.format,
             swapchain.srgb,
-            resources,
-        );
+        )?;
         render::transition(&self.gpu, cmd, image.image, ATTACHMENT, present);
         frame.submitted = render::end(&self.gpu, cmd)
             .and_then(|()| {
@@ -358,7 +375,7 @@ impl WindowTarget {
             self.surface.window.is_transparent(),
         );
 
-        self.shared.pipeline(format.format)?;
+        self.shared.pipeline(vk::Format::R8G8B8A8_UNORM)?;
         self.gpu.wait_idle()?;
         let old = self.swapchain.take();
         let info = vk::SwapchainCreateInfoKHR::default()

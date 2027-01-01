@@ -99,11 +99,12 @@ Then run `cargo run --example themes` and confirm that:
 
 Then run `cargo run --example effects` and confirm that:
 
-- Drop shadows, glows, inner shadows, bevels and shine are visible.
+- Drop shadows, inset shadows, group opacity, blur, glass and bevels are visible.
 - Choosing Win 7, Win XP or Pixel restyles the swatches immediately.
 
 Then run `cargo run --example studio` and confirm that:
 
+- The window uses a custom frame and title bar. Dragging the title bar moves the window, and the window buttons work.
 - File, Edit, View, Tools and Help open under their buttons and reopen on the next click.
 - Library, Timeline, Inspector and Effects switch the main panel.
 - About and Preferences open dialogs that close with Escape or Close.

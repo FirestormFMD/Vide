@@ -403,35 +403,19 @@ impl PaintCx<'_> {
         self.list.quad(quad);
     }
 
-    /// Draws a shadow, glow or inset effect.
+    /// Draws a shadow. Use [`Shadow::inset`](Shadow::inset) for an inner shadow.
     pub fn shadow(&mut self, shadow: Shadow) {
         self.list.shadow(shadow);
     }
 
-    /// Draws an outer glow around `rect`.
-    pub fn glow(&mut self, rect: Rect, color: Color, corners: impl Into<vide_scene::Corners>) {
-        self.list.shadow(Shadow::glow(rect, color).radius(corners));
+    /// Starts a compositing group.
+    pub fn push_layer(&mut self, layer: vide_scene::Layer) {
+        self.list.push_layer(layer);
     }
 
-    /// Draws an inner shadow inside `rect`.
-    pub fn inner_shadow(
-        &mut self,
-        rect: Rect,
-        color: Color,
-        corners: impl Into<vide_scene::Corners>,
-    ) {
-        self.list.shadow(Shadow::inner(rect, color).radius(corners));
-    }
-
-    /// Draws an inner glow inside `rect`.
-    pub fn inner_glow(
-        &mut self,
-        rect: Rect,
-        color: Color,
-        corners: impl Into<vide_scene::Corners>,
-    ) {
-        self.list
-            .shadow(Shadow::inner_glow(rect, color).radius(corners));
+    /// Ends the most recent compositing group.
+    pub fn pop_layer(&mut self) {
+        self.list.pop_layer();
     }
 
     /// Draws an image.

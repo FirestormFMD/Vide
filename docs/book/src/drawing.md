@@ -28,7 +28,7 @@ Coordinates are in logical pixels, starting at the top-left corner. Vide snaps e
 
 - `radius` takes one number for all corners or a `Corners` value such as `Corners::top(8.0)`.
 - `border(width, color)` draws inside the rectangle, so it never grows.
-- `Shadow` has `offset`, `blur`, `spread` and `inset()`, which work like CSS `box-shadow`. Draw an outer shadow or glow before its shape, and an inset shadow or glow after the fill. `Canvas` also has `glow`, `inner_shadow` and `inner_glow`.
+- `Shadow` has `offset`, `blur`, `spread` and `inset()`, which work like CSS `box-shadow`. Draw an outer shadow before its shape, and an inset shadow after the fill. `canvas.layer` composites a group with opacity, content blur or backdrop blur.
 
 ### Gradients
 
@@ -76,7 +76,7 @@ The full source is in [`examples/mock_interface.rs`](https://github.com/Firestor
 - Canvas content is static. It does not respond to the mouse or keyboard.
 - A texture can be at most 4096 pixels on each side. Use the [`image` widget](images.md) to load PNG, JPEG, WebP, GIF, BMP and SVG files.
 - Corner radii are limited to half the shorter side of the rectangle.
-- Canvas drawing supports rectangles, gradients, shadows, glows, images and text. Rotation, group opacity, backdrop blur and free-form paths are not supported.
+- Canvas drawing supports rectangles, gradients, shadows, layers, images and text. Rotation and free-form paths are not supported.
 - Vide caches compiled GPU programs on disk to start faster. Turn this off with `App::pipeline_cache(false)`.
 
 ## Common mistakes

@@ -5,6 +5,7 @@ use ash::vk;
 use vide_scene::{DisplayList, PhysicalSize};
 
 use crate::VulkanError;
+use crate::compose::Compositor;
 use crate::device::Gpu;
 use crate::quads::{FrameResources, Shared};
 use crate::render::{self, ATTACHMENT, State};
@@ -20,6 +21,7 @@ pub struct OffscreenTarget {
     image: Image,
     readback: Buffer,
     frame: FrameResources,
+    compositor: Compositor,
     commands: vk::CommandBuffer,
     submitted: u64,
     gpu: Rc<Gpu>,
@@ -50,12 +52,14 @@ impl OffscreenTarget {
         )?;
         let readback = Buffer::readback(&gpu, len)?;
         let frame = FrameResources::new(&shared)?;
+        let compositor = Compositor::new(shared)?;
         let commands = gpu.allocate_commands(1)?[0];
         Ok(Self {
             size,
             image,
             readback,
             frame,
+            compositor,
             commands,
             submitted: 0,
             gpu,
@@ -80,7 +84,8 @@ impl OffscreenTarget {
         let cmd = self.commands;
         gpu.wait(self.submitted)?;
         self.frame.refresh_viewports(list)?;
-        self.frame.prepare(list, self.size, FORMAT)?;
+        self.compositor
+            .prepare(list, self.size, &mut self.frame, false)?;
         render::begin(gpu, cmd)?;
         self.frame.record_uploads(cmd);
 
@@ -97,15 +102,13 @@ impl OffscreenTarget {
             access: vk::AccessFlags2::TRANSFER_READ,
         };
         render::transition(gpu, cmd, self.image.handle, discard, ATTACHMENT);
-        render::draw(
-            gpu,
+        self.compositor.draw(
             cmd,
+            self.image.handle,
             self.image.view,
             self.size,
-            list,
-            false,
-            &self.frame,
-        );
+            list.background(),
+        )?;
         render::transition(gpu, cmd, self.image.handle, ATTACHMENT, copy_src);
 
         let region = vk::BufferImageCopy::default()

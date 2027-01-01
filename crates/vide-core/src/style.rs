@@ -304,12 +304,14 @@ pub struct Style {
     pub corners: Corners,
     /// Optional drop shadow. Its rectangle and corners come from the widget.
     pub shadow: Option<Shadow>,
-    /// Extra shadows, glows and inset effects drawn with [`shadow`](Self::shadow).
+    /// Extra shadows drawn with [`shadow`](Self::shadow).
     pub effects: Vec<Shadow>,
     /// Classic 3D bevel drawn along the edges.
     pub bevel: Bevel,
-    /// Specular highlight across the top of the widget.
-    pub shine: Shine,
+    /// Blur radius of this widget and its descendants, in logical pixels.
+    pub blur: f32,
+    /// Blur radius of the backdrop behind this widget, in logical pixels.
+    pub backdrop_blur: f32,
     /// Text color, inherited by descendants.
     pub text_color: Color,
     /// Font size, inherited by descendants.
@@ -359,7 +361,8 @@ impl Default for Style {
             shadow: None,
             effects: Vec::new(),
             bevel: Bevel::None,
-            shine: Shine::None,
+            blur: 0.0,
+            backdrop_blur: 0.0,
             text_color: palette::TEXT,
             font_size: 14.0,
             font_weight: 400,
@@ -379,7 +382,8 @@ pub(crate) struct StyleOverrides {
     pub shadow: Option<Shadow>,
     pub effects: Option<Vec<Shadow>>,
     pub bevel: Option<Bevel>,
-    pub shine: Option<Shine>,
+    pub blur: Option<f32>,
+    pub backdrop_blur: Option<f32>,
     pub text_color: Option<Color>,
     pub font_size: Option<f32>,
     pub font_weight: Option<u16>,
@@ -399,7 +403,8 @@ impl Default for StyleOverrides {
             shadow: None,
             effects: None,
             bevel: None,
-            shine: None,
+            blur: None,
+            backdrop_blur: None,
             text_color: None,
             font_size: None,
             font_weight: None,
@@ -438,8 +443,11 @@ impl StyleOverrides {
         if let Some(bevel) = self.bevel {
             style.bevel = bevel;
         }
-        if let Some(shine) = self.shine {
-            style.shine = shine;
+        if let Some(blur) = self.blur {
+            style.blur = blur;
+        }
+        if let Some(blur) = self.backdrop_blur {
+            style.backdrop_blur = blur;
         }
         if let Some(c) = self.text_color {
             style.text_color = c;
@@ -468,16 +476,6 @@ pub enum Bevel {
     Sunken,
 }
 
-/// A highlight band across the top of a control.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum Shine {
-    /// No highlight.
-    #[default]
-    None,
-    /// A Windows 7 style glass highlight.
-    Glass,
-}
-
 impl Style {
     /// Applies the theme's default chrome when the widget has not set its own.
     pub(crate) fn apply_theme_chrome(&mut self, look: ControlLook, filled: bool) {
@@ -490,10 +488,7 @@ impl Style {
                 ControlLook::Bevel | ControlLook::Aero => Bevel::Raised,
             };
         }
-        if self.shine == Shine::None && look == ControlLook::Aero {
-            self.shine = Shine::Glass;
-        }
     }
 }
 
-crate::value_types!(Bevel, Shine);
+crate::value_types!(Bevel);

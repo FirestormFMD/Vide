@@ -475,17 +475,8 @@ impl FrameResources {
         self.shared.refresh_viewports(list)
     }
 
-    /// Builds instances and uploads them and any changed textures.
-    ///
-    /// The caller must have waited for this slot's previous submission and
-    /// must call [`record_uploads`](Self::record_uploads) and submit before
-    /// preparing another frame.
-    pub fn prepare(
-        &mut self,
-        list: &DisplayList,
-        size: PhysicalSize,
-        format: vk::Format,
-    ) -> Result<(), VulkanError> {
+    /// Starts a frame, drops dead textures and records texture uploads for `list`.
+    pub fn begin_frame(&mut self, list: &DisplayList) -> Result<(), VulkanError> {
         let gpu = &self.shared.gpu;
         let mut guard = self.shared.state.borrow_mut();
         let q = &mut *guard;
@@ -501,32 +492,59 @@ impl FrameResources {
         for id in dead {
             q.evict(gpu, id);
         }
+        for command in list.commands() {
+            match command {
+                vide_scene::DrawCommand::Image(image) => {
+                    q.slot(gpu, &image.texture)?;
+                }
+                vide_scene::DrawCommand::Video(video) => {
+                    q.slot(gpu, &video.luma)?;
+                    if video.chroma.format() != vide_scene::TextureFormat::Rgba8 {
+                        q.slot(gpu, &video.chroma)?;
+                    }
+                }
+                vide_scene::DrawCommand::Glyphs(run) => {
+                    q.slot(gpu, &run.atlas)?;
+                }
+                vide_scene::DrawCommand::Viewport(view) => {
+                    q.slot(gpu, &view.texture)?;
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
 
-        self.data.build(list, size, |t| q.slot(gpu, t))?;
+    /// Builds instances for one flat command slice. Call [`begin_frame`] first.
+    pub fn prepare_commands(
+        &mut self,
+        commands: &[vide_scene::DrawCommand],
+        scale: f32,
+        size: PhysicalSize,
+        format: vk::Format,
+    ) -> Result<(), VulkanError> {
+        let shared = self.shared.clone();
+        let gpu = shared.gpu.clone();
+        {
+            let mut guard = shared.state.borrow_mut();
+            let q = &mut *guard;
+            self.data
+                .build_commands(commands, scale, size, |t| q.slot(&gpu, t))?;
+        }
+        let mut guard = shared.state.borrow_mut();
+        self.finish_prepare(&mut guard, &gpu, format)
+    }
+
+    fn finish_prepare(
+        &mut self,
+        q: &mut Quads,
+        gpu: &Rc<Gpu>,
+        format: vk::Format,
+    ) -> Result<(), VulkanError> {
         if self.data.instance_count() == 0 {
             return Ok(());
         }
         self.pipeline = q.pipeline(gpu, format)?;
-
-        let staging_len: usize = q
-            .uploads
-            .iter()
-            .map(|(_, u)| u.pixels.len().next_multiple_of(4))
-            .sum();
-        if staging_len > 0 {
-            reserve(
-                gpu,
-                &mut self.staging,
-                staging_len,
-                vk::BufferUsageFlags::TRANSFER_SRC,
-            )?;
-            let staging = self.staging.as_mut().expect("reserved above");
-            let mut offset = 0;
-            for (_, update) in &q.uploads {
-                staging.write(offset, &update.pixels)?;
-                offset += update.pixels.len().next_multiple_of(4);
-            }
-        }
 
         // All three arrays share one buffer. Empty arrays still get a
         // valid range so every binding is populated.
@@ -640,6 +658,35 @@ impl FrameResources {
             resident.version = Some(update.version);
             offset += update.pixels.len().next_multiple_of(4) as u64;
         }
+    }
+
+    /// Writes queued texture uploads into the staging buffer.
+    pub fn stage_uploads(&mut self) -> Result<(), VulkanError> {
+        let gpu = &self.shared.gpu;
+        let guard = self.shared.state.borrow();
+        let staging_len: usize = guard
+            .uploads
+            .iter()
+            .map(|(_, u)| u.pixels.len().next_multiple_of(4))
+            .sum();
+        drop(guard);
+        if staging_len == 0 {
+            return Ok(());
+        }
+        reserve(
+            gpu,
+            &mut self.staging,
+            staging_len,
+            vk::BufferUsageFlags::TRANSFER_SRC,
+        )?;
+        let guard = self.shared.state.borrow();
+        let staging = self.staging.as_mut().expect("reserved above");
+        let mut offset = 0;
+        for (_, update) in &guard.uploads {
+            staging.write(offset, &update.pixels)?;
+            offset += update.pixels.len().next_multiple_of(4);
+        }
+        Ok(())
     }
 
     /// Forgets GPU texture contents after a recorded frame was not submitted.

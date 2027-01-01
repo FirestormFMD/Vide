@@ -13,7 +13,7 @@ workspace = true
 
 [dependencies]
 vide-scene.workspace = true
-vide-media = { workspace = true, default-features = false, features = ["images"] }
+vide-media = { workspace = true, features = ["images"] }
 tobj = { version = "4.0", default-features = false }
 glam = "0.30"
 thiserror.workspace = true

@@ -25,7 +25,7 @@ Every hook has a default implementation.
 | `accessibility` | Describe the widget's role, label and value. |
 | `focusable`, `clickable`, `cursor`, `stretches` | Declare behavior. |
 
-Vide draws the background, border, shadow and focus ring for you. `PaintCx` offers the same shapes, images and text as a [`Canvas`](drawing.md).
+Vide draws the background, border, shadow and focus ring for you. `PaintCx` offers the same shapes, images and text as a [`Canvas`](drawing.md), including `push_layer` for group opacity, content blur and backdrop blur.
 
 ## Updating
 

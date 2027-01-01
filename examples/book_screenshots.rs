@@ -277,6 +277,10 @@ fn chrome_example_exposes_window_buttons() {
 #[test]
 fn studio_example_opens_menus_and_panels() {
     let mut ui = vide::test::window(&studio::options(), studio::studio);
+    assert!(ui.exists("Vide Studio"));
+    assert!(ui.exists("Minimize"));
+    assert!(ui.exists("Maximize"));
+    assert!(ui.exists("Close"));
     assert!(ui.exists("Vide Studio · fake data only"));
     ui.click("File");
     let _ = ui.by_role(Role::MenuItem, "New project");

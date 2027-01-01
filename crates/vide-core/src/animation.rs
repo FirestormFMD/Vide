@@ -780,7 +780,8 @@ pub(crate) fn mix_style(from: &Style, to: &Style, t: f32) -> Style {
         },
         effects: to.effects.clone(),
         bevel: to.bevel,
-        shine: to.shine,
+        blur: mix(from.blur, to.blur, t),
+        backdrop_blur: mix(from.backdrop_blur, to.backdrop_blur, t),
         text_color: from.text_color.mix_oklab(to.text_color, t),
         font_size: mix(from.font_size, to.font_size, t),
         font_weight: if t < 0.5 {

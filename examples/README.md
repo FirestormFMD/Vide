@@ -20,9 +20,9 @@ Start with `hello_window`, then `counter`, then `task_list`. The [Vide Book](../
 | [`layout`](layout.rs) | Rows, columns, grids and stacks |
 | [`settings`](settings.rs) | Widgets, themes and a layout that adapts from narrow to wide |
 | [`themes`](themes.rs) | An interactive settings menu for Dark, Light, OLED, Win 7, Win XP and Pixel |
-| [`effects`](effects.rs) | Drop shadows, glows, bevels and glass shine |
+| [`effects`](effects.rs) | Shadows, group opacity, blur, backdrop blur and bevels |
 | [`chrome`](chrome.rs) | A custom title bar, drag region and window buttons |
-| [`studio`](studio.rs) | A desktop shell with menus, a toolbar and fake project data |
+| [`studio`](studio.rs) | A desktop shell with a custom frame, menus, a toolbar and fake project data |
 | [`custom_widget`](custom_widget.rs) | A custom slider, handles, timers and background work |
 | [`animation`](animation.rs) | Transitions, springs, enter and exit, and layout motion |
 
