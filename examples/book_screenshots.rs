@@ -351,6 +351,21 @@ fn video_example_has_transport_controls() {
 }
 
 #[test]
+fn data_table_example_sorts_and_selects() {
+    let mut ui = vide::test::window(&data_table::options(), data_table::ledger);
+    assert!(ui.exists("10000 entries"));
+    ui.click("Amount");
+    assert!(ui.exists("Amount ↑"));
+    let row = ui.all(Role::TableRow)[1].clone();
+    ui.click_on(&row);
+    assert!(
+        ui.labels(Role::Label)
+            .iter()
+            .any(|l| l.ends_with("selected"))
+    );
+}
+
+#[test]
 fn gallery_example_switches_tabs() {
     let mut ui = vide::test::window(&gallery::options(), gallery::gallery);
     assert!(ui.exists("Wi-Fi"));
@@ -372,21 +387,6 @@ fn dashboard_example_shows_table_and_charts() {
     assert!(ui.exists("January 2027"));
     ui.click("Name");
     assert!(ui.exists("Grace"));
-}
-
-#[test]
-fn data_table_example_sorts_and_selects() {
-    let mut ui = vide::test::window(&data_table::options(), data_table::ledger);
-    assert!(ui.exists("10000 entries"));
-    ui.click("Amount");
-    assert!(ui.exists("Amount ↑"));
-    let row = ui.all(Role::TableRow)[1].clone();
-    ui.click_on(&row);
-    assert!(
-        ui.labels(Role::Label)
-            .iter()
-            .any(|l| l.ends_with("selected"))
-    );
 }
 
 #[test]

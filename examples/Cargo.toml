@@ -100,12 +100,12 @@ name = "dashboard"
 path = "dashboard.rs"
 
 [[example]]
-name = "data_table"
-path = "data_table.rs"
-
-[[example]]
 name = "browser"
 path = "browser.rs"
+
+[[example]]
+name = "data_table"
+path = "data_table.rs"
 
 [lints]
 workspace = true
