@@ -31,7 +31,7 @@ Every widget is an `Element` and shares the same methods.
 
 `text` adds `text_align`, `max_lines`, `truncate`, `italic`, `underline`, `strikethrough` and `line_height`. `button` adds `primary` for the main action and `subtle` for a quieter one.
 
-`palette` holds the colors the built-in widgets use.
+Built-in widgets read colors from the active theme. `palette` still holds the dark-theme constants for custom drawing.
 
 ## Reusing pieces
 

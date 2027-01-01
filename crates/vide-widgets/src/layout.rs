@@ -253,7 +253,7 @@ pub fn split_pane(
             .child(
                 Element::new(Splitter { ratio })
                     .width(6)
-                    .fill()
+                    .height(vide_core::Length::Fill)
                     .cursor(Cursor::ResizeHorizontal)
                     .role(Role::Splitter)
                     .label("Resize")

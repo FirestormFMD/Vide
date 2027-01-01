@@ -20,6 +20,7 @@ mod controls;
 mod field;
 mod layout;
 mod popups;
+mod shell;
 mod text;
 
 pub use button::{Button, ButtonExt, button};
@@ -31,6 +32,7 @@ pub use controls::{
 pub use field::{TextField, TextFieldExt, text_area, text_field};
 pub use layout::{ScrollView, Tab, VirtualList, scroll_view, split_pane, tab, tabs, virtual_list};
 pub use popups::{MenuItem, context_menu, dialog, dropdown, menu, tooltip};
+pub use shell::{badge, card, group_box, menu_bar, separator, status_bar, toolbar};
 pub use text::{Text, TextExt, rich_text, text};
 
 /// Corner radius for a painted control.

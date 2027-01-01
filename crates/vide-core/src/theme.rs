@@ -64,6 +64,18 @@ impl ThemePreference {
     }
 }
 
+/// How built-in controls are shaded.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum ControlLook {
+    /// Flat fills, as in the default light and dark themes.
+    #[default]
+    Flat,
+    /// Classic 3D bevel, as on Windows XP.
+    Bevel,
+    /// Bevel plus a glass highlight, as on Windows 7.
+    Aero,
+}
+
 /// Which theme is currently active.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ColorScheme {
@@ -167,6 +179,8 @@ pub struct Theme {
     pub type_scale: TypeScale,
     /// Default animation durations.
     pub motion: Motion,
+    /// How filled controls are shaded.
+    pub look: ControlLook,
 }
 
 /// Durations used by transitions and examples.
@@ -235,6 +249,7 @@ impl Theme {
             radii: RADII,
             type_scale: TYPE,
             motion: MOTION,
+            look: ControlLook::Flat,
         }
     }
 
@@ -265,6 +280,7 @@ impl Theme {
             radii: RADII,
             type_scale: TYPE,
             motion: MOTION,
+            look: ControlLook::Flat,
         }
     }
 
@@ -295,6 +311,7 @@ impl Theme {
             radii: RADII,
             type_scale: TYPE,
             motion: MOTION,
+            look: ControlLook::Flat,
         }
     }
 
@@ -329,6 +346,7 @@ impl Theme {
             },
             type_scale: TYPE,
             motion: MOTION,
+            look: ControlLook::Aero,
         }
     }
 
@@ -363,6 +381,7 @@ impl Theme {
             },
             type_scale: TYPE,
             motion: MOTION,
+            look: ControlLook::Bevel,
         }
     }
 
@@ -397,6 +416,7 @@ impl Theme {
             },
             type_scale: TYPE,
             motion: MOTION,
+            look: ControlLook::Bevel,
         }
     }
 
@@ -473,4 +493,4 @@ impl Breakpoint {
     }
 }
 
-crate::value_types!(ThemePreference, ColorScheme, Breakpoint);
+crate::value_types!(ThemePreference, ColorScheme, Breakpoint, ControlLook);

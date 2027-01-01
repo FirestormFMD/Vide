@@ -5,7 +5,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use vide_core::{
-    AnyElement, Cx, Event, IntoElement, Key, OverlayId, Role, Signal, column, component, row, stack,
+    AnyElement, Cx, Event, Handle, IntoElement, Key, OverlayId, Role, Signal, column, component,
+    row, stack,
 };
 use vide_scene::Point;
 
@@ -18,6 +19,8 @@ pub struct MenuItem {
     /// Text shown in the menu.
     pub label: String,
     action: Rc<RefCell<dyn FnMut()>>,
+    enabled: bool,
+    separator: bool,
 }
 
 impl std::fmt::Debug for MenuItem {
@@ -32,11 +35,89 @@ impl MenuItem {
         Self {
             label: label.into(),
             action: Rc::new(RefCell::new(action)),
+            enabled: true,
+            separator: false,
+        }
+    }
+
+    /// Creates a disabled command that cannot be chosen.
+    pub fn disabled(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            action: Rc::new(RefCell::new(|| {})),
+            enabled: false,
+            separator: false,
+        }
+    }
+
+    /// Creates a horizontal rule between groups of commands.
+    pub fn separator() -> Self {
+        Self {
+            label: String::new(),
+            action: Rc::new(RefCell::new(|| {})),
+            enabled: false,
+            separator: true,
         }
     }
 }
 
 fn menu_panel(items: Vec<MenuItem>, close: Rc<dyn Fn()>) -> AnyElement {
+    let handles: Vec<Handle> = items.iter().map(|_| Handle::new()).collect();
+    let focusable: Vec<usize> = items
+        .iter()
+        .enumerate()
+        .filter(|(_, item)| !item.separator && item.enabled)
+        .map(|(i, _)| i)
+        .collect();
+    let first = focusable.first().copied();
+    let key_handles = handles.clone();
+    let key_focusable = focusable.clone();
+    let mut children = Vec::with_capacity(items.len());
+    for (i, item) in items.into_iter().enumerate() {
+        if item.separator {
+            children.push(
+                column()
+                    .height(1)
+                    .margin(vide_core::Insets::xy(4.0, 4.0))
+                    .background(|| Cx::current().theme().colors.line)
+                    .into_element(),
+            );
+            continue;
+        }
+        let action = item.action.clone();
+        let close = close.clone();
+        let enabled = item.enabled;
+        let mut row = row()
+            .padding(vide_core::Insets::xy(10.0, 6.0))
+            .radius(move || Cx::current().theme().radii.sm)
+            .hover_background(move || {
+                if enabled {
+                    Cx::current().theme().colors.raised_hover
+                } else {
+                    vide_scene::Color::TRANSPARENT
+                }
+            })
+            .focusable(enabled)
+            .enabled(enabled)
+            .role(Role::MenuItem)
+            .label(item.label.clone())
+            .handle(&handles[i])
+            .child(text(item.label).color(move || {
+                let colors = Cx::current().theme().colors;
+                if enabled { colors.text } else { colors.muted }
+            }));
+        if enabled {
+            row = row.on_click(move |_| {
+                (action.borrow_mut())();
+                close();
+            });
+        }
+        if first == Some(i) {
+            row = row.autofocus();
+        }
+        children.push(row.into_element());
+    }
+
     column()
         .padding(6)
         .gap(2)
@@ -45,23 +126,45 @@ fn menu_panel(items: Vec<MenuItem>, close: Rc<dyn Fn()>) -> AnyElement {
         .radius(move || Cx::current().theme().radii.md)
         .border(1.0, move || Cx::current().theme().colors.line)
         .role(Role::Menu)
-        .children(items.into_iter().enumerate().map(move |(i, item)| {
-            let action = item.action.clone();
-            let close = close.clone();
-            let item = row()
-                .padding(vide_core::Insets::xy(10.0, 6.0))
-                .radius(move || Cx::current().theme().radii.sm)
-                .hover_background(move || Cx::current().theme().colors.raised_hover)
-                .focusable(true)
-                .role(Role::MenuItem)
-                .label(item.label.clone())
-                .on_click(move |_| {
-                    (action.borrow_mut())();
-                    close();
-                })
-                .child(text(item.label));
-            if i == 0 { item.autofocus() } else { item }
-        }))
+        .on_click(|_| {})
+        .on_event(move |cx, event| {
+            if matches!(event, Event::Click(_) | Event::PointerDown(_)) {
+                cx.stop_propagation();
+                return;
+            }
+            let Event::KeyDown(k) = event else {
+                return;
+            };
+            if key_focusable.is_empty() {
+                return;
+            }
+            let current = key_handles.iter().position(Handle::is_focused);
+            let next = match k.key {
+                Key::Down => Some(
+                    match current.and_then(|i| key_focusable.iter().position(|&j| j == i)) {
+                        Some(at) => key_focusable[(at + 1) % key_focusable.len()],
+                        None => key_focusable[0],
+                    },
+                ),
+                Key::Up => Some(
+                    match current.and_then(|i| key_focusable.iter().position(|&j| j == i)) {
+                        Some(at) => {
+                            key_focusable[(at + key_focusable.len() - 1) % key_focusable.len()]
+                        }
+                        None => *key_focusable.last().unwrap(),
+                    },
+                ),
+                Key::Home => Some(key_focusable[0]),
+                Key::End => Some(*key_focusable.last().unwrap()),
+                _ => None,
+            };
+            if let Some(index) = next {
+                key_handles[index].focus();
+                cx.stop_propagation();
+                cx.prevent_default();
+            }
+        })
+        .children(children)
         .into_element()
 }
 
@@ -81,6 +184,8 @@ fn open_menu(cx: &Cx, at: Point, items: Vec<MenuItem>) -> Option<OverlayId> {
         let close_key = close.clone();
         stack()
             .fill()
+            .role(Role::Group)
+            .label("Dismiss menu")
             .on_click(move |_| close_click())
             .on_event(move |cx, event| {
                 if let Event::KeyDown(k) = event
@@ -96,7 +201,22 @@ fn open_menu(cx: &Cx, at: Point, items: Vec<MenuItem>) -> Option<OverlayId> {
     id
 }
 
+fn toggle_menu(slot: Signal<Option<OverlayId>>, bounds: vide_scene::Rect, items: Vec<MenuItem>) {
+    if slot.get().is_some_and(OverlayId::is_open) {
+        if let Some(id) = slot.get() {
+            id.close();
+        }
+        slot.set(None);
+        return;
+    }
+    let at = Point::new(bounds.x, bounds.bottom() + 2.0);
+    slot.set(open_menu(&Cx::current(), at, items));
+}
+
 /// A button that opens a menu of commands.
+///
+/// Up, Down, Home and End move between items. Escape or a second click on
+/// the button closes the menu.
 ///
 /// ```
 /// use vide_core::prelude::*;
@@ -111,23 +231,14 @@ fn open_menu(cx: &Cx, at: Point, items: Vec<MenuItem>) -> Option<OverlayId> {
 pub fn menu(label: impl Into<String>, items: Vec<MenuItem>) -> AnyElement {
     let label = label.into();
     component(move |cx| {
-        let open = cx.signal(false);
-        let at = cx.signal(Point::new(8.0, 40.0));
+        let slot = cx.signal(None::<vide_core::OverlayId>);
         let items = items.clone();
-        button(label.clone())
-            .on_event(move |_, event| {
-                if let Event::PointerDown(p) = event {
-                    at.set(Point::new(p.window_position.x, p.window_position.y + 4.0));
-                }
-            })
-            .on_click(move |_| {
-                if open.get() {
-                    open.set(false);
-                    return;
-                }
-                open.set(true);
-                let _ = open_menu(&Cx::current(), at.get(), items.clone());
-            })
+        button(label.clone()).on_event(move |event_cx, event| {
+            if !matches!(event, Event::Click(_)) {
+                return;
+            }
+            toggle_menu(slot, event_cx.bounds(), items.clone());
+        })
     })
 }
 
@@ -149,19 +260,15 @@ where
     T: Clone + PartialEq + ToString + 'static,
 {
     let options: Vec<T> = options.into_iter().collect();
-    component(move |_cx| {
+    component(move |cx| {
+        let slot = cx.signal(None::<OverlayId>);
         let options = options.clone();
-        let at = Rc::new(RefCell::new(Point::new(24.0, 48.0)));
-        let at_down = at.clone();
         button(move || selected.get().to_string())
             .role(Role::ComboBox)
-            .on_event(move |_, event| {
-                if let Event::PointerDown(p) = event {
-                    *at_down.borrow_mut() =
-                        Point::new(p.window_position.x, p.window_position.y + 4.0);
+            .on_event(move |event_cx, event| {
+                if !matches!(event, Event::Click(_)) {
+                    return;
                 }
-            })
-            .on_click(move |_| {
                 let items = options
                     .iter()
                     .cloned()
@@ -170,7 +277,7 @@ where
                         MenuItem::new(label, move || selected.set(option.clone()))
                     })
                     .collect();
-                let _ = open_menu(&Cx::current(), *at.borrow(), items);
+                toggle_menu(slot, event_cx.bounds(), items);
             })
     })
 }
@@ -307,33 +414,51 @@ pub fn dialog<E: IntoElement + 'static>(
                     }
                     let title = title.clone();
                     let body = body.clone();
-                    let id =
-                        Cx::current().overlay(move |cx| {
-                            let body = body.clone();
-                            stack()
-                                .fill()
-                                .modal()
-                                .background(move || Cx::current().theme().colors.scrim)
-                                .center()
-                                .role(Role::Dialog)
-                                .label(title.clone())
-                                .on_click(move |_| open.set(false))
-                                .child(
-                                    column()
-                                        .width(360)
-                                        .padding(20)
-                                        .gap(12)
-                                        .background(move || Cx::current().theme().colors.surface)
-                                        .radius(move || Cx::current().theme().radii.lg)
-                                        .on_click(|_| {})
-                                        .on_event(|cx, _| cx.stop_propagation())
-                                        .child(text(title.clone()).bold().font_size(18))
-                                        .child(body(cx))
-                                        .child(row().justify(vide_core::Justify::End).child(
-                                            button("Close").on_click(move |_| open.set(false)),
-                                        )),
-                                )
-                        });
+                    let id = Cx::current().overlay(move |cx| {
+                        let body = body.clone();
+                        stack()
+                            .fill()
+                            .modal()
+                            .background(move || Cx::current().theme().colors.scrim)
+                            .center()
+                            .role(Role::Dialog)
+                            .label(title.clone())
+                            .on_click(move |_| open.set(false))
+                            .on_event(move |cx, event| {
+                                if let Event::KeyDown(k) = event
+                                    && k.key == Key::Escape
+                                {
+                                    open.set(false);
+                                    cx.stop_propagation();
+                                }
+                            })
+                            .child(
+                                column()
+                                    .width(360)
+                                    .padding(20)
+                                    .gap(12)
+                                    .background(move || Cx::current().theme().colors.surface)
+                                    .radius(move || Cx::current().theme().radii.lg)
+                                    .role(Role::Group)
+                                    .label(title.clone())
+                                    .on_click(|_| {})
+                                    .on_event(|cx, event| {
+                                        if matches!(event, Event::Click(_) | Event::PointerDown(_))
+                                        {
+                                            cx.stop_propagation();
+                                        }
+                                    })
+                                    .child(text(title.clone()).bold().font_size(18))
+                                    .child(body(cx))
+                                    .child(
+                                        row().justify(vide_core::Justify::End).child(
+                                            button("Close")
+                                                .autofocus()
+                                                .on_click(move |_| open.set(false)),
+                                        ),
+                                    ),
+                            )
+                    });
                     slot.set(id);
                 } else if let Some(id) = slot.get() {
                     id.close();

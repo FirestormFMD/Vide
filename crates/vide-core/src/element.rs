@@ -6,7 +6,7 @@ use std::fmt;
 use std::hash::Hash;
 use std::rc::Rc;
 
-use vide_scene::{Brush, Color, Corners, Point, Shadow};
+use vide_scene::{Brush, Color, Corners, Point, Rect, Shadow};
 use vide_text::FontFamily;
 
 use crate::animation::Transition;
@@ -233,6 +233,39 @@ fn style_binding<T: Clone + PartialEq + 'static>(
     })
 }
 
+/// Writes one effect into a stable slot so a bound color or shadow can change
+/// without stacking another copy on every update.
+fn effect_binding(prop: Prop<Shadow>) -> Binding {
+    Box::new(move |tree, id, scope| match prop {
+        Prop::Fixed(v) => write_effect(tree, id, &mut None, v),
+        Prop::Bound(f) => {
+            let tree = Rc::downgrade(tree);
+            let mut slot = None;
+            reactive::effect_in(scope, move || {
+                let v = f();
+                if let Some(tree) = tree.upgrade() {
+                    write_effect(&tree, id, &mut slot, v);
+                }
+            });
+        }
+    })
+}
+
+fn write_effect(tree: &Shared, id: WidgetId, slot: &mut Option<usize>, shadow: Shadow) {
+    let mut t = tree.borrow_mut();
+    if let Some(n) = t.nodes.get_mut(id.key) {
+        let effects = n.style.effects.get_or_insert_with(Vec::new);
+        match *slot {
+            Some(i) if i < effects.len() => effects[i] = shadow,
+            _ => {
+                *slot = Some(effects.len());
+                effects.push(shadow);
+            }
+        }
+        t.mark(id.key, STYLE | PAINT);
+    }
+}
+
 macro_rules! layout_props {
     ($($(#[$m:meta])* $name:ident: $t:ty => |$l:ident, $v:ident| $body:expr;)*) => {
         $(
@@ -419,6 +452,10 @@ impl<W: Widget> Element<W> {
         radius: Corners => STYLE, |s, v| s.corners = Some(v);
         /// Casts a shadow. The shadow's rectangle is replaced by the widget's.
         shadow: Shadow => STYLE, |s, v| s.shadow = Some(v);
+        /// Draws classic raised or sunken edges.
+        bevel: crate::style::Bevel => STYLE, |s, v| s.bevel = Some(v);
+        /// Draws a glass highlight across the top of the widget.
+        shine: crate::style::Shine => STYLE, |s, v| s.shine = Some(v);
         /// Sets the text color for this widget and its descendants.
         color: Color => STYLE, |s, v| s.text_color = Some(v);
         /// Sets the font size for this widget and its descendants.
@@ -427,6 +464,38 @@ impl<W: Widget> Element<W> {
         font_weight: u16 => STYLE, |s, v| s.font_weight = Some(v);
         /// Sets the font family for this widget and its descendants.
         font_family: FontFamily => STYLE, |s, v| s.font_family = Some(v);
+    }
+
+    /// Adds another shadow, glow or inset effect. The rectangle comes from the widget.
+    pub fn effect<M>(self, shadow: impl IntoProp<Shadow, M>) -> Self {
+        self.push(effect_binding(shadow.into_prop()))
+    }
+
+    /// Casts a colored outer glow with no offset.
+    pub fn glow<M>(self, color: impl IntoProp<Color, M>) -> Self {
+        self.push(effect_binding(
+            color
+                .into_prop()
+                .map(|c| Shadow::glow(Rect::new(0.0, 0.0, 0.0, 0.0), c)),
+        ))
+    }
+
+    /// Draws a soft shadow inside the widget.
+    pub fn inner_shadow<M>(self, color: impl IntoProp<Color, M>) -> Self {
+        self.push(effect_binding(
+            color
+                .into_prop()
+                .map(|c| Shadow::inner(Rect::new(0.0, 0.0, 0.0, 0.0), c)),
+        ))
+    }
+
+    /// Draws a colored glow inside the widget.
+    pub fn inner_glow<M>(self, color: impl IntoProp<Color, M>) -> Self {
+        self.push(effect_binding(
+            color
+                .into_prop()
+                .map(|c| Shadow::inner_glow(Rect::new(0.0, 0.0, 0.0, 0.0), c)),
+        ))
     }
 
     /// Fades this widget and its descendants, from 0 (invisible) to 1.

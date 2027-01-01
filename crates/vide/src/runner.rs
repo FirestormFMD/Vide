@@ -183,6 +183,7 @@ impl Runner {
                     )
                 }
             };
+            window.set_visible(true);
             window.request_redraw();
             self.windows.push(OpenWindow {
                 target,

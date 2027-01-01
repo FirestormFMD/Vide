@@ -67,6 +67,14 @@ path = "themes.rs"
 name = "chrome"
 path = "chrome.rs"
 
+[[example]]
+name = "effects"
+path = "effects.rs"
+
+[[example]]
+name = "studio"
+path = "studio.rs"
+
 [lints]
 workspace = true
 

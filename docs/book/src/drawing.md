@@ -28,7 +28,7 @@ Coordinates are in logical pixels, starting at the top-left corner. Vide snaps e
 
 - `radius` takes one number for all corners or a `Corners` value such as `Corners::top(8.0)`.
 - `border(width, color)` draws inside the rectangle, so it never grows.
-- `Shadow` has `offset`, `blur` and `spread`, which work like CSS `box-shadow`. Draw the shadow before its shape.
+- `Shadow` has `offset`, `blur`, `spread` and `inset()`, which work like CSS `box-shadow`. Draw an outer shadow or glow before its shape, and an inset shadow or glow after the fill. `Canvas` also has `glow`, `inner_shadow` and `inner_glow`.
 
 ### Gradients
 

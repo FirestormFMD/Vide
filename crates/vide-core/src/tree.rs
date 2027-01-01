@@ -626,6 +626,22 @@ impl Tree {
                     w.style(node.state, &mut style);
                 }
                 node.style.apply(&mut style, node.state);
+                let filled = !matches!(style.background, Brush::Solid(c) if c.to_f32()[3] <= 0.0)
+                    || style.border_width > 0.0;
+                if node.style.bevel.is_none() || node.style.shine.is_none() {
+                    let look = style.theme.look;
+                    if node.style.bevel.is_none() {
+                        style.apply_theme_chrome(look, filled);
+                    } else if node.style.shine.is_none()
+                        && filled
+                        && look == crate::theme::ControlLook::Aero
+                    {
+                        style.shine = crate::style::Shine::Glass;
+                    }
+                }
+                if node.state.pressed && style.bevel == crate::style::Bevel::Raised {
+                    style.bevel = crate::style::Bevel::Sunken;
+                }
                 self.work.styled += 1;
                 let old = &node.resolved;
                 relayout = old.font_size != style.font_size
@@ -769,7 +785,15 @@ fn paint_widget(
 ) {
     let rect = node.rect;
     let style = &node.resolved;
-    if let Some(mut shadow) = style.shadow {
+    let mut shadows = Vec::new();
+    if let Some(shadow) = style.shadow {
+        shadows.push(shadow);
+    }
+    shadows.extend(style.effects.iter().copied());
+    for mut shadow in shadows {
+        if shadow.inset {
+            continue;
+        }
         shadow.rect = rect;
         shadow.corners = style.corners;
         list.shadow(shadow);
@@ -782,6 +806,25 @@ fn paint_widget(
             quad = quad.border(style.border_width, style.border_color);
         }
         list.quad(quad);
+    }
+    if filled {
+        paint_shine(style, rect, list);
+        paint_bevel(style, rect, list);
+        for mut shadow in style.effects.iter().copied() {
+            if !shadow.inset {
+                continue;
+            }
+            shadow.rect = rect;
+            shadow.corners = style.corners;
+            list.shadow(shadow);
+        }
+        if let Some(mut shadow) = style.shadow
+            && shadow.inset
+        {
+            shadow.rect = rect;
+            shadow.corners = style.corners;
+            list.shadow(shadow);
+        }
     }
     let p = node.computed.padding;
     let content = Rect::new(
@@ -812,6 +855,69 @@ fn paint_widget(
                 .border(2.0, style.theme.colors.focus),
         );
     }
+}
+
+fn paint_shine(style: &Style, rect: Rect, list: &mut vide_scene::DisplayList) {
+    if style.shine != crate::style::Shine::Glass || rect.height < 6.0 {
+        return;
+    }
+    let glass = vide_scene::Gradient::linear_stops(
+        180.0,
+        [
+            (0.0, Color::WHITE.with_alpha(0.55)),
+            (0.42, Color::WHITE.with_alpha(0.12)),
+            (0.5, Color::TRANSPARENT),
+            (1.0, Color::TRANSPARENT),
+        ],
+    );
+    list.push_clip(rect, style.corners);
+    list.quad(
+        Quad::new(
+            Rect::new(rect.x, rect.y, rect.width, rect.height * 0.55),
+            glass,
+        )
+        .radius(style.corners),
+    );
+    list.pop_clip();
+}
+
+fn paint_bevel(style: &Style, rect: Rect, list: &mut vide_scene::DisplayList) {
+    use crate::style::Bevel;
+    if style.bevel == Bevel::None || rect.width < 4.0 || rect.height < 4.0 {
+        return;
+    }
+    let (hi, lo) = match style.bevel {
+        Bevel::Raised => (Color::WHITE.with_alpha(0.75), Color::BLACK.with_alpha(0.35)),
+        Bevel::Sunken => (Color::BLACK.with_alpha(0.35), Color::WHITE.with_alpha(0.55)),
+        Bevel::None => return,
+    };
+    let w = 1.0;
+    list.quad(Quad::new(
+        Rect::new(rect.x + 1.0, rect.y + 1.0, (rect.width - 2.0).max(0.0), w),
+        hi,
+    ));
+    list.quad(Quad::new(
+        Rect::new(rect.x + 1.0, rect.y + 1.0, w, (rect.height - 2.0).max(0.0)),
+        hi,
+    ));
+    list.quad(Quad::new(
+        Rect::new(
+            rect.x + 1.0,
+            rect.bottom() - 2.0,
+            (rect.width - 2.0).max(0.0),
+            w,
+        ),
+        lo,
+    ));
+    list.quad(Quad::new(
+        Rect::new(
+            rect.right() - 2.0,
+            rect.y + 1.0,
+            w,
+            (rect.height - 2.0).max(0.0),
+        ),
+        lo,
+    ));
 }
 
 fn paint_scrollbars(node: &Node, list: &mut vide_scene::DisplayList) {

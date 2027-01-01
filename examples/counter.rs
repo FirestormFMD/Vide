@@ -50,6 +50,9 @@ pub fn counter(cx: Cx) -> impl IntoElement {
                         .on_click(move |_| count.set(0)),
                 ),
         )
-        .child(text("Use the Up and Down arrow keys too").color(palette::MUTED))
+        .child(
+            text("Use the Up and Down arrow keys too")
+                .color(move || Cx::current().theme().colors.muted),
+        )
 }
 // ANCHOR_END: all

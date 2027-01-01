@@ -392,9 +392,35 @@ impl PaintCx<'_> {
         self.list.quad(quad);
     }
 
-    /// Draws a shadow.
+    /// Draws a shadow, glow or inset effect.
     pub fn shadow(&mut self, shadow: Shadow) {
         self.list.shadow(shadow);
+    }
+
+    /// Draws an outer glow around `rect`.
+    pub fn glow(&mut self, rect: Rect, color: Color, corners: impl Into<vide_scene::Corners>) {
+        self.list.shadow(Shadow::glow(rect, color).radius(corners));
+    }
+
+    /// Draws an inner shadow inside `rect`.
+    pub fn inner_shadow(
+        &mut self,
+        rect: Rect,
+        color: Color,
+        corners: impl Into<vide_scene::Corners>,
+    ) {
+        self.list.shadow(Shadow::inner(rect, color).radius(corners));
+    }
+
+    /// Draws an inner glow inside `rect`.
+    pub fn inner_glow(
+        &mut self,
+        rect: Rect,
+        color: Color,
+        corners: impl Into<vide_scene::Corners>,
+    ) {
+        self.list
+            .shadow(Shadow::inner_glow(rect, color).radius(corners));
     }
 
     /// Draws an image.

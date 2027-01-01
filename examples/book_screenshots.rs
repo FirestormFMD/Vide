@@ -28,11 +28,17 @@ mod counter;
 #[path = "custom_widget.rs"]
 mod custom_widget;
 #[allow(dead_code)]
+#[path = "effects.rs"]
+mod effects;
+#[allow(dead_code)]
 #[path = "layout.rs"]
 mod layout;
 #[allow(dead_code)]
 #[path = "settings.rs"]
 mod settings;
+#[allow(dead_code)]
+#[path = "studio.rs"]
+mod studio;
 #[allow(dead_code)]
 #[path = "task_list.rs"]
 mod task_list;
@@ -254,6 +260,38 @@ fn chrome_example_exposes_window_buttons() {
 }
 
 #[test]
+fn studio_example_opens_menus_and_panels() {
+    let mut ui = vide::test::window(&studio::options(), studio::studio);
+    assert!(ui.exists("Vide Studio · fake data only"));
+    ui.click("File");
+    let _ = ui.by_role(Role::MenuItem, "New project");
+    ui.key(Key::Escape);
+    ui.click("File");
+    let new_project = ui.by_role(Role::MenuItem, "New project");
+    ui.click_on(&new_project);
+    ui.click("Search");
+    ui.type_text("basalt");
+    assert!(ui.exists("Basalt"));
+    assert!(!ui.exists("Aurora"));
+    ui.click("Inspector");
+    assert!(ui.exists("Document"));
+    ui.click("Help");
+    let about = ui.by_role(Role::MenuItem, "About Vide Studio");
+    ui.click_on(&about);
+    assert!(ui.exists("A sample desktop shell built with Vide."));
+    ui.key(Key::Escape);
+    assert!(!ui.exists("A sample desktop shell built with Vide."));
+}
+
+#[test]
+fn effects_example_switches_classic_themes() {
+    let mut ui = vide::test::window(&effects::options(), effects::effects);
+    assert!(ui.exists("Visual effects"));
+    ui.click("Win 7");
+    assert_eq!(ui.ui().theme(), vide::Theme::windows_7());
+}
+
+#[test]
 fn settings_example_adapts_to_width() {
     let mut ui = vide::test::window(&settings::options(), settings::settings);
     assert!(ui.exists("General"));
@@ -305,6 +343,14 @@ fn widget_screenshots_match_examples() {
         (
             "chrome",
             vide::test::window(&chrome::options(), chrome::chrome),
+        ),
+        (
+            "effects",
+            vide::test::window(&effects::options(), effects::effects),
+        ),
+        (
+            "studio",
+            vide::test::window(&studio::options(), studio::studio),
         ),
     ];
     let mut compact = vide::test::window(&settings::options(), settings::settings);

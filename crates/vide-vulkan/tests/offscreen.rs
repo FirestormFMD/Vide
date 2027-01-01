@@ -198,6 +198,28 @@ mod drawing {
     }
 
     #[test]
+    fn inset_shadow_stays_inside_its_caster() {
+        with_canvas(|draw| {
+            let mut list = DisplayList::new(Color::BLACK);
+            list.fill_rect(Rect::new(20.0, 20.0, 60.0, 60.0), Color::WHITE);
+            list.shadow(
+                Shadow::inner(
+                    Rect::new(20.0, 20.0, 60.0, 60.0),
+                    Color::BLACK.with_alpha(0.9),
+                )
+                .offset(0.0, 0.0)
+                .blur(10.0),
+            );
+            let c = draw(&list);
+            c.near(10, 10, BLACK);
+            c.near(90, 90, BLACK);
+            let edge = c.at(22, 50)[0];
+            let center = c.at(50, 50)[0];
+            assert!(center > edge, "center {center} edge {edge}");
+        });
+    }
+
+    #[test]
     fn clips_nest_and_scale_applies() {
         with_canvas(|draw| {
             let mut list = DisplayList::new(Color::BLACK);

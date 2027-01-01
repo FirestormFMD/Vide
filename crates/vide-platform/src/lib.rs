@@ -10,7 +10,9 @@
 //!
 //! impl EventHandler for Demo {
 //!     fn start(&mut self, cx: &EventContext<'_>) {
-//!         self.0 = Some(cx.create_window(&WindowConfig::new("Demo")).unwrap());
+//!         let window = cx.create_window(&WindowConfig::new("Demo")).unwrap();
+//!         window.set_visible(true);
+//!         self.0 = Some(window);
 //!     }
 //!
 //!     fn window_event(&mut self, cx: &EventContext<'_>, _: vide_platform::WindowId, event: WindowEvent) {
@@ -260,6 +262,11 @@ impl Window {
         self.inner.request_redraw();
     }
 
+    /// Shows or hides the native window.
+    pub fn set_visible(&self, visible: bool) {
+        self.inner.set_visible(visible);
+    }
+
     /// Asks for a new inner size in logical pixels.
     ///
     /// Returns the new physical size when it applied immediately. Otherwise a
@@ -377,6 +384,11 @@ impl EventContext<'_> {
             .with_title(config.title.clone())
             .with_inner_size(LogicalSize::new(config.width, config.height))
             .with_resizable(config.resizable)
+            .with_enabled_buttons(if config.resizable {
+                winit::window::WindowButtons::all()
+            } else {
+                winit::window::WindowButtons::CLOSE | winit::window::WindowButtons::MINIMIZE
+            })
             .with_visible(false);
         attributes = chrome::apply_attributes(attributes, config.decorations);
         let transparent = attributes.transparent;
@@ -394,7 +406,6 @@ impl EventContext<'_> {
                     &window,
                     self.proxy.clone(),
                 );
-                window.set_visible(true);
                 let handle = Window {
                     inner: Arc::new(window),
                     access: std::rc::Rc::new(std::cell::RefCell::new(Some(adapter))),

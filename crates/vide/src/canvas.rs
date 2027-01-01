@@ -116,6 +116,22 @@ impl Canvas {
         self.list.shadow(shadow);
     }
 
+    /// Draws an outer glow around `rect`. Call this before the shape.
+    pub fn glow(&mut self, rect: Rect, color: Color, corners: impl Into<Corners>) {
+        self.list.shadow(Shadow::glow(rect, color).radius(corners));
+    }
+
+    /// Draws an inner shadow clipped to `rect`. Call this after the fill.
+    pub fn inner_shadow(&mut self, rect: Rect, color: Color, corners: impl Into<Corners>) {
+        self.list.shadow(Shadow::inner(rect, color).radius(corners));
+    }
+
+    /// Draws an inner glow clipped to `rect`. Call this after the fill.
+    pub fn inner_glow(&mut self, rect: Rect, color: Color, corners: impl Into<Corners>) {
+        self.list
+            .shadow(Shadow::inner_glow(rect, color).radius(corners));
+    }
+
     /// Draws `texture` stretched to fill `rect`.
     pub fn image(&mut self, texture: &Texture, rect: Rect) {
         self.list.image(ImageDraw::new(texture, rect));

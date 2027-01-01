@@ -36,6 +36,13 @@ fn main() -> vide::Result<()> {
 | `text_area(signal)` | A multi-line editor |
 | `dropdown(signal, options)` | A closed list that opens a menu |
 | `menu(label, items)` | A button that opens commands |
+| `menu_bar(menus)` | A strip of menus |
+| `toolbar(children)` | A row of commands |
+| `status_bar(child)` | A strip along the bottom of a window |
+| `card(child)` | A padded surface with a shadow |
+| `group_box(title, child)` | A titled frame |
+| `badge(label)` | A small status label |
+| `separator()` | A horizontal rule |
 | `context_menu(child, items)` | A menu on secondary click |
 | `tooltip(child, tip)` | A delayed tip in the overlay layer |
 | `dialog(open, title, body)` | A modal dialog |
@@ -45,6 +52,8 @@ fn main() -> vide::Result<()> {
 | `split_pane(ratio, start, end)` | Two panes with a draggable divider |
 
 Text fields support caret movement, selection, Ctrl/Cmd+A/C/X/V, and IME composition. Tab moves focus. Enter and Space activate the focused control.
+
+Menus accept `MenuItem::separator()` and `MenuItem::disabled(label)`. Up, Down, Home and End move between enabled items. A second click on the menu button or dropdown closes the open list.
 
 ## Overlays
 
@@ -60,11 +69,17 @@ The [settings example](../../../examples/settings.rs) combines these widgets wit
 
 Run `cargo run --example settings` and switch between General and Appearance.
 
+The [studio example](../../../examples/studio.rs) is a fuller shell: File, Edit, View, Tools and Help menus, a toolbar, a sidebar, fake project cards and dialogs. It has no backend.
+
+![The studio example with a menu bar, toolbar and project cards](images/studio.png)
+
+Run `cargo run --example studio`.
+
 ## Platform differences and limitations
 
 - Clipboard shortcuts use Control on Windows and Linux and Command on macOS.
 - IME composition depends on the platform input method. Headless tests type committed text only.
-- Image, video, 3D model and title-bar widgets come in later milestones.
+- Image, video and 3D model widgets come in later milestones.
 
 ## Common mistakes
 

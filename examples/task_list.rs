@@ -71,7 +71,7 @@ pub fn tasks(cx: Cx) -> impl IntoElement {
                         .child(text("Tasks").font_size(24).bold().role(Role::Heading))
                         .child(
                             text(move || format!("{} remaining", remaining.get()))
-                                .color(palette::MUTED),
+                                .color(move || Cx::current().theme().colors.muted),
                         ),
                 )
                 .child(spacer())
@@ -103,10 +103,9 @@ pub fn tasks(cx: Cx) -> impl IntoElement {
                 .child(show(
                     move || list.with(Vec::is_empty),
                     |_| {
-                        column()
-                            .padding(32)
-                            .center()
-                            .child(text("All clear").color(palette::MUTED))
+                        column().padding(32).center().child(
+                            text("All clear").color(move || Cx::current().theme().colors.muted),
+                        )
                     },
                 )),
             // ANCHOR_END: show
@@ -121,14 +120,14 @@ fn task_row(list: Signal<Vec<Task>>, task: Signal<Task>) -> impl IntoElement {
         .padding(Insets::xy(12.0, 8.0))
         .gap(8)
         .align(Align::Center)
-        .background(palette::SURFACE)
-        .border(1.0, palette::LINE)
+        .background(|| Cx::current().theme().colors.surface)
+        .border(1.0, || Cx::current().theme().colors.line)
         .radius(10)
         .child(column().size(10, 10).radius(5).background(move || {
             if done() {
-                palette::ACCENT
+                Cx::current().theme().colors.accent
             } else {
-                palette::RAISED
+                Cx::current().theme().colors.raised
             }
         }))
         // ANCHOR: text
@@ -140,9 +139,9 @@ fn task_row(list: Signal<Vec<Task>>, task: Signal<Task>) -> impl IntoElement {
                 .strikethrough(done)
                 .color(move || {
                     if done() {
-                        palette::MUTED
+                        Cx::current().theme().colors.muted
                     } else {
-                        palette::TEXT
+                        Cx::current().theme().colors.text
                     }
                 }),
         )
