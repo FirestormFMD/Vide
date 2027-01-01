@@ -123,7 +123,7 @@ Vide requires **Vulkan 1.3** and uses dynamic rendering, synchronization2 and ti
 - Validation layers are enabled in debug builds. Offscreen rendering supports screenshot tests.
 - Shaders are written in GLSL. Compiled SPIR-V is committed, so app developers do not need a shader compiler.
 
-Most UI is drawn as instanced quads: rounded rectangles, gradients, borders, shadows, glows, glyphs, images, video frames and 3D viewports. Textures are bound through a descriptor-indexed array. See [decision 0002](decisions/0002-descriptor-indexing.md).
+Most UI is drawn as instanced quads: rounded rectangles, gradients, borders, shadows, glyphs, images, video frames and 3D viewports. Textures are bound through a descriptor-indexed array. See [decision 0002](decisions/0002-descriptor-indexing.md). Group opacity, content blur and backdrop blur composite through offscreen layers; see [decision 0012](decisions/0012-effect-building-blocks.md).
 
 3D model views render into an offscreen target, then composite as an image. A still view skips that pass until the camera, model, lighting or size changes.
 
@@ -148,7 +148,7 @@ Windows, chrome modes and packaging details are in [Platform differences](book/s
 - A separate markup or stylesheet language
 - Rendering backends other than Vulkan
 - Embedding web content
-- Backdrop blur and free-form filters
+- Free-form vector paths and arbitrary CSS filter stacks
 
 ## Further reading
 

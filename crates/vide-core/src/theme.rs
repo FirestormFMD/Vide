@@ -72,7 +72,7 @@ pub enum ControlLook {
     Flat,
     /// Classic 3D bevel, as on Windows XP.
     Bevel,
-    /// Bevel plus a glass highlight, as on Windows 7.
+    /// Classic bevel used by the Windows 7 theme.
     Aero,
 }
 

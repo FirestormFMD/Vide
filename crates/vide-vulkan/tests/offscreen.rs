@@ -198,6 +198,183 @@ mod drawing {
     }
 
     #[test]
+    fn group_opacity_fades_overlapping_shapes_together() {
+        with_canvas(|draw| {
+            let mut list = DisplayList::new(Color::BLACK);
+            list.push_layer(vide_scene::Layer::new(Rect::new(10.0, 10.0, 70.0, 40.0)).opacity(0.5));
+            list.fill_rect(Rect::new(10.0, 10.0, 50.0, 40.0), Color::WHITE);
+            list.fill_rect(Rect::new(30.0, 10.0, 50.0, 40.0), Color::WHITE);
+            list.pop_layer();
+            let c = draw(&list);
+            c.near(20, 30, [128, 128, 128, 255]);
+            c.near(40, 30, [128, 128, 128, 255]);
+            c.near(70, 30, [128, 128, 128, 255]);
+            c.near(5, 30, BLACK);
+        });
+    }
+
+    #[test]
+    fn backdrop_blur_softens_the_pixels_behind_a_layer() {
+        with_canvas(|draw| {
+            let mut list = DisplayList::new(Color::BLACK);
+            list.fill_rect(Rect::new(0.0, 0.0, 50.0, 100.0), Color::WHITE);
+            list.push_layer(
+                vide_scene::Layer::new(Rect::new(30.0, 30.0, 40.0, 40.0)).backdrop_blur(16.0),
+            );
+            list.pop_layer();
+            let c = draw(&list);
+            c.near(10, 50, WHITE);
+            c.near(90, 50, BLACK);
+            let edge = c.at(50, 50)[0];
+            assert!(edge > 20 && edge < 235, "blurred edge {edge}");
+        });
+    }
+
+    #[test]
+    fn backdrop_blur_stays_inside_rounded_corners() {
+        with_canvas(|draw| {
+            let mut list = DisplayList::new(Color::BLACK);
+            list.fill_rect(Rect::new(0.0, 0.0, 50.0, 100.0), Color::WHITE);
+            list.push_layer(
+                vide_scene::Layer::new(Rect::new(30.0, 30.0, 40.0, 40.0))
+                    .radius(16.0)
+                    .backdrop_blur(16.0),
+            );
+            list.pop_layer();
+            let c = draw(&list);
+            c.near(69, 31, BLACK);
+            let edge = c.at(50, 50)[0];
+            assert!(edge > 20 && edge < 235, "blurred edge {edge}");
+        });
+    }
+
+    #[test]
+    fn backdrop_blur_sees_pixels_behind_a_faded_parent() {
+        with_canvas(|draw| {
+            let mut list = DisplayList::new(Color::BLACK);
+            list.fill_rect(Rect::new(0.0, 0.0, 50.0, 100.0), Color::WHITE);
+            list.push_layer(vide_scene::Layer::new(Rect::new(0.0, 0.0, 100.0, 100.0)).opacity(0.5));
+            list.push_layer(
+                vide_scene::Layer::new(Rect::new(30.0, 30.0, 40.0, 40.0)).backdrop_blur(16.0),
+            );
+            list.pop_layer();
+            list.pop_layer();
+            let c = draw(&list);
+            let edge = c.at(50, 50)[0];
+            assert!(
+                edge > 20 && edge < 235,
+                "nested blurred edge {edge}, parent fade should still see the split"
+            );
+        });
+    }
+
+    #[test]
+    fn group_opacity_fades_backdrop_blur_with_the_layer() {
+        with_canvas(|draw| {
+            let sharp = {
+                let mut list = DisplayList::new(Color::BLACK);
+                list.fill_rect(Rect::new(0.0, 0.0, 50.0, 100.0), Color::WHITE);
+                draw(&list).at(50, 50)[0]
+            };
+            let blurred = {
+                let mut list = DisplayList::new(Color::BLACK);
+                list.fill_rect(Rect::new(0.0, 0.0, 50.0, 100.0), Color::WHITE);
+                list.push_layer(
+                    vide_scene::Layer::new(Rect::new(30.0, 30.0, 40.0, 40.0)).backdrop_blur(16.0),
+                );
+                list.pop_layer();
+                draw(&list).at(50, 50)[0]
+            };
+            let faded = {
+                let mut list = DisplayList::new(Color::BLACK);
+                list.fill_rect(Rect::new(0.0, 0.0, 50.0, 100.0), Color::WHITE);
+                list.push_layer(
+                    vide_scene::Layer::new(Rect::new(30.0, 30.0, 40.0, 40.0))
+                        .backdrop_blur(16.0)
+                        .opacity(0.5),
+                );
+                list.pop_layer();
+                draw(&list).at(50, 50)[0]
+            };
+            let mid = (u16::from(sharp) + u16::from(blurred)) / 2;
+            let faded = u16::from(faded);
+            assert!(
+                faded.abs_diff(mid) <= 24,
+                "faded {faded} sharp {sharp} blurred {blurred}"
+            );
+        });
+    }
+
+    #[test]
+    fn faded_layer_still_draws_a_viewport_image() {
+        use std::sync::Arc;
+        use vide_scene::{
+            Camera, ImageDraw, Lighting, Projection, SceneModel, ShadeMode, Texture, Vertex,
+            ViewportDraw,
+        };
+
+        let Some(renderer) = renderer() else { return };
+        let log = renderer.validation_log();
+        let mut target = renderer
+            .create_offscreen_target(PhysicalSize::new(32, 32))
+            .unwrap();
+        let model = Arc::new(SceneModel::new(
+            [
+                Vertex {
+                    position: [-0.5, -0.5, 0.0],
+                    normal: [0.0, 0.0, 1.0],
+                    uv: [0.0, 0.0],
+                },
+                Vertex {
+                    position: [0.5, -0.5, 0.0],
+                    normal: [0.0, 0.0, 1.0],
+                    uv: [1.0, 0.0],
+                },
+                Vertex {
+                    position: [0.0, 0.5, 0.0],
+                    normal: [0.0, 0.0, 1.0],
+                    uv: [0.5, 1.0],
+                },
+            ],
+            [0, 1, 2],
+            Color::hex(0x3DCCC7),
+            None,
+        ));
+        let texture =
+            Texture::transparent(PhysicalSize::new(32, 32), vide_scene::TextureFormat::Rgba8)
+                .unwrap();
+        let mut list = DisplayList::new(Color::BLACK);
+        list.push_layer(vide_scene::Layer::new(Rect::new(0.0, 0.0, 32.0, 32.0)).opacity(0.5));
+        list.viewport(ViewportDraw {
+            texture: texture.clone(),
+            model,
+            camera: Camera {
+                eye: [0.0, 0.0, 2.0],
+                target: [0.0, 0.0, 0.0],
+                up: [0.0, 1.0, 0.0],
+                projection: Projection::Perspective {
+                    fov_y: 45_f32.to_radians(),
+                    near: 0.1,
+                    far: 10.0,
+                },
+            },
+            lighting: Lighting::default(),
+            mode: ShadeMode::Lit,
+            background: Color::hex(0x12181C),
+        });
+        list.image(ImageDraw::new(&texture, Rect::new(0.0, 0.0, 32.0, 32.0)));
+        list.pop_layer();
+        let pixels = target.render(&list).unwrap();
+        let center = &pixels[(16 * 32 + 16) * 4..][..4];
+        assert!(
+            center[1] > 20,
+            "viewport image missing inside a faded layer: {center:?}"
+        );
+        drop((target, renderer));
+        assert_eq!(log.errors(), Vec::<String>::new());
+    }
+
+    #[test]
     fn inset_shadow_stays_inside_its_caster() {
         with_canvas(|draw| {
             let mut list = DisplayList::new(Color::BLACK);

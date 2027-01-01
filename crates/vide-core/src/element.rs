@@ -6,7 +6,7 @@ use std::fmt;
 use std::hash::Hash;
 use std::rc::Rc;
 
-use vide_scene::{Brush, Color, Corners, Point, Rect, Shadow};
+use vide_scene::{Brush, Color, Corners, Point, Shadow};
 use vide_text::FontFamily;
 
 use crate::animation::Transition;
@@ -454,8 +454,10 @@ impl<W: Widget> Element<W> {
         shadow: Shadow => STYLE, |s, v| s.shadow = Some(v);
         /// Draws classic raised or sunken edges.
         bevel: crate::style::Bevel => STYLE, |s, v| s.bevel = Some(v);
-        /// Draws a glass highlight across the top of the widget.
-        shine: crate::style::Shine => STYLE, |s, v| s.shine = Some(v);
+        /// Blurs this widget and its descendants.
+        blur: f32 => STYLE, |s, v| s.blur = Some(nonneg(v));
+        /// Blurs the backdrop behind this widget.
+        backdrop_blur: f32 => STYLE, |s, v| s.backdrop_blur = Some(nonneg(v));
         /// Sets the text color for this widget and its descendants.
         color: Color => STYLE, |s, v| s.text_color = Some(v);
         /// Sets the font size for this widget and its descendants.
@@ -466,36 +468,13 @@ impl<W: Widget> Element<W> {
         font_family: FontFamily => STYLE, |s, v| s.font_family = Some(v);
     }
 
-    /// Adds another shadow, glow or inset effect. The rectangle comes from the widget.
+    /// Adds another shadow. The rectangle comes from the widget.
+    ///
+    /// Use [`Shadow::inset`](vide_scene::Shadow::inset) for an inner shadow,
+    /// a zero offset for a glow, and [`blur`](Self::blur) or
+    /// [`backdrop_blur`](Self::backdrop_blur) for filter building blocks.
     pub fn effect<M>(self, shadow: impl IntoProp<Shadow, M>) -> Self {
         self.push(effect_binding(shadow.into_prop()))
-    }
-
-    /// Casts a colored outer glow with no offset.
-    pub fn glow<M>(self, color: impl IntoProp<Color, M>) -> Self {
-        self.push(effect_binding(
-            color
-                .into_prop()
-                .map(|c| Shadow::glow(Rect::new(0.0, 0.0, 0.0, 0.0), c)),
-        ))
-    }
-
-    /// Draws a soft shadow inside the widget.
-    pub fn inner_shadow<M>(self, color: impl IntoProp<Color, M>) -> Self {
-        self.push(effect_binding(
-            color
-                .into_prop()
-                .map(|c| Shadow::inner(Rect::new(0.0, 0.0, 0.0, 0.0), c)),
-        ))
-    }
-
-    /// Draws a colored glow inside the widget.
-    pub fn inner_glow<M>(self, color: impl IntoProp<Color, M>) -> Self {
-        self.push(effect_binding(
-            color
-                .into_prop()
-                .map(|c| Shadow::inner_glow(Rect::new(0.0, 0.0, 0.0, 0.0), c)),
-        ))
     }
 
     /// Fades this widget and its descendants, from 0 (invisible) to 1.

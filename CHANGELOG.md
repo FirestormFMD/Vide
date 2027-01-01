@@ -2,10 +2,24 @@
 
 ## Unreleased
 
+### Added
+
+- Group opacity, content blur and backdrop blur as compositing layers.
+- Backdrop blur samples through faded or blurred ancestors, and group opacity fades the frost with the layer.
+- A custom frame and title bar on the studio example.
+
+### Changed
+
+- Effects are building blocks: `Shadow`, opacity, blur and backdrop blur. Named glow, inner-shadow, inner-glow and glass-shine helpers are gone.
+- Classic themes apply a bevel only. Win 7 no longer paints a glass shine.
+- Opacity fades a widget and its descendants as one group, so overlapping shapes no longer show through each other.
+- The `vide-3d` manifest no longer disables workspace default features, so Cargo 1.96 can load the workspace.
+
 ### Documentation
 
 - Reorganized repository documentation around a single index, a current architecture page, and a getting-started path for new projects.
 - Removed the pre-1.0 project plan and milestone test reports. Decision records remain.
+- Documented the effect building blocks and the studio custom frame.
 
 ## 1.0.0
 
@@ -44,4 +58,4 @@ Vide 1.0 is a retained-mode desktop UI framework for Rust, rendered with Vulkan 
 - Intel Macs and macOS before 26 are not supported.
 - Video playback is limited to local files.
 - Chinese and Japanese wrap between characters. Laying out that text can print an ICU4X segmentation message; glyphs still draw when a system font covers them.
-- Backdrop blur and free-form vector paths are not supported.
+- Free-form vector paths and arbitrary CSS filter stacks are not supported.

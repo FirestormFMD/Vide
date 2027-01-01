@@ -17,3 +17,4 @@ These records describe why the framework works this way. Current behavior lives 
 | [0009](0009-images-and-3d.md) | Images, SVG and 3D model views | Accepted |
 | [0010](0010-video-backend.md) | Video backend | Accepted |
 | [0011](0011-visual-effects-and-classic-chrome.md) | Visual effects and classic chrome | Accepted |
+| [0012](0012-effect-building-blocks.md) | Effect building blocks | Accepted |

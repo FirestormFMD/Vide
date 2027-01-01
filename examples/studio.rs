@@ -1,4 +1,4 @@
-//! A desktop studio shell with menus, a toolbar and fake project data.
+//! A desktop studio shell with a custom frame, menus, a toolbar and fake project data.
 //!
 //! Run with `cargo run --example studio`.
 
@@ -46,6 +46,7 @@ pub fn options() -> WindowOptions {
     WindowOptions::new("Vide Studio")
         .size(1080, 720)
         .min_size(720, 480)
+        .decorations(Decorations::Custom)
 }
 
 /// Builds the studio interface. Vide calls this once.
@@ -72,6 +73,7 @@ pub fn studio(cx: Cx) -> impl IntoElement {
     column()
         .fill()
         .background(move || cx.theme().colors.background)
+        .child(title_bar("Vide Studio"))
         .child(menu_bar([
             (
                 "File",
@@ -363,7 +365,48 @@ fn effects_panel() -> impl IntoElement {
             Rect::new(0.0, 0.0, 0.0, 0.0),
             Color::BLACK.with_alpha(0.4),
         )))
-        .child(card(text("Outer glow")).glow(|| Cx::current().theme().colors.accent))
-        .child(card(text("Inner shadow")).inner_shadow(Color::BLACK.with_alpha(0.4)))
-        .child(card(text("Glass")).shine(Shine::Glass).bevel(Bevel::Raised))
+        .child(
+            card(text("Soft shadow")).shadow(
+                Shadow::new(Rect::new(0.0, 0.0, 0.0, 0.0), Color::BLACK.with_alpha(0.35))
+                    .offset(0.0, 0.0)
+                    .blur(18.0)
+                    .spread(2.0),
+            ),
+        )
+        .child(
+            card(text("Inset shadow")).shadow(
+                Shadow::new(Rect::new(0.0, 0.0, 0.0, 0.0), Color::BLACK.with_alpha(0.4))
+                    .inset()
+                    .offset(0.0, 2.0)
+                    .blur(8.0),
+            ),
+        )
+        .child(
+            stack()
+                .width(220)
+                .height(120)
+                .radius(12)
+                .clip()
+                .child(
+                    row()
+                        .fill()
+                        .child(
+                            column()
+                                .grow(1)
+                                .background(|| Cx::current().theme().colors.accent),
+                        )
+                        .child(
+                            column()
+                                .grow(1)
+                                .background(|| Cx::current().theme().colors.raised),
+                        ),
+                )
+                .child(
+                    row().fill().center().child(
+                        card(text("Glass"))
+                            .background(|| Cx::current().theme().colors.surface.with_alpha(0.4))
+                            .backdrop_blur(18.0),
+                    ),
+                ),
+        )
 }
