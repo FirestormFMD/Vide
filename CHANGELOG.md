@@ -8,7 +8,7 @@
 - `image` widget and `images` example.
 - OBJ loading, `ModelView`, perspective and orthographic cameras, and opt-in orbit, pan and zoom.
 - `model_browser` example.
-- Video playback through `alhazen-core`, with `video` and `video_player` widgets and a `video` example.
+- Video playback through `alhazen-core`, with `video` and `video_player` widgets and a `video` example. Playback opens local files; HTTP and HLS are not enabled.
 - Gallery app, media-browser tutorial, packaging guides and device-loss recovery.
 - Decision records for images/3D and the video backend.
 - Named themes: OLED, Win 7, Win XP and Pixel, selectable with `ThemePreference` or `Cx::set_theme`.

@@ -70,7 +70,7 @@ The `Video` widget plays local files with play, pause, seek, loop, volume, mute 
 
 Decoding sits behind a `VideoBackend` trait so the choice can change without affecting apps.
 
-The default backend is [`alhazen-core`](../decisions/0010-video-backend.md), chosen after comparing platform media frameworks, GStreamer and newer Rust media engines. It uses OS decoders when they are available and built-in codecs otherwise.
+The default backend is [`alhazen-core`](../decisions/0010-video-backend.md), chosen after comparing platform media frameworks, GStreamer and newer Rust media engines. It uses OS decoders when they are available and built-in codecs otherwise. Vide enables local-file playback; HTTP and HLS stay off.
 
 An FFmpeg backend may be offered as an opt-in feature. FFmpeg and GStreamer are LGPL (some FFmpeg builds are GPL), so they must be dynamically linked and documented for distributors.
 

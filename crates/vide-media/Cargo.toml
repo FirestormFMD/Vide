@@ -29,4 +29,16 @@ image = { version = "0.25", default-features = false, features = [
     "bmp",
 ], optional = true }
 resvg = { version = "0.45", default-features = false, optional = true }
-alhazen-core = { version = "0.9", optional = true }
+# Local-file playback only. HTTP and HLS stay off so each binary does not
+# link the TLS stack that those features pull in.
+alhazen-core = { version = "0.9", optional = true, default-features = false, features = [
+    "native",
+    "audio-output",
+    "ffmpeg-cli",
+    "media-foundation",
+    "nvdec",
+    "vaapi",
+    "videotoolbox",
+    "native-aac",
+    "native-mp3",
+] }
