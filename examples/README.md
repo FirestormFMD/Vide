@@ -19,6 +19,7 @@ Start with `hello_window`, then `counter`, then `task_list`. The [Vide Book](../
 | --- | --- |
 | [`layout`](layout.rs) | Rows, columns, grids and stacks |
 | [`settings`](settings.rs) | Widgets, themes and a layout that adapts from narrow to wide |
+| [`palette_tester`](palette_tester.rs) | Editing light and dark palettes beside a live preview, with contrast checks |
 | [`themes`](themes.rs) | An interactive settings menu for Dark, Light, OLED, Win 7, Win XP and Pixel |
 | [`effects`](effects.rs) | Shadows, group opacity, blur, backdrop blur and bevels |
 | [`chrome`](chrome.rs) | A custom title bar, drag region and window buttons |
