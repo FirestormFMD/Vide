@@ -50,8 +50,25 @@ fn main() -> vide::Result<()> {
 | `scroll_view(child)` | Scrolls overflow |
 | `virtual_list(items, key, row_height, build)` | Mounts only nearby rows |
 | `split_pane(ratio, start, end)` | Two panes with a draggable divider |
+| `table(rows, columns, selected)` | A sortable, selectable table |
+| `line_chart`, `bar_chart`, `pie_chart` | Charts drawn into a texture |
+| `html_view(html)` | An HTML document drawn with widgets |
+| `browser(url)` | Address bar, history and a rendered document |
+| `tree_view(nodes, selected)` | A hierarchical tree |
+| `date_picker(date)` | A month grid |
+| `toast(message)` | A short overlay notice |
+| `spinner(label)` | An indeterminate busy indicator |
+| `breadcrumbs(items, selected)` | A trail of locations |
+| `accordion(title, open, build)` | A section that can collapse |
+| `banner(message)` | A full-width notice |
+| `combo_box(value, options)` | A field that filters a list |
+| `pagination(page, pages)` | Previous and next page buttons |
+| `number_field(value, step)` | A number with step buttons |
+| `drop_target(child, on_drop)` | Receives files dropped on the window |
+| `text_field(signal).password()` | A field that hides typed characters |
+| `pick_open_file`, `pick_save_file`, `pick_folder` | Native file dialogs |
 
-Text fields support caret movement, selection, Ctrl/Cmd+A/C/X/V, and IME composition. Tab moves focus. Enter and Space activate the focused control.
+Text fields support caret movement, selection, Ctrl/Cmd+A/C/X/V, and IME composition. Tab moves focus. Enter and Space activate the focused control. `.password()` draws bullets and keeps the secret out of the accessibility value.
 
 Menus accept `MenuItem::separator()` and `MenuItem::disabled(label)`. Up, Down, Home and End move between enabled items. A second click on the menu button or dropdown closes the open list.
 

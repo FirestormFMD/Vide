@@ -17,6 +17,7 @@ vide-scene.workspace = true
 vide-text.workspace = true
 vide-media = { workspace = true, features = ["images", "video"] }
 vide-3d.workspace = true
+vide-html.workspace = true
 
 [dev-dependencies]
 vide-test.workspace = true

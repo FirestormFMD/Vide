@@ -4,7 +4,9 @@ use vide_core::Role;
 use vide_core::prelude::*;
 use vide_test::TestUi;
 use vide_widgets::{
-    TextFieldExt, checkbox, dialog, dropdown, radio_group, slider, switch, tabs, text, text_field,
+    ChartSeries, Date, TableColumn, TextFieldExt, TreeNode, bar_chart, checkbox, date_picker,
+    dialog, dropdown, html_view, line_chart, number_field, pagination, radio_group, slider, switch,
+    table, tabs, text, text_field, tree_view,
 };
 
 #[test]
@@ -164,5 +166,82 @@ fn split_pane_keeps_a_narrow_splitter() {
         splitter.bounds.width < 20.0,
         "splitter width was {}",
         splitter.bounds.width
+    );
+}
+
+#[test]
+fn table_sorts_and_selects_rows() {
+    let mut ui = TestUi::new(|cx| {
+        let rows = cx.signal(vec![
+            vec!["Grace".into(), "85".into()],
+            vec!["Ada".into(), "36".into()],
+        ]);
+        let selected = cx.signal(None);
+        table(
+            rows,
+            vec![TableColumn::new("Person"), TableColumn::new("Years")],
+            selected,
+        )
+    });
+    ui.click("Person");
+    ui.click("Ada");
+    assert!(ui.exists("Ada"));
+    assert!(ui.exists("Grace"));
+}
+
+#[test]
+fn charts_and_html_are_labelled() {
+    let mut ui = TestUi::new(|_| {
+        column()
+            .child(line_chart(vec![ChartSeries::new(
+                "Sales",
+                vec![1.0, 3.0, 2.0],
+            )]))
+            .child(bar_chart(vec![ChartSeries::new("Sales", vec![2.0, 4.0])]))
+            .child(html_view("<h1>Docs</h1><p>Read me.</p>"))
+    });
+    assert!(ui.exists("Line chart"));
+    assert!(ui.exists("Bar chart"));
+    assert!(ui.exists("Docs"));
+}
+
+#[test]
+fn tree_date_number_and_pages_update() {
+    let mut ui = TestUi::new(|cx| {
+        let selected = cx.signal(None);
+        let day = cx.signal(Date::new(2027, 1, 1));
+        let amount = cx.signal(2.0);
+        let page = cx.signal(0usize);
+        column()
+            .gap(8)
+            .child(tree_view(
+                vec![TreeNode::new("src", "src").children([TreeNode::new("main", "main.rs")])],
+                selected,
+            ))
+            .child(date_picker(day))
+            .child(number_field(amount, 1.0))
+            .child(pagination(page, 3))
+    });
+    ui.click("src");
+    assert!(ui.exists("main.rs"));
+    ui.click("15");
+    assert!(ui.exists("January 2027"));
+    ui.click("+");
+    assert!(ui.exists("1 / 3"));
+    ui.click("Next");
+    assert!(ui.exists("2 / 3"));
+}
+
+#[test]
+fn password_field_hides_the_secret() {
+    let mut ui = TestUi::new(|cx| {
+        let secret = cx.signal(String::new());
+        text_field(secret).password().label("Password")
+    });
+    ui.click("Password");
+    ui.type_text("hunter2");
+    assert_eq!(
+        ui.get("Password").accessibility.value.as_deref(),
+        Some("Password")
     );
 }

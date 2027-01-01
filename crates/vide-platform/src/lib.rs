@@ -28,7 +28,9 @@
 mod access;
 mod chrome;
 mod clipboard;
+mod dialog;
 mod input;
+mod menu;
 mod os;
 
 use std::collections::HashMap;
@@ -49,7 +51,9 @@ use winit::event_loop::{
 pub use access::{AccessItem, AccessRole, AccessUpdate};
 pub use chrome::{Decorations, ResizeEdge, SafeInsets};
 pub use clipboard::SystemClipboard;
+pub use dialog::{FileFilter, pick_folder, pick_open_file, pick_save_file};
 pub use input::{CursorShape, KeyCode, ModifierKeys, MouseButtonKind, shortcuts_use_command};
+pub use menu::install_app_menu;
 pub use os::{
     cache_dir, graphics_driver_hint, reduced_motion, show_error_dialog, vulkan_loader_candidates,
 };
@@ -188,6 +192,8 @@ pub enum WindowEvent {
     ThemeChanged(ColorScheme),
     /// A screen reader asked for a tree or an action.
     Accessibility(AccessRequest),
+    /// The user dropped files onto the window.
+    FilesDropped(Vec<std::path::PathBuf>),
 }
 
 /// Wakes a sleeping event loop from any thread.
@@ -478,6 +484,7 @@ pub fn run(handler: &mut dyn EventHandler) -> Result<(), PlatformError> {
     let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
         .map_err(|e| PlatformError::EventLoop(e.to_string()))?;
+    install_app_menu();
     event_loop.set_control_flow(ControlFlow::Wait);
     let mut adapter = Adapter {
         handler,
@@ -541,6 +548,7 @@ impl ApplicationHandler<UserEvent> for Adapter<'_> {
                 vec![WindowEvent::ScaleFactorChanged(scale_factor)]
             }
             W::Occluded(occluded) => vec![WindowEvent::Occluded(occluded)],
+            W::DroppedFile(path) => vec![WindowEvent::FilesDropped(vec![path])],
             W::RedrawRequested => vec![WindowEvent::RedrawRequested],
             W::ThemeChanged(theme) => vec![WindowEvent::ThemeChanged(match theme {
                 winit::window::Theme::Light => ColorScheme::Light,

@@ -20,6 +20,8 @@ Events tell your code what the user did. Attach a handler to any widget to respo
 | `on_key_down`, `on_key_up` | A key changes while focus is inside |
 | `on_focus(\|focused\| ...)` | The widget gains or loses focus |
 | `on_event(\|cx, e\| ...)` | Any event arrives |
+| `drop_target(child, on_drop)` | Files are dropped on the window |
+| `Event::FilesDropped(paths)` | The same drop, in a raw handler |
 
 ## How events travel
 

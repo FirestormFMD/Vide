@@ -35,9 +35,10 @@ crates/
   vide-text/            font loading, shaping, text layout, glyph cache
   vide-scene/           display list, geometry, color, resource handles
   vide-vulkan/          Vulkan device, swapchain, 2D and 3D pipelines, shaders
-  vide-platform/        windows, event loop, custom chrome, clipboard, IME
+  vide-platform/        windows, event loop, chrome, clipboard, IME, dialogs
   vide-widgets/         built-in widgets and themes
   vide-media/           image loading and video playback
+  vide-html/            HTML fetch and document parsing
   vide-3d/              OBJ loading, cameras, lighting
   vide-test/            headless test harness and image comparison
 examples/               runnable programs used by the book and tests
@@ -137,7 +138,9 @@ Most UI is drawn as instanced quads: rounded rectangles, gradients, borders, sha
 | macOS 26+ (Apple Silicon) | AppKit | KosmicKrisp, bundled with the app |
 | Linux (x86_64) | Wayland and X11 | Mesa or vendor driver |
 
-`winit` provides windows and input. `vide-platform` adds chrome, clipboard, IME and native queries. If no suitable Vulkan device exists, Vide shows a native error dialog.
+`winit` provides windows and input. `vide-platform` adds chrome, clipboard, IME, native file dialogs, file drops and the macOS application menu. If no suitable Vulkan device exists, Vide shows a native error dialog.
+
+`vide-html` fetches `http`, `https` and local files and parses HTML into headings, paragraphs, lists, tables and images. `vide-widgets` draws that document. Scripts are ignored. See [decision 0013](decisions/0013-html-document-renderer.md).
 
 Windows, chrome modes and packaging details are in [Platform differences](book/src/platforms.md) and [Packaging](book/src/packaging.md).
 
@@ -147,7 +150,7 @@ Windows, chrome modes and packaging details are in [Platform differences](book/s
 - A general 3D engine
 - A separate markup or stylesheet language
 - Rendering backends other than Vulkan
-- Embedding web content
+- A full browser engine with JavaScript and CSS
 - Free-form vector paths and arbitrary CSS filter stacks
 
 ## Further reading

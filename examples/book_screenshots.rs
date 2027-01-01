@@ -19,6 +19,9 @@ mod text;
 #[path = "animation.rs"]
 mod animation;
 #[allow(dead_code)]
+#[path = "browser.rs"]
+mod browser;
+#[allow(dead_code)]
 #[path = "chrome.rs"]
 mod chrome;
 #[allow(dead_code)]
@@ -27,6 +30,9 @@ mod counter;
 #[allow(dead_code)]
 #[path = "custom_widget.rs"]
 mod custom_widget;
+#[allow(dead_code)]
+#[path = "dashboard.rs"]
+mod dashboard;
 #[allow(dead_code)]
 #[path = "effects.rs"]
 mod effects;
@@ -352,6 +358,25 @@ fn gallery_example_switches_tabs() {
     ui.click("Themes");
     ui.click("OLED");
     assert_eq!(ui.ui().theme(), vide::Theme::oled());
+}
+
+#[test]
+fn dashboard_example_shows_table_and_charts() {
+    let mut ui = vide::test::window(&dashboard::options(), dashboard::dashboard);
+    assert!(ui.exists("Dashboard"));
+    assert!(ui.exists("Ada"));
+    assert!(ui.exists("Line chart"));
+    assert!(ui.exists("January 2027"));
+    ui.click("Name");
+    assert!(ui.exists("Grace"));
+}
+
+#[test]
+fn browser_example_loads_the_sample_page() {
+    let mut ui = vide::test::window(&browser::options(), browser::browser_page);
+    ui.wait_for_tasks();
+    assert!(ui.exists("Address"));
+    assert!(ui.exists("Sample page"));
 }
 
 #[test]

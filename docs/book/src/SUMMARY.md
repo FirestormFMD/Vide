@@ -25,6 +25,9 @@
 # Widgets and media
 
 - [Built-in widgets](controls.md)
+- [Tables](tables.md)
+- [Charts](charts.md)
+- [Website rendering](browser.md)
 - [Images](images.md)
 - [Video](video.md)
 - [3D models](models.md)

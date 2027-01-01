@@ -11,6 +11,7 @@ members = [
     "crates/vide-vulkan",
     "crates/vide-media",
     "crates/vide-3d",
+    "crates/vide-html",
     "crates/vide-test",
     "examples",
 ]
@@ -35,6 +36,7 @@ vide-vulkan = { path = "crates/vide-vulkan", version = "0.1.0" }
 vide-test = { path = "crates/vide-test", version = "0.1.0" }
 vide-media = { path = "crates/vide-media", version = "0.1.0" }
 vide-3d = { path = "crates/vide-3d", version = "0.1.0" }
+vide-html = { path = "crates/vide-html", version = "0.1.0" }
 
 ash = "0.38"
 ash-window = "0.13"

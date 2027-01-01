@@ -10,6 +10,9 @@ The same Vide code runs on every supported platform. This page lists where behav
 | Primary shortcut modifier | Ctrl | Cmd | Ctrl |
 | Light and dark theme | Follows the system | Follows the system | Follows the system when the desktop reports it |
 | Clipboard and IME | System clipboard and IME | System clipboard and IME | System clipboard and IME |
+| Application menu | Window menus | Standard App, Edit and Window menus | Window menus |
+| File dialogs | Native dialog | Native dialog | Native dialog |
+| File drop | Dropped paths | Dropped paths | Dropped paths |
 | Screen readers | AccessKit | AccessKit | AccessKit |
 | Reduced motion | Client-area animation setting | Reduce motion | GNOME or GTK animation setting |
 | Custom window chrome | Caption removed with `WM_NCCALCSIZE` | Transparent full-size title bar | Undecorated window; shadow needs alpha compositing |
@@ -17,6 +20,8 @@ The same Vide code runs on every supported platform. This page lists where behav
 | Pipeline cache | `%LOCALAPPDATA%\<app>\cache` | `~/Library/Caches/<app>` | `~/.cache/<app>` or `$XDG_CACHE_HOME/<app>` |
 
 Intel Macs and versions of macOS before 26 are not supported.
+
+KosmicKrisp needs Metal 4. A paravirtual GPU in a macOS virtual machine often reports only an older Metal feature set, so Vide cannot open a Vulkan device there. CPU tests still run. GPU and window tests need a real Apple Silicon Mac.
 
 ## Bundling KosmicKrisp on macOS
 

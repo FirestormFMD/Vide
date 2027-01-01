@@ -357,6 +357,8 @@ pub enum InputEvent {
     Text(TextInputEvent),
     /// An input method composition update.
     Ime(ImeEvent),
+    /// Files dropped onto the window.
+    FilesDropped(Vec<std::path::PathBuf>),
 }
 
 /// Details of a pointer event.
@@ -435,6 +437,8 @@ pub enum Event {
     TextInput(TextInputEvent),
     /// An input-method composition update for the focused editor.
     Ime(ImeEvent),
+    /// Files dropped onto the window.
+    FilesDropped(Vec<std::path::PathBuf>),
 }
 
 /// The direction an event is travelling.
