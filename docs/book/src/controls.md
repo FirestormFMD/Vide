@@ -50,6 +50,7 @@ fn main() -> vide::Result<()> {
 | `scroll_view(child)` | Scrolls overflow |
 | `virtual_list(items, key, row_height, build)` | Mounts only nearby rows |
 | `split_pane(ratio, start, end)` | Two panes with a draggable divider |
+| `data_table(rows, columns)` | A table over your own structs, with typed sorting and custom cells |
 | `table(rows, columns, selected)` | A sortable, selectable table |
 | `line_chart`, `bar_chart`, `pie_chart` | Charts with axes, legends and hover readouts |
 | `html_view(html)` | An HTML document drawn with widgets |

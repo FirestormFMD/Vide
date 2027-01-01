@@ -351,6 +351,11 @@ impl TextSystem {
             .layouts
             .ranged_builder(&mut self.fonts, text, scale, false);
         builder.push_default(StyleProperty::OverflowWrap(OverflowWrap::BreakWord));
+        if options.tabular_numbers {
+            builder.push_default(StyleProperty::FontFeatures(parley::FontFeatures::Source(
+                "\"tnum\" 1".into(),
+            )));
+        }
         let root = spans.first().map_or(&fallback, |(_, s)| s);
         for property in properties(root, 0, scale) {
             builder.push_default(property);

@@ -15,6 +15,8 @@
 - Group opacity, content blur and backdrop blur as compositing layers.
 - Backdrop blur samples through faded or blurred ancestors, and group opacity fades the frost with the layer.
 - A custom frame and title bar on the studio example.
+- `data_table` and `DataColumn` for tables over any row type, with sorting by value, aligned columns, custom cells and selection by key.
+- `tabular_numbers` on text and `TextOptions` for equal-width digits.
 
 ### Changed
 
@@ -27,6 +29,15 @@
 - Classic themes apply a bevel only. Win 7 no longer paints a glass shine.
 - Opacity fades a widget and its descendants as one group, so overlapping shapes no longer show through each other.
 - The `vide-3d` manifest no longer disables workspace default features, so Cargo 1.96 can load the workspace.
+- Tables build only the rows near the visible area. Rows have a fixed height and long text ends with an ellipsis.
+- The selection of `table` is the index in `rows`, so it stays on the same row after sorting.
+- Tables follow keyboard selection by scrolling, respond to Page Up and Page Down, and have a draggable scrollbar.
+
+### Fixed
+
+- Clicking a table header now reorders the rows, and changing `rows` updates them.
+- Table columns line up across rows.
+- Sorting a column that mixes numbers and text no longer risks a panic.
 
 ### Documentation
 

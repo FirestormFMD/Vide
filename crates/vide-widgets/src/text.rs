@@ -24,6 +24,7 @@ pub(crate) struct TextBlock {
     content: Content,
     align: TextAlign,
     max_lines: Option<usize>,
+    tabular_numbers: bool,
     italic: bool,
     underline: bool,
     strikethrough: bool,
@@ -45,6 +46,7 @@ impl TextBlock {
             content: Content::Plain(text),
             align: TextAlign::Start,
             max_lines: None,
+            tabular_numbers: false,
             italic: false,
             underline: false,
             strikethrough: false,
@@ -107,6 +109,7 @@ impl TextBlock {
             max_width: width,
             align,
             max_lines: self.max_lines,
+            tabular_numbers: self.tabular_numbers,
         };
         match &self.content {
             Content::Plain(s) => {
@@ -335,6 +338,9 @@ pub trait TextExt: Sized {
         strikethrough: bool;
         /// Sets the line height as a multiple of the font size. Defaults to 1.4.
         line_height: f32;
+        /// Gives every digit the same width, so numbers in a column line up.
+        /// Defaults to `false`.
+        tabular_numbers: bool;
     }
 
     /// Keeps the text on one line, ending it with an ellipsis if too long.
@@ -363,5 +369,6 @@ impl TextExt for Element<Text> {
         underline: bool => |b, v| b.underline = v;
         strikethrough: bool => |b, v| b.strikethrough = v;
         line_height: f32 => |b, v| b.line_height = v;
+        tabular_numbers: bool => |b, v| b.tabular_numbers = v;
     }
 }

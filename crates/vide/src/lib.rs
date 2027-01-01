@@ -104,6 +104,7 @@ pub use vide_widgets::{
     title_bar, toast, toolbar, tooltip, tree_view, video, video_player, video_player_with,
     video_with, virtual_list,
 };
+pub use vide_widgets::{DataColumn, DataTable, TableRows, data_table};
 
 /// Everything needed to write a custom widget.
 ///
@@ -194,6 +195,7 @@ pub mod prelude {
         switch, tab, table, tabs, text, text_area, text_field, title_bar, toast, toolbar, tooltip,
         tree_view, video, video_player, virtual_list,
     };
+    pub use crate::{DataColumn, DataTable, TableSort, data_table};
 }
 
 /// Hooks for Vide's own integration tests. Not part of the public API.
