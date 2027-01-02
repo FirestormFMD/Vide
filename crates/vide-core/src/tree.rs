@@ -478,7 +478,27 @@ impl Tree {
 
     /// The deepest widget under `point`.
     pub fn hit(&self, point: Point) -> Option<Key> {
-        self.hit_in(self.root, point)
+        match self.shadow_frame() {
+            Some(frame) if !frame.contains(point) => self.backdrop_hit(frame),
+            _ => self.hit_in(self.root, point),
+        }
+    }
+
+    /// The visible frame, when a shadow margin surrounds it.
+    pub fn shadow_frame(&self) -> Option<Rect> {
+        (self.chrome.shadow_insets() != crate::Insets::default())
+            .then(|| self.chrome.frame(self.size))
+    }
+
+    /// A press in the shadow margin reaches an overlay that covers the whole
+    /// frame, so it still dismisses menus and dialogs.
+    fn backdrop_hit(&self, frame: Rect) -> Option<Key> {
+        let mut children = Vec::new();
+        crate::layout::flatten(&self.nodes, self.overlay?, &mut children);
+        children.into_iter().rev().find(|&c| {
+            let node = &self.nodes[c];
+            !node.passthrough && !node.exiting && !node.layout.hidden && node.rect == frame
+        })
     }
 
     fn hit_in(&self, key: Key, point: Point) -> Option<Key> {
@@ -702,7 +722,11 @@ impl Tree {
             }
         }
         list.clear();
-        list.set_background(self.background);
+        list.set_background(if self.shadow_frame().is_some() {
+            Color::TRANSPARENT
+        } else {
+            self.background
+        });
         list.set_scale(self.scale);
         self.paint_node(self.root, &mut text, list);
         if text.cache_generation() != generation {
@@ -778,9 +802,26 @@ impl Tree {
                 }
             }
         }
+        let frame = if self.overlay == Some(key) {
+            self.shadow_frame().map(|frame| {
+                // Follow the rounded corners of the window frame.
+                let corners = self.nodes[self.root]
+                    .layout_children
+                    .first()
+                    .and_then(|&shell| self.nodes[shell].layout_children.first())
+                    .map(|&inner| &self.nodes[inner])
+                    .filter(|inner| inner.rect == frame)
+                    .map_or(vide_scene::Corners::ZERO, |inner| inner.resolved.corners);
+                (frame, corners)
+            })
+        } else {
+            None
+        };
         let node = &self.nodes[key];
-        let clip = node.style.clip || node.layout.scroll;
-        if clip {
+        let clip = node.style.clip || node.layout.scroll || frame.is_some();
+        if let Some((rect, corners)) = frame {
+            list.push_clip(rect, corners);
+        } else if clip {
             list.push_clip(node.rect, node.resolved.corners);
         }
         for i in 0..self.nodes[key].children.len() {

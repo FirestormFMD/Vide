@@ -48,8 +48,8 @@ mod widget;
 
 pub use animation::{AnimationHandle, Timeline, Transition};
 pub use chrome::{
-    ChromeCapabilities, Decorations, RESIZE_BORDER, ResizeEdge, WindowChrome, WindowCommand,
-    WindowControl, resize_edge,
+    ChromeCapabilities, Decorations, RESIZE_BORDER, RESIZE_OUTSET, ResizeEdge, WindowChrome,
+    WindowCommand, WindowControl, WindowShadow, resize_edge,
 };
 pub use clipboard::{Clipboard, MemoryClipboard};
 pub use cx::Cx;

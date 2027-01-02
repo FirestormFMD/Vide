@@ -125,6 +125,7 @@ Then run `cargo run --example chrome` and confirm that:
 
 - The custom title bar moves the window, double-click maximizes, and the edges resize.
 - Minimize, maximize and close work, and the frame loses its shadow when maximized.
+- On Linux with a transparent surface, the shadow falls down and to the right and fades out fully. `-- glow` shows a teal glow and `-- flat` shows no shadow.
 
 Then run `cargo run --example images`, `cargo run --example model_browser` and `cargo run --example video` and confirm that:
 

@@ -142,6 +142,8 @@ Most UI is drawn as instanced quads: rounded rectangles, gradients, borders, sha
 
 `winit` provides windows and input. `vide-platform` adds chrome, clipboard, IME, native file dialogs, file drops and the macOS application menu. If no suitable Vulkan device exists, Vide shows a native error dialog.
 
+On Linux the host passes a `WindowShadow` to the widget tree through `WindowChrome`. The tree clears the frame to transparent, keeps overlays and hit testing inside the visible frame, and the host measures resize edges from that frame. See [decision 0016](decisions/0016-configurable-window-shadow.md).
+
 `vide-html` fetches `http`, `https` and local files and parses HTML into headings, paragraphs, lists, tables and images. `vide-widgets` draws that document. Scripts are ignored. See [decision 0013](decisions/0013-html-document-renderer.md).
 
 Charts in `vide-widgets` rasterize lines, bars and slices on the CPU into a texture. The texture is cached by size, scale, data and theme, so a theme change redraws it. Axis labels, the legend and the hover readout are ordinary text and quads drawn over the texture, and moving the pointer does not redraw it.

@@ -101,19 +101,21 @@ fn control(label: &'static str, control: WindowControl) -> Element<crate::button
 ///
 /// Native windows pass the content through. Other modes fill the window
 /// background, inset the content by the shadow margin, and draw a border
-/// unless the window is maximized or fullscreen.
+/// unless the window is maximized or fullscreen. The shadow comes from
+/// [`WindowChrome::shadow`](vide_core::WindowChrome::shadow), which apps set
+/// with `WindowOptions::shadow`.
 pub fn chrome_shell(child: impl IntoElement) -> impl IntoElement {
     let child = child.into_element();
     column()
         .fill()
         .background(move || {
-            if Cx::current().chrome().shadow_margin > 0.0 {
+            if Cx::current().chrome().active_shadow().is_some() {
                 Color::TRANSPARENT
             } else {
                 Cx::current().theme().colors.background
             }
         })
-        .padding(move || Insets::all(Cx::current().chrome().shadow_margin))
+        .padding(move || Cx::current().chrome().shadow_insets())
         .child(
             column()
                 .grow(1)
@@ -144,15 +146,12 @@ pub fn chrome_shell(child: impl IntoElement) -> impl IntoElement {
                     }
                 })
                 .shadow(move || {
-                    let chrome = Cx::current().chrome();
-                    if chrome.shadow_margin > 0.0 && !chrome.maximized && !chrome.fullscreen {
-                        Shadow::new(Rect::new(0.0, 0.0, 0.0, 0.0), Color::rgba(0, 0, 0, 140))
-                            .offset(0.0, 2.0)
-                            .blur(chrome.shadow_margin * 2.0)
-                    } else {
-                        Shadow::new(Rect::new(0.0, 0.0, 0.0, 0.0), Color::TRANSPARENT)
+                    let rect = Rect::new(0.0, 0.0, 0.0, 0.0);
+                    match Cx::current().chrome().active_shadow() {
+                        Some(shadow) => shadow.to_shadow(rect),
+                        None => Shadow::new(rect, Color::TRANSPARENT)
                             .offset(0.0, 0.0)
-                            .blur(0.0)
+                            .blur(0.0),
                     }
                 })
                 .child(child),

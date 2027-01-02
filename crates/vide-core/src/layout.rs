@@ -272,7 +272,7 @@ fn convert(
     s
 }
 
-fn flatten(nodes: &SlotMap<Key, Node>, key: Key, out: &mut Vec<Key>) {
+pub(crate) fn flatten(nodes: &SlotMap<Key, Node>, key: Key, out: &mut Vec<Key>) {
     for &c in &nodes[key].children {
         if nodes[c].fragment {
             flatten(nodes, c, out);
@@ -300,6 +300,41 @@ impl Tree {
             parent_align,
             node.style.clip || node.layout.scroll,
         );
+        let inset = self.chrome.shadow_insets();
+        if inset != crate::Insets::default()
+            && let Some(overlay) = self.overlay
+        {
+            let parent_of = |k: Key| {
+                let mut p = self.nodes[k].parent;
+                while let Some(k) = p
+                    && self.nodes[k].fragment
+                {
+                    p = self.nodes[k].parent;
+                }
+                p
+            };
+            let node = &self.nodes[key];
+            let parent = parent_of(key);
+            if parent == Some(overlay) && node.layout.absolute.is_none() {
+                // Lay in-flow overlays out inside the window frame.
+                let m = node.layout.margin;
+                let m = crate::Insets::new(
+                    m.top + inset.top,
+                    m.right + inset.right,
+                    m.bottom + inset.bottom,
+                    m.left + inset.left,
+                );
+                style.margin = insets(m, |v| LengthPercentageAuto::length(sane(v)));
+            } else if let (Some(at), Some(parent)) = (node.layout.absolute, parent)
+                && parent_of(parent) == Some(overlay)
+                && self.nodes[parent].layout.absolute.is_none()
+            {
+                // Menus and tooltips are placed in window coordinates.
+                style.inset.left = LengthPercentageAuto::length(at.x - inset.left);
+                style.inset.top = LengthPercentageAuto::length(at.y - inset.top);
+            }
+        }
+        let node = &mut self.nodes[key];
         if parent_scroll {
             // Let content keep its natural size so the view can scroll.
             style.flex_shrink = 0.0;

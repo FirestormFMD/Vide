@@ -1,11 +1,37 @@
 //! A window with a custom title bar, drag region and window buttons.
 //!
-//! Run with `cargo run --example chrome`.
+//! Run with `cargo run --example chrome`. Add `-- glow` or `-- flat` to try
+//! another window shadow.
 
 use vide::prelude::*;
 
 fn main() -> vide::Result<()> {
-    App::new("Chrome").window(options(), chrome).run()
+    let choice = std::env::args().nth(1).unwrap_or_default();
+    App::new("Chrome")
+        .window(options().shadow(shadow(&choice)), chrome)
+        .run()
+}
+
+/// Picks the shadow drawn around the window on Linux.
+pub fn shadow(choice: &str) -> Option<WindowShadow> {
+    match choice {
+        // ANCHOR: shadow
+        "glow" => Some(
+            WindowShadow::new(Color::hex(0x19C8BC))
+                .opacity(0.5)
+                .offset(0.0, 0.0)
+                .blur(14.0)
+                .spread(2.0),
+        ),
+        "flat" => None,
+        _ => Some(
+            WindowShadow::new(Color::BLACK)
+                .opacity(0.35)
+                .offset(4.0, 8.0)
+                .blur(16.0),
+        ),
+        // ANCHOR_END: shadow
+    }
 }
 
 /// Settings for the example window.

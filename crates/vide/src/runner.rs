@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use vide_core::{
     AccessAction, Clipboard, ColorScheme, Cursor, Decorations, InputEvent, Key, Ui, UiConfig,
-    WindowChrome, WindowCommand, resize_edge,
+    WindowChrome, WindowCommand, WindowShadow,
 };
 use vide_platform::{EventContext, EventHandler, Window, WindowEvent, WindowId};
 use vide_scene::{DisplayList, PhysicalSize, Size};
@@ -70,6 +70,7 @@ struct OpenWindow {
     painted: Option<(PhysicalSize, f32)>,
     decorations: Decorations,
     resizable: bool,
+    shadow: Option<WindowShadow>,
     pointer: vide_scene::Point,
     drag_armed: Option<vide_scene::Point>,
     last_drag_press: Option<Instant>,
@@ -200,6 +201,7 @@ impl Runner {
                 painted: None,
                 decorations: options.decorations,
                 resizable: options.config.resizable,
+                shadow: options.shadow,
                 pointer: vide_scene::Point::ZERO,
                 drag_armed: None,
                 last_drag_press: None,
@@ -212,6 +214,8 @@ impl Runner {
     }
 
     fn draw(&mut self, index: usize) -> Result<()> {
+        // The swapchain may appear or be rebuilt after the last sync.
+        self.sync_chrome(index);
         let open = &mut self.windows[index];
         open.redraw_pending = false;
         open.sync_ui();
@@ -359,14 +363,9 @@ impl Runner {
         let insets = open.window.safe_insets();
         let maximized = open.window.is_maximized();
         let fullscreen = open.window.is_fullscreen();
-        let client_shadow = matches!(
-            open.decorations,
-            Decorations::Integrated | Decorations::Custom
-        ) && cfg!(all(unix, not(target_os = "macos")))
-            && open.target.as_ref().is_some_and(WindowTarget::transparent)
-            && !maximized
-            && !fullscreen;
-        ui.set_chrome(WindowChrome {
+        let transparent = open.target.as_ref().is_some_and(WindowTarget::transparent);
+        let shadow = client_shadow(open.decorations, transparent, open.shadow);
+        let chrome = WindowChrome {
             decorations: open.decorations,
             focused: open.window.has_focus(),
             maximized,
@@ -377,8 +376,10 @@ impl Runner {
                 bottom: insets.bottom,
                 left: insets.left,
             },
-            shadow_margin: if client_shadow { 8.0 } else { 0.0 },
-        });
+            ..WindowChrome::default()
+        };
+        let shadow = shadow.filter(|_| !maximized && !fullscreen);
+        ui.set_chrome(chrome.with_shadow(shadow));
     }
 
     fn handle_chrome_pointer(&mut self, index: usize, event: &WindowEvent) -> bool {
@@ -407,10 +408,11 @@ impl Runner {
                 let Some(ui) = open.ui.as_ref() else {
                     return false;
                 };
-                let size = ui.size();
-                let maximized = open.window.is_maximized() || open.window.is_fullscreen();
+                let mut chrome = ui.chrome();
+                chrome.maximized = open.window.is_maximized();
+                chrome.fullscreen = open.window.is_fullscreen();
                 if open.resizable
-                    && let Some(edge) = resize_edge(size, open.pointer, maximized)
+                    && let Some(edge) = chrome.resize_edge(ui.size(), open.pointer)
                 {
                     open.drag_armed = None;
                     open.window.drag_resize(platform_edge(edge));
@@ -655,6 +657,17 @@ impl Clipboard for OsClipboard {
     }
 }
 
+/// The shadow Vide draws itself, if this window and surface use one.
+fn client_shadow(
+    decorations: Decorations,
+    transparent: bool,
+    shadow: Option<WindowShadow>,
+) -> Option<WindowShadow> {
+    let framed = matches!(decorations, Decorations::Integrated | Decorations::Custom);
+    let supported = vide_core::ChromeCapabilities::current().client_shadow;
+    shadow.filter(|_| framed && supported && transparent)
+}
+
 fn platform_edge(edge: vide_core::ResizeEdge) -> vide_platform::ResizeEdge {
     match edge {
         vide_core::ResizeEdge::North => vide_platform::ResizeEdge::North,
@@ -750,5 +763,24 @@ impl SelfTest {
         if self.stage == Stage::Resizing && index == 0 && size != self.initial {
             self.report.resized = true;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn client_shadow_needs_custom_chrome_and_transparency() {
+        let shadow = Some(WindowShadow::default());
+        let expected = shadow.filter(|_| vide_core::ChromeCapabilities::current().client_shadow);
+        assert_eq!(client_shadow(Decorations::Custom, true, shadow), expected);
+        assert_eq!(
+            client_shadow(Decorations::Integrated, true, shadow),
+            expected
+        );
+        assert_eq!(client_shadow(Decorations::Native, true, shadow), None);
+        assert_eq!(client_shadow(Decorations::Custom, false, shadow), None);
+        assert_eq!(client_shadow(Decorations::Custom, true, None), None);
     }
 }
