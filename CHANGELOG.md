@@ -4,6 +4,7 @@
 
 ### Added
 
+- `theme.colors.line_accent`, an optional accent for sliders, progress bars, switches and other thin marks, and `theme.colors.indicator()` to read it. It falls back to `accent`.
 - A `palette_tester` example for trying light and dark palettes and checking their contrast.
 - Charts draw axis labels, a zero line, a legend and a readout of the values under the pointer. `ChartExt` adds `labels`, `format_label`, `format_value`, `format_tick`, `axes`, `zero_line`, `include_zero`, `legend`, `tooltip` and `hovered`.
 - `ChartExt` is part of the prelude.
@@ -21,6 +22,7 @@
 
 ### Changed
 
+- `theme.colors` has a new `line_accent` field. Struct literals that list every color field need to add it.
 - Chart axes snap to round values, series share one horizontal scale, and default series colors follow the light or dark theme.
 
 ### Fixed

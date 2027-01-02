@@ -237,3 +237,20 @@ fn empty_and_tiny_charts_do_not_panic() {
         ui.display_list();
     }
 }
+
+#[test]
+fn first_series_uses_the_line_accent() {
+    let line = Color::hex(0xA78401);
+    let mut ui = TestUi::new(|cx| {
+        let mut theme = Theme::light();
+        theme.colors.line_accent = Some(line);
+        cx.set_theme(theme);
+        column().child(line_chart(vec![ChartSeries::new(
+            "One",
+            vec![1.0, 3.0, 2.0],
+        )]))
+    });
+    let t = texture(&mut ui);
+    assert!(count_color(&t, line) > 0);
+    assert_eq!(count_color(&t, Theme::light().colors.accent), 0);
+}

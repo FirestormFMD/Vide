@@ -90,7 +90,7 @@ impl Widget for CheckBox {
         let box_rect = Rect::new(b.x, b.y + (b.height - 18.0) / 2.0, 18.0, 18.0);
         let colors = cx.style().theme.colors;
         let fill = if self.checked {
-            colors.accent
+            colors.indicator()
         } else {
             colors.raised
         };
@@ -100,7 +100,7 @@ impl Widget for CheckBox {
                 .border(
                     1.0,
                     if self.checked {
-                        colors.accent
+                        colors.indicator()
                     } else {
                         colors.line
                     },
@@ -108,7 +108,7 @@ impl Widget for CheckBox {
         );
         if self.checked {
             // A short down-stroke and a longer up-stroke form a check mark.
-            let mark = colors.on_accent;
+            let mark = check_mark(cx.style().theme);
             for (dx, dy) in [(4.0, 8.0), (5.5, 10.0), (7.0, 12.0)] {
                 cx.quad(
                     Quad::new(Rect::new(box_rect.x + dx, box_rect.y + dy, 2.2, 2.2), mark)
@@ -219,7 +219,7 @@ impl Widget for Radio {
                 .border(
                     1.0,
                     if self.selected {
-                        colors.accent
+                        colors.indicator()
                     } else {
                         colors.line
                     },
@@ -227,7 +227,7 @@ impl Widget for Radio {
         );
         if self.selected {
             cx.quad(
-                Quad::new(box_rect.inset(5.0), colors.accent)
+                Quad::new(box_rect.inset(5.0), colors.indicator())
                     .radius(crate::control_radius(cx.style().theme, 4.0)),
             );
         }
@@ -349,8 +349,15 @@ impl Widget for Switch {
         let track = Rect::new(b.x, b.y + (b.height - 20.0) / 2.0, 36.0, 20.0);
         let colors = cx.style().theme.colors;
         cx.quad(
-            Quad::new(track, if self.on { colors.accent } else { colors.track })
-                .radius(crate::control_radius(cx.style().theme, 10.0)),
+            Quad::new(
+                track,
+                if self.on {
+                    colors.indicator()
+                } else {
+                    colors.track
+                },
+            )
+            .radius(crate::control_radius(cx.style().theme, 10.0)),
         );
         let x = if self.on {
             track.right() - 18.0
@@ -516,14 +523,17 @@ impl Widget for Slider {
             0.0
         };
         cx.quad(
-            Quad::new(Rect::new(b.x, mid - 2.0, b.width * t, 4.0), colors.accent)
-                .radius(crate::control_radius(cx.style().theme, 2.0)),
+            Quad::new(
+                Rect::new(b.x, mid - 2.0, b.width * t, 4.0),
+                colors.indicator(),
+            )
+            .radius(crate::control_radius(cx.style().theme, 2.0)),
         );
         let x = b.x + b.width * t;
         cx.quad(
             Quad::new(Rect::new(x - 7.0, mid - 7.0, 14.0, 14.0), colors.surface)
                 .radius(crate::control_radius(cx.style().theme, 7.0))
-                .border(2.0, colors.accent),
+                .border(2.0, colors.indicator()),
         );
     }
 
@@ -581,7 +591,7 @@ impl Widget for Progress {
         cx.quad(
             Quad::new(
                 Rect::new(b.x, b.y, b.width * self.value, b.height),
-                cx.style().theme.colors.accent,
+                cx.style().theme.colors.indicator(),
             )
             .radius(crate::control_radius(cx.style().theme, 4.0)),
         );
@@ -613,4 +623,35 @@ pub fn icon_button<M>(label: impl IntoProp<String, M>) -> Element<Button> {
 #[allow(dead_code)]
 fn _mark(style: &mut Style, state: WidgetState) {
     mark_style(style, state);
+}
+
+use vide_scene::Color;
+
+/// Color of the check mark. `on_accent` is chosen for the main accent, so a
+/// separate line accent falls back to the surface color when that reads better.
+fn check_mark(theme: vide_core::Theme) -> Color {
+    let colors = theme.colors;
+    let Some(fill) = colors.line_accent else {
+        return colors.on_accent;
+    };
+    let luminance = |c: Color| {
+        let [r, g, b, _] = c.to_f32().map(|v| {
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        });
+        0.2126 * r + 0.7152 * g + 0.0722 * b
+    };
+    let contrast = |c: Color| {
+        let (a, b) = (luminance(c), luminance(fill));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    };
+    let mark = contrast(colors.on_accent);
+    if mark < 3.0 && contrast(colors.surface) > mark {
+        colors.surface
+    } else {
+        colors.on_accent
+    }
 }

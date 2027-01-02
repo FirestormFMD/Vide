@@ -29,6 +29,7 @@ tokens! {
     Gain = "gain",
     Loss = "loss",
     Warning = "warning",
+    LineAccent = "line-accent",
     Chart2 = "chart-2",
     Chart3 = "chart-3",
     Chart4 = "chart-4",
@@ -61,7 +62,7 @@ const COUNT: usize = Token::ALL.len();
 /// Number of required main colors.
 pub const MAIN: usize = 8;
 /// Number of main and chart colors.
-pub const CHART_END: usize = 13;
+pub const CHART_END: usize = 14;
 
 impl Token {
     /// The main colors every palette sets.
@@ -70,7 +71,7 @@ impl Token {
     }
     /// The optional chart colors.
     pub fn charts() -> &'static [Token] {
-        &Self::ALL[MAIN..CHART_END]
+        &Self::ALL[MAIN + 1..CHART_END]
     }
     /// The colors computed from the main ones.
     pub fn derived() -> &'static [Token] {
@@ -235,6 +236,7 @@ impl Choices {
         for &t in Token::main() {
             put(t, &|_| Color::BLACK);
         }
+        put(LineAccent, &|p| p[Accent]);
 
         let base: [u32; 7] = if dark {
             [
@@ -245,7 +247,11 @@ impl Choices {
                 0xB86E00, 0x2F6BD8, 0xC93A35, 0x7B4FC4, 0x23854B, 0xC23C8E, 0x0B8A82,
             ]
         };
-        let [_, a0, b0, _] = self.get(Accent).unwrap_or(Color::BLACK).to_oklab();
+        let [_, a0, b0, _] = self
+            .get(LineAccent)
+            .or(self.get(Accent))
+            .unwrap_or(Color::BLACK)
+            .to_oklab();
         let (mut far, near): (Vec<Color>, Vec<Color>) =
             base.into_iter().map(Color::hex).partition(|c| {
                 let [_, a, b, _] = c.to_oklab();
@@ -278,7 +284,7 @@ impl Choices {
         };
         put(AccentHover, &|p| mix(p[Accent], away(p), 0.12));
         put(AccentPress, &|p| mix(p[Accent], away(p), 0.24));
-        put(Focus, &|p| ensure(p[Accent], &pages(p), 3.1));
+        put(Focus, &|p| ensure(p[LineAccent], &pages(p), 3.1));
         put(Selection, &|p| alpha(p[Accent], 0.25));
         put(Caret, &|p| p[Text]);
         put(Track, &|p| mix(p[Surface], p[Text], 0.15));
@@ -381,6 +387,7 @@ impl Palette {
         c.text = self[Text];
         c.muted = self[Muted];
         c.accent = self[Accent];
+        c.line_accent = Some(self[LineAccent]);
         c.accent_hover = self[AccentHover];
         c.accent_press = self[AccentPress];
         c.on_accent = self[OnAccent];
@@ -436,8 +443,8 @@ impl Palette {
             (Focus, Background),
             (Focus, Surface),
             (Caret, Surface),
-            (Accent, Surface),
-            (Accent, Track),
+            (LineAccent, Surface),
+            (LineAccent, Track),
         ];
         for (fg, bg) in marks {
             add(fg, bg, bg.name().into(), self.ground(bg), 3.0);

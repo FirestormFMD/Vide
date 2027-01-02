@@ -107,6 +107,11 @@ pub struct Colors {
     pub muted: Color,
     /// Accent fill.
     pub accent: Color,
+    /// Accent for thin marks and indicators, such as sliders, progress bars,
+    /// switches and focused field borders. `None`, the default in every
+    /// built-in theme, uses [`accent`](Self::accent). Read it through
+    /// [`indicator`](Self::indicator).
+    pub line_accent: Option<Color>,
     /// Accent fill while hovered.
     pub accent_hover: Color,
     /// Accent fill while pressed.
@@ -123,6 +128,32 @@ pub struct Colors {
     pub caret: Color,
     /// Track of a slider or progress bar.
     pub track: Color,
+}
+
+impl Colors {
+    /// The accent for thin marks and indicators: [`line_accent`](Self::line_accent)
+    /// when set, otherwise [`accent`](Self::accent).
+    ///
+    /// Filled buttons keep using `accent`. Custom widgets can use this for
+    /// their own lines, outlines and small indicators.
+    ///
+    /// ```
+    /// use vide_core::Theme;
+    /// use vide_scene::Color;
+    ///
+    /// let mut colors = Theme::light().colors;
+    /// colors.accent = Color::hex(0xFFCB00);
+    /// assert_eq!(colors.indicator(), colors.accent);
+    ///
+    /// colors.line_accent = Some(Color::hex(0xA78401));
+    /// assert_eq!(colors.indicator(), Color::hex(0xA78401));
+    /// ```
+    pub const fn indicator(&self) -> Color {
+        match self.line_accent {
+            Some(color) => color,
+            None => self.accent,
+        }
+    }
 }
 
 /// Spacing scale in logical pixels.
@@ -236,6 +267,7 @@ impl Theme {
                 text: Color::hex(0xE8EEF2),
                 muted: Color::hex(0x9AAAB5),
                 accent: Color::hex(0x19C8BC),
+                line_accent: None,
                 accent_hover: Color::hex(0x3AD8CD),
                 accent_press: Color::hex(0x14A89E),
                 on_accent: Color::hex(0x06201E),
@@ -267,6 +299,7 @@ impl Theme {
                 text: Color::hex(0x142026),
                 muted: Color::hex(0x4E616A),
                 accent: Color::hex(0x0C8F86),
+                line_accent: None,
                 accent_hover: Color::hex(0x0A7C75),
                 accent_press: Color::hex(0x086860),
                 on_accent: Color::hex(0xFFFFFF),
@@ -298,6 +331,7 @@ impl Theme {
                 text: Color::hex(0xF4F4F4),
                 muted: Color::hex(0xB0B0B0),
                 accent: Color::hex(0x19C8BC),
+                line_accent: None,
                 accent_hover: Color::hex(0x3AD8CD),
                 accent_press: Color::hex(0x14A89E),
                 on_accent: Color::hex(0x002220),
@@ -329,6 +363,7 @@ impl Theme {
                 text: Color::hex(0x1B2836),
                 muted: Color::hex(0x3E5570),
                 accent: Color::hex(0x2B6CB0),
+                line_accent: None,
                 accent_hover: Color::hex(0x245C98),
                 accent_press: Color::hex(0x1C4C80),
                 on_accent: Color::hex(0xFFFFFF),
@@ -364,6 +399,7 @@ impl Theme {
                 text: Color::hex(0x1A1A1A),
                 muted: Color::hex(0x3F3F3F),
                 accent: Color::hex(0x0054E3),
+                line_accent: None,
                 accent_hover: Color::hex(0x0046C0),
                 accent_press: Color::hex(0x003A9E),
                 on_accent: Color::hex(0xFFFFFF),
@@ -399,6 +435,7 @@ impl Theme {
                 text: Color::hex(0xF4F4F4),
                 muted: Color::hex(0xC5D0E0),
                 accent: Color::hex(0x41A6F6),
+                line_accent: None,
                 accent_hover: Color::hex(0x73C2F8),
                 accent_press: Color::hex(0x2B86D4),
                 on_accent: Color::hex(0x081018),

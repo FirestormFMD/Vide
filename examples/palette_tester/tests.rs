@@ -68,6 +68,7 @@ fn default_palettes_pass_every_check() {
     assert_eq!(Token::main().len(), 8);
     assert_eq!(Token::charts().len(), 5);
     assert_eq!(Token::derived().len(), 19);
+    assert!(Token::LineAccent.optional());
     for scheme in [ColorScheme::Light, ColorScheme::Dark] {
         let failed: Vec<_> = Choices::defaults(scheme)
             .resolve()
@@ -125,6 +126,23 @@ fn editor_explains_semantic_colors() {
     ui.scroll((0.0, 600.0));
     select(&mut ui, "danger");
     assert!(ui.exists("Irreversible actions, such as wiping data. From loss."));
+}
+
+#[test]
+fn line_accent_follows_accent_until_set() {
+    let mut c = Choices::defaults(ColorScheme::Light);
+    c.set(Token::Accent, Color::hex(0xFFCB00));
+    assert_eq!(c.resolve()[Token::LineAccent], Color::hex(0xFFCB00));
+    c.set(Token::LineAccent, Color::hex(0xA78401));
+    let colors = c.resolve().theme().colors;
+    assert_eq!(colors.accent, Color::hex(0xFFCB00));
+    assert_eq!(colors.indicator(), Color::hex(0xA78401));
+
+    let mut ui = open();
+    select(&mut ui, "line-accent");
+    enter(&mut ui, "#AB12CD");
+    assert!(paints(&mut ui, Color::hex(0xAB12CD)));
+    assert!(ui.exists("Use auto"));
 }
 
 #[test]

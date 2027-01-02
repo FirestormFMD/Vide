@@ -122,7 +122,7 @@ impl Widget for Button {
         }
         if state.selected {
             style.border_width = 1.0;
-            style.border_color = colors.accent;
+            style.border_color = colors.indicator();
         }
     }
 

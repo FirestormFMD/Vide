@@ -846,7 +846,7 @@ impl<T: 'static> DataTable<T> {
                 .background(move || {
                     let colors = Cx::current().theme().colors;
                     if chosen.get() == Some(index) {
-                        colors.accent.with_alpha(0.18)
+                        colors.indicator().with_alpha(0.18)
                     } else if pos % 2 == 1 {
                         colors.raised.with_alpha(0.35)
                     } else {

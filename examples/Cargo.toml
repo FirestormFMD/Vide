@@ -112,6 +112,10 @@ name = "data_table"
 path = "data_table.rs"
 
 [[example]]
+name = "line_accent"
+path = "line_accent.rs"
+
+[[example]]
 name = "palette_tester"
 path = "palette_tester.rs"
 
