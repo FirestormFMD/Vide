@@ -213,6 +213,7 @@ pub struct WindowOptions {
     pub(crate) background: Color,
     pub(crate) theme: vide_core::ThemePreference,
     pub(crate) decorations: vide_core::Decorations,
+    pub(crate) shadow: Option<vide_core::WindowShadow>,
 }
 
 impl WindowOptions {
@@ -226,6 +227,7 @@ impl WindowOptions {
             background: Self::DEFAULT_BACKGROUND,
             theme: vide_core::ThemePreference::System,
             decorations: vide_core::Decorations::Native,
+            shadow: Some(vide_core::WindowShadow::default()),
         }
     }
 
@@ -302,6 +304,40 @@ impl WindowOptions {
         self.decorations
     }
 
+    /// Sets the drop shadow around an integrated or custom window. Pass
+    /// `None` to turn it off.
+    ///
+    /// Defaults to [`WindowShadow::default`](vide_core::WindowShadow). The
+    /// transparent margin that holds the shadow is part of the window
+    /// [`size`](Self::size) and is sized to fit the shadow.
+    ///
+    /// Only Linux draws this shadow, and only when the surface supports
+    /// transparency. Windows and macOS keep the system shadow.
+    /// [`ChromeCapabilities::client_shadow`](vide_core::ChromeCapabilities::client_shadow)
+    /// reports whether the platform supports it.
+    ///
+    /// ```
+    /// use vide::prelude::*;
+    ///
+    /// let soft = WindowOptions::new("Notes")
+    ///     .decorations(Decorations::Custom)
+    ///     .shadow(WindowShadow::default().offset(6.0, 10.0).blur(20.0).opacity(0.4));
+    /// let flat = WindowOptions::new("Flat")
+    ///     .decorations(Decorations::Custom)
+    ///     .shadow(None);
+    /// assert!(soft.window_shadow().is_some());
+    /// assert_eq!(flat.window_shadow(), None);
+    /// ```
+    pub fn shadow(mut self, shadow: impl Into<Option<vide_core::WindowShadow>>) -> Self {
+        self.shadow = shadow.into().map(vide_core::WindowShadow::clamped);
+        self
+    }
+
+    /// Returns the configured window shadow, or `None` when it is off.
+    pub fn window_shadow(&self) -> Option<vide_core::WindowShadow> {
+        self.shadow
+    }
+
     fn validate(&self) -> Result<()> {
         let check = |what: &str, (w, h): (u32, u32)| {
             if (1..=MAX_SIDE).contains(&w) && (1..=MAX_SIDE).contains(&h) {
@@ -348,6 +384,16 @@ mod tests {
             .font(b"nope".to_vec())
             .window(WindowOptions::new("a"), |_| crate::empty());
         assert!(matches!(app.run(), Err(Error::Font(_))));
+    }
+
+    #[test]
+    fn shadow_can_be_set_and_disabled() {
+        use vide_core::WindowShadow;
+        let options = WindowOptions::new("a");
+        assert_eq!(options.window_shadow(), Some(WindowShadow::default()));
+        let custom = WindowShadow::new(Color::rgb(10, 20, 30)).offset(2.0, 3.0);
+        assert_eq!(options.clone().shadow(custom).window_shadow(), Some(custom));
+        assert_eq!(options.shadow(None).window_shadow(), None);
     }
 
     #[test]

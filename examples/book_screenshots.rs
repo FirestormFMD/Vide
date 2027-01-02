@@ -290,6 +290,31 @@ fn chrome_example_exposes_window_buttons() {
 }
 
 #[test]
+fn chrome_example_offers_shadow_choices() {
+    assert_eq!(chrome::shadow(""), Some(WindowShadow::default()));
+    assert_eq!(chrome::shadow("flat"), None);
+    assert_eq!(chrome::shadow("glow").unwrap().offset, Point::ZERO);
+}
+
+#[test]
+fn window_shadow_screenshot() {
+    let Some(harness) = ScreenshotHarness::new_or_skip() else {
+        return;
+    };
+    let mut ui = vide::test::window(&chrome::options(), |cx| {
+        vide::chrome_shell(chrome::chrome(cx))
+    });
+    let state = ui.ui().chrome().with_shadow(chrome::shadow(""));
+    ui.ui().set_chrome(state);
+    // Stand in for the desktop behind the window.
+    let mut list = ui.display_list().clone();
+    list.set_background(Color::hex(0xDDE3E8));
+    let image = harness.capture(&list, PhysicalSize::new(640, 420)).unwrap();
+    assert_matches_reference(&image, book_image("window_shadow"), Tolerance::default());
+    harness.finish();
+}
+
+#[test]
 fn studio_example_opens_menus_and_panels() {
     let mut ui = vide::test::window(&studio::options(), studio::studio);
     assert!(ui.exists("Vide Studio"));

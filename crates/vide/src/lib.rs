@@ -70,8 +70,8 @@ pub use vide_core::{
     PaintCx, ParseShortcutError, Phase, PointerButton, PointerEvent, Prop, Repeat, Role, Shortcut,
     ShortcutConvention, Show, Signal, Spring, Style, TaskHandle, TextInputEvent, Theme,
     ThemePreference, Timeline, Track, Transform, Transition, WheelEvent, Widget, WidgetId,
-    WidgetState, WindowChrome, WindowCommand, WindowControl, column, component, empty, for_each,
-    grid, palette, percent, row, show, spacer, stack, untracked,
+    WidgetState, WindowChrome, WindowCommand, WindowControl, WindowShadow, column, component,
+    empty, for_each, grid, palette, percent, row, show, spacer, stack, untracked,
 };
 pub use vide_html::{
     Document, FetchError, FetchLimits, Fetched, Inline, Node, fetch, parse_html, resolve_url,
@@ -185,15 +185,15 @@ pub mod prelude {
         Motion, ObjectFit, OrthoView, Point, PowerPreference, Quad, Rect, Repeat, RichText, Role,
         Shadow, Shortcut, Signal, Size, SliderExt, Spring, Tab, TableColumn, TextAlign, TextExt,
         TextFieldExt, TextOptions, TextStyle, Texture, Theme, ThemePreference, Timeline, Track,
-        Transform, Transition, TreeNode, VideoExt, WindowControl, WindowOptions, accordion, badge,
-        banner, bar_chart, breadcrumbs, browser, button, card, checkbox, column, combo_box,
-        component, context_menu, date_picker, dialog, drop_target, dropdown, empty, for_each, grid,
-        group_box, html_view, icon_button, image, line_chart, menu, menu_bar, model_cube,
-        model_file, model_view, number_field, pagination, palette, percent, pick_folder,
-        pick_open_file, pick_save_file, pie_chart, progress, radio, radio_group, rich_text, row,
-        scroll_view, separator, show, slider, spacer, spinner, split_pane, stack, status_bar,
-        switch, tab, table, tabs, text, text_area, text_field, title_bar, toast, toolbar, tooltip,
-        tree_view, video, video_player, virtual_list,
+        Transform, Transition, TreeNode, VideoExt, WindowControl, WindowOptions, WindowShadow,
+        accordion, badge, banner, bar_chart, breadcrumbs, browser, button, card, checkbox, column,
+        combo_box, component, context_menu, date_picker, dialog, drop_target, dropdown, empty,
+        for_each, grid, group_box, html_view, icon_button, image, line_chart, menu, menu_bar,
+        model_cube, model_file, model_view, number_field, pagination, palette, percent,
+        pick_folder, pick_open_file, pick_save_file, pie_chart, progress, radio, radio_group,
+        rich_text, row, scroll_view, separator, show, slider, spacer, spinner, split_pane, stack,
+        status_bar, switch, tab, table, tabs, text, text_area, text_field, title_bar, toast,
+        toolbar, tooltip, tree_view, video, video_player, virtual_list,
     };
     pub use crate::{DataColumn, DataTable, TableSort, data_table};
 }

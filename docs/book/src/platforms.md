@@ -15,7 +15,7 @@ The same Vide code runs on every supported platform. This page lists where behav
 | File drop | Dropped paths | Dropped paths | Dropped paths |
 | Screen readers | AccessKit | AccessKit | AccessKit |
 | Reduced motion | Client-area animation setting | Reduce motion | GNOME or GTK animation setting |
-| Custom window chrome | Caption removed with `WM_NCCALCSIZE` | Transparent full-size title bar | Undecorated window; shadow needs alpha compositing |
+| Custom window chrome | Caption removed with `WM_NCCALCSIZE` | Transparent full-size title bar | Undecorated window; configurable shadow needs alpha compositing |
 | System fonts | DirectWrite | Core Text | fontconfig, if installed |
 | Pipeline cache | `%LOCALAPPDATA%\<app>\cache` | `~/Library/Caches/<app>` | `~/.cache/<app>` or `$XDG_CACHE_HOME/<app>` |
 

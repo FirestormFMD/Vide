@@ -4,6 +4,8 @@
 
 ### Added
 
+- `WindowOptions::shadow` and `WindowShadow` set the offset, blur, spread, color and opacity of the Linux window shadow, or turn it off.
+- `WindowChrome` gains `shadow`, `with_shadow`, `shadow_insets`, `active_shadow`, `frame` and `resize_edge`.
 - `theme.colors.line_accent`, an optional accent for sliders, progress bars, switches and other thin marks, and `theme.colors.indicator()` to read it. It falls back to `accent`.
 - A `palette_tester` example for trying light and dark palettes and checking their contrast.
 - Charts draw axis labels, a zero line, a legend and a readout of the values under the pointer. `ChartExt` adds `labels`, `format_label`, `format_value`, `format_tick`, `axes`, `zero_line`, `include_zero`, `legend`, `tooltip` and `hovered`.
@@ -22,11 +24,14 @@
 
 ### Changed
 
+- The default Linux window shadow falls down and to the right, and its margin is sized per side to fit it. `WindowChrome::shadow_margin` now reports the largest side. Struct literals that list every `WindowChrome` field need `shadow`.
 - `theme.colors` has a new `line_accent` field. Struct literals that list every color field need to add it.
 - Chart axes snap to round values, series share one horizontal scale, and default series colors follow the light or dark theme.
 
 ### Fixed
 
+- The Linux window shadow is no longer cut off or drawn over an opaque background.
+- Resize edges follow the visible frame, and overlays stay inside it.
 - Charts on screen now repaint when the theme changes.
 - Effects are building blocks: `Shadow`, opacity, blur and backdrop blur. Named glow, inner-shadow, inner-glow and glass-shine helpers are gone.
 - Classic themes apply a bevel only. Win 7 no longer paints a glass shine.

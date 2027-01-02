@@ -1,4 +1,4 @@
-//! Opens two windows through the public API, resizes one and closes both.
+//! Opens windows through the public API, resizes one and closes them all.
 //! Runs on the main thread, as window systems require.
 
 use vide::prelude::*;
@@ -28,6 +28,13 @@ fn main() {
                         count.update(|c| *c += 1);
                     }))
             },
+        )
+        .window(
+            WindowOptions::new("Lifecycle C")
+                .size(320, 240)
+                .decorations(Decorations::Custom)
+                .shadow(WindowShadow::default().offset(4.0, 6.0)),
+            |_| column().fill().child(title_bar("Lifecycle C")),
         )
         .canvas_window(
             WindowOptions::new("Lifecycle B").size(320, 240),
