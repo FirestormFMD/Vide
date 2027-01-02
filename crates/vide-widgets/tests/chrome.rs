@@ -193,8 +193,11 @@ fn input_reaches_widgets_inside_the_frame() {
     let mut ui = mount(state, content);
     ui.click("Add");
     assert!(ui.exists("Clicks 1"));
-    assert!(ui.ui().wants_drag(Point::new(f.x + 200.0, f.y + 18.0)));
-    assert!(!ui.ui().wants_drag(Point::new(f.x + 200.0, f.y - 4.0)));
+    // The title is always clear of the window buttons, whichever side they
+    // sit on.
+    let title = ui.get("Notes").bounds.center();
+    assert!(ui.ui().wants_drag(title));
+    assert!(!ui.ui().wants_drag(Point::new(title.x, f.y - 4.0)));
     ui.click("Maximize");
     assert_eq!(
         ui.ui().take_window_command(),
