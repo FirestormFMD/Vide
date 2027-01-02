@@ -36,6 +36,28 @@ Change the preference later with `cx.set_theme_preference(...)`.
 
 `palette` still exposes the dark colors for custom drawing.
 
+### A separate accent for lines
+
+A bright accent can look good behind button text and still be too faint for a slider. Set `line_accent` to give thin marks their own color:
+
+```rust,ignore
+{{#include ../../../examples/line_accent.rs:theme}}
+cx.set_theme(theme);
+```
+
+These use the line accent:
+
+- Sliders, progress bars, switches, checkboxes and radio buttons
+- The border of a focused text field
+- The hovered or dragged divider of a split pane
+- The tint behind selected table and tree rows
+- The outline of a selected button or tab
+- The first default chart color
+
+Primary buttons and the fill of selected buttons and tabs keep `accent` and `on_accent`. The check mark in a checkbox uses `on_accent`, or `surface` when `on_accent` is hard to see on the line accent. `focus` and `selection` stay separate, so set them too if they should match.
+
+`line_accent` is `None` in every built-in theme, which means `accent` is used. In custom widgets, read `style.theme.colors.indicator()` to get whichever applies. Run `cargo run --example line_accent` to compare.
+
 ## Breakpoints
 
 `cx.breakpoint()` classifies the window width:
@@ -69,6 +91,7 @@ Run `cargo run --example palette_tester` to experiment with your own colors befo
 ![A mock finance page beside the palette editor](images/palette_tester.png)
 
 - Pick a color in the list, then drag in the picker or type a hex value such as `#1F5FBF` or `#1F5FBF80`.
+- **line-accent** sets the color of lines and indicators. Until you edit it, it follows `accent`.
 - **Derived** holds colors computed from the main ones. Edit one to override it and choose **Use auto** to undo that. `problem` (errors) and `danger` (irreversible actions) come from `loss`, `success` (finished actions) from `gain`, `item-mark` and `item-mark-text` from `accent` and `on-accent`, and `unknown-item` from `muted`. `warning` marks things that need attention.
 - **Contrast** lists WCAG ratios. Text needs 4.5:1, and focus rings, progress bars and chart lines need 3:1.
 - **Copy JSON** copies every color of both palettes.

@@ -52,6 +52,9 @@ mod images;
 #[path = "layout.rs"]
 mod layout;
 #[allow(dead_code)]
+#[path = "line_accent.rs"]
+mod line_accent;
+#[allow(dead_code)]
 #[path = "media_browser.rs"]
 mod media_browser;
 #[allow(dead_code)]
@@ -366,6 +369,14 @@ fn data_table_example_sorts_and_selects() {
             .iter()
             .any(|l| l.ends_with("selected"))
     );
+}
+
+#[test]
+fn line_accent_example_toggles_the_color() {
+    let mut ui = vide::test::window(&line_accent::options(), line_accent::line_accent);
+    assert_eq!(ui.ui().theme().colors.indicator(), Color::hex(0xA78401));
+    ui.click("Use a separate line accent");
+    assert_eq!(ui.ui().theme().colors.indicator(), Color::hex(0xFFCB00));
 }
 
 #[test]

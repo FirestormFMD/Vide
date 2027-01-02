@@ -384,7 +384,7 @@ const LIGHT_PALETTE: [u32; 7] = [
 
 /// The accent followed by palette colors that stand apart from it.
 fn palette(theme: &Theme) -> Vec<Color> {
-    let accent = theme.colors.accent;
+    let accent = theme.colors.indicator();
     let base = match theme.scheme {
         ColorScheme::Light => LIGHT_PALETTE,
         ColorScheme::Dark => DARK_PALETTE,

@@ -101,7 +101,7 @@ fn tree_nodes(
                             let id = id.clone();
                             move || {
                                 if selected.get().as_deref() == Some(id.as_str()) {
-                                    Cx::current().theme().colors.accent.with_alpha(0.18)
+                                    Cx::current().theme().colors.indicator().with_alpha(0.18)
                                 } else {
                                     Color::TRANSPARENT
                                 }

@@ -276,7 +276,7 @@ impl Widget for Splitter {
 
     fn style(&self, state: WidgetState, style: &mut Style) {
         style.background = if state.hovered || state.pressed {
-            style.theme.colors.accent.into()
+            style.theme.colors.indicator().into()
         } else {
             style.theme.colors.line.into()
         };

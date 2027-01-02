@@ -406,7 +406,7 @@ const SERIES: [(&str, [f32; 8]); 6] = [
 ];
 
 fn series(p: &Palette) -> Vec<ChartSeries> {
-    let colors = std::iter::once(Accent).chain(Token::charts().iter().copied());
+    let colors = std::iter::once(LineAccent).chain(Token::charts().iter().copied());
     SERIES
         .iter()
         .zip(colors)
@@ -566,6 +566,7 @@ fn states(e: Editor) -> Element {
 
 fn preview(cx: &Cx, e: Editor) -> Element<Themed> {
     let search = cx.signal(String::new());
+    let auto = cx.signal(true);
     let data = cx.signal(series(&e.palette.get_untracked()));
     cx.effect(move || data.set_if_changed(series(&e.palette.get())));
     let months = ["May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map(String::from);
@@ -617,7 +618,12 @@ fn preview(cx: &Cx, e: Editor) -> Element<Themed> {
                     card(e)
                         .grow(1.0)
                         .min_width(0)
-                        .child(text("Savings goal").font_size(16).bold())
+                        .child(
+                            row()
+                                .align(Align::Center)
+                                .child(text("Savings goal").font_size(16).bold().grow(1).truncate())
+                                .child(switch("Auto", auto).label("Automatic deposits")),
+                        )
                         .child(progress(0.64).label("Savings goal progress"))
                         .child(muted(e, "64% of $20,000"))
                         .child(
@@ -692,6 +698,7 @@ fn preview(cx: &Cx, e: Editor) -> Element<Themed> {
 /// What a color is for, shown in the editor.
 fn purpose(t: Token) -> &'static str {
     match t {
+        LineAccent => "Sliders, switches, progress and chart lines. From accent.",
         Warning => "Needs attention, such as something overdue.",
         Problem => "Errors, such as a failed sign-in. From loss.",
         Danger => "Irreversible actions, such as wiping data. From loss.",
@@ -992,7 +999,11 @@ fn settings(cx: &Cx, e: Editor) -> Element {
             column()
                 .gap(8)
                 .child(token_list(e, Token::main()))
-                .child(hint("Optional chart colors. The first series uses accent."))
+                .child(hint("Optional accent for lines and indicators."))
+                .child(token_list(e, &[LineAccent]))
+                .child(hint(
+                    "Optional chart colors. The first series uses line-accent.",
+                ))
                 .child(token_list(e, Token::charts())),
         ))
         .child(pane(

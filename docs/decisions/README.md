@@ -20,3 +20,4 @@ These records describe why the framework works this way. Current behavior lives 
 | [0012](0012-effect-building-blocks.md) | Effect building blocks | Accepted |
 | [0013](0013-html-document-renderer.md) | HTML document renderer instead of a native web view | Accepted |
 | [0014](0014-virtualized-tables.md) | Virtualized tables and typed columns | Accepted |
+| [0015](0015-line-accent.md) | Optional line accent in themes | Accepted |

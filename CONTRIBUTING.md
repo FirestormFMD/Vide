@@ -97,11 +97,16 @@ Then run `cargo run --example themes` and confirm that:
 
 - Choosing Dark, Light, OLED, Win 7, Win XP or Pixel updates the window immediately.
 
+Then run `cargo run --example line_accent` and confirm that:
+
+- The first switch changes the color of the slider, progress bar, controls and chart while the Save button stays yellow.
+
 Then run `cargo run --example palette_tester` and confirm that:
 
 - Dragging in the color picker or typing a hex color updates the preview at once.
 - Light and Dark keep separate edits, and Reset restores the current one.
 - Unreadable colors raise contrast failures while the settings panel stays readable.
+- Editing line-accent recolors the progress bar and switch, and Use auto makes it follow accent again.
 - Copy JSON puts both palettes on the clipboard.
 
 Then run `cargo run --example effects` and confirm that:

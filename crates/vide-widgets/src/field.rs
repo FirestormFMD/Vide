@@ -264,7 +264,7 @@ impl Widget for TextField {
         style.background = colors.surface.into();
         style.border_width = 1.0;
         style.border_color = if state.focused {
-            colors.accent
+            colors.indicator()
         } else {
             colors.line
         };
